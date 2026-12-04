@@ -23,14 +23,15 @@ setWorkerUrl(workerUrl)
 
 // Parcel demand: PlanZV Wohnbaufläche rose, five classes, validated as an ordinal ramp on paper.
 const DEMAND_RAMP = ['#e09c9c', '#d07d82', '#bc5d68', '#9f3f4e', '#7c2637']
-const C = { ink: '#1a1a1a', boundary: '#8c8c8c', ochre: '#b8890f', green: '#2f7d3a' }
+const C = { ink: '#1a1a1a', boundary: '#8c8c8c', ochre: '#b8890f', green: '#2f7d3a', cost: '#b3261e', paper: '#fdfdfb', truck: '#e2401a' }
 
-export type MapLayers = { catchments: boolean; demand: boolean; context: boolean; tour: boolean; network: 0 | 1 | 2 | 3 }
+export type MapLayers = { catchments: boolean; demand: boolean; context: boolean; trucks: boolean; tour: boolean; network: 0 | 1 | 2 | 3 }
 
 type Props = {
   lang: Lang; t: Dict; meta: Meta | null; sites: Site[]; data: Layers
   results: Map<string, Result>; econ: Map<string, Econ>; weightingLabel: string
-  selected: string | null; onSelect: (id: string) => void
+  /** null clears the selection: a click on the empty map or on the selected symbol again */
+  selected: string | null; onSelect: (id: string | null) => void
   layers: MapLayers; onLayers: (l: MapLayers) => void
   focus: { id: string; n: number } | null
   /** the compare tray is showing its table; the sheet band folds to one line to leave the field its height */
@@ -111,12 +112,13 @@ export function SiteMap({ lang, t, meta, sites, data, results, econ, weightingLa
     if (s) map.current?.flyTo({ center: s.geometry.coordinates as [number, number], zoom: Math.max(15, map.current.getZoom()), duration: 900 })
   }, [focus, sites])
 
-  // Keep the selected site in view while stepping through the ranking with the keyboard.
-  useEffect(() => {
+  // Keep the selected site in view while stepping through the ranking with the keyboard, and after the field
+  // narrows because the site entry column opened.
+  const keepInView = () => {
     const m = map.current, s = sites.find((x) => x.properties.id === selected)
-    if (!m || !s) return
-    if (!m.getBounds().contains(s.geometry.coordinates as [number, number])) m.easeTo({ center: s.geometry.coordinates as [number, number], duration: 600 })
-  }, [selected, sites])
+    if (m && s && !m.getBounds().contains(s.geometry.coordinates as [number, number])) m.easeTo({ center: s.geometry.coordinates as [number, number], duration: 600 })
+  }
+  useEffect(keepInView, [selected, sites])
 
   // After every move: the scale for the title block, and for each site the side where its tag covers no other
   // symbol and no map control (right, left, below, above, in that preference), else the side that covers least.
@@ -153,7 +155,7 @@ export function SiteMap({ lang, t, meta, sites, data, results, econ, weightingLa
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Layer toolbar: standard controls in one ruled row above the field they scope */}
       <div role="group" aria-label={t.layersHead} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-ink px-3 py-1.5 text-sm">
-        {([['catchments', t.layerCatchments], ['demand', t.layerDemand], ['context', t.layerContext], ['tour', t.layerTour]] as const).map(([k, label]) => (
+        {([['catchments', t.layerCatchments], ['demand', t.layerDemand], ['context', t.layerContext], ['trucks', t.layerTrucks], ['tour', t.layerTour]] as const).map(([k, label]) => (
           <label key={k} className="flex cursor-pointer items-center gap-1.5 py-0.5">
             <input type="checkbox" className="size-4 accent-ink" checked={layers[k]} onChange={(ev) => set({ [k]: ev.target.checked })} />
             {label}
@@ -181,9 +183,10 @@ export function SiteMap({ lang, t, meta, sites, data, results, econ, weightingLa
             pitchWithRotate={false}
             touchPitch={false}
             maxPitch={0}
+            onClick={(e) => { if (!(e.originalEvent.target as Element).closest('.maplibregl-marker, .maplibregl-ctrl')) onSelect(null) }}
             onLoad={(e) => measure(e.target)}
             onMoveEnd={(e) => measure(e.target)}
-            onResize={(e) => measure(e.target)}
+            onResize={(e) => { measure(e.target); keepInView() }}
           >
             <NavigationControl position="top-right" showCompass={false} />
             <AttributionControl position="bottom-right" compact />
@@ -203,7 +206,18 @@ export function SiteMap({ lang, t, meta, sites, data, results, econ, weightingLa
                 <Layer id="ctx-pedestrian-line" type="line" filter={ctx('pedestrian_zone')} paint={{ 'line-color': C.ochre, 'line-width': 1.5 }} />
                 <Layer id="ctx-quarter" type="line" filter={ctx('model_quarter')} paint={{ 'line-color': C.ink, 'line-width': 1.25, 'line-dasharray': [0.5, 2.5] }} layout={{ 'line-cap': 'round' }} />
                 <Layer id="ctx-bike" type="line" filter={ctx('bike_main_route')} paint={{ 'line-color': C.green, 'line-width': 2 }} layout={{ 'line-cap': 'round', 'line-join': 'round' }} />
-                <Layer id="ctx-truck" type="line" filter={ctx('truck_route')} paint={{ 'line-color': C.ink, 'line-width': 1.75, 'line-opacity': 0.75, 'line-dasharray': [4, 2] }} />
+              </Source>
+            )}
+
+            {/* LKW-Routenplan: the city's signed truck routes, and the OSM limits a 7.5 t feeder must route around */}
+            {layers.trucks && data.context && (
+              <Source id="trucks" type="geojson" data={data.context}>
+                {/* drawn as the city's plan draws them: solid orange-red, thicker as you zoom in */}
+                <Layer id="truck-route" type="line" filter={ctx('truck_route')} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+                  paint={{ 'line-color': C.truck, 'line-opacity': 0.9, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2, 15, 4] }} />
+                {/* restrictions only from street zoom, so the overview shows the network itself */}
+                <Layer id="truck-restriction" type="circle" minzoom={13} filter={ctx('truck_restriction')}
+                  paint={{ 'circle-radius': 4, 'circle-color': ['match', ['get', 'kind'], 'ban', C.cost, C.paper], 'circle-stroke-color': C.cost, 'circle-stroke-width': 1.75 }} />
               </Source>
             )}
 
@@ -256,7 +270,7 @@ export function SiteMap({ lang, t, meta, sites, data, results, econ, weightingLa
               const label = failed ? fill(t.markerKo, { name }) : fill(t.markerLabel, { r: r.rank ?? '–', name, s: num(lang, r.score ?? 0) })
               return (
                 <Marker key={s.properties.id} longitude={s.geometry.coordinates[0]} latitude={s.geometry.coordinates[1]} anchor="center" style={{ zIndex: on ? 3 : failed ? 1 : 2 }}>
-                  <button type="button" aria-label={label} aria-pressed={on} onClick={() => onSelect(s.properties.id)} className="group relative block rounded-full">
+                  <button type="button" aria-label={label} aria-pressed={on} onClick={() => onSelect(on ? null : s.properties.id)} className="group relative block rounded-full">
                     <RankMark rank={r.rank} selected={on} failed={failed} network={inNetwork.has(s.properties.id)} size={sizeOf(s)} />
                     <Schablone
                       className={cn(on ? 'hidden lg:flex' : 'hidden lg:group-hover:flex lg:group-focus-visible:flex', SIDE_CLASS[sides[s.properties.id] ?? 'right'])}
@@ -314,10 +328,14 @@ export function SiteMap({ lang, t, meta, sites, data, results, econ, weightingLa
               {layers.context && <>
                 <Lg sym={<span className="block h-3 w-6 border-[1.5px] border-ochre bg-ochre/15" />}>{t.lgPedestrian}</Lg>
                 <Lg sym={<span className="block h-0 w-6 border-t-2 border-green" />}>{t.lgBike}</Lg>
-                <Lg sym={<span className="block h-0 w-6 border-t-2 border-dashed border-ink" />}>{t.lgTruck}</Lg>
                 <Lg sym={<span className="block h-3 w-6 border-[1.5px] border-dotted border-ink" />}>{t.lgQuarter}</Lg>
                 <Lg sym={<span className="block h-3 w-6 border border-dashed border-green bg-green/10" />}>{t.lgProtected}</Lg>
                 <Lg sym={<span className="block size-2.5 border-[1.5px] border-ink" />}>{t.lgPoi}</Lg>
+              </>}
+              {layers.trucks && <>
+                <Lg sym={<span className="block h-0 w-6 border-t-[3px]" style={{ borderColor: C.truck }} />}>{t.lgTruck}</Lg>
+                <Lg sym={<span className="block size-2.5 rounded-full border-[1.75px] border-cost bg-cost" />}>{t.lgTruckBan}</Lg>
+                <Lg sym={<span className="block size-2.5 rounded-full border-[1.75px] border-cost bg-paper" />}>{t.lgTruckLimit}</Lg>
               </>}
               {layers.tour && data.tour && <>
                 <li className="col-span-full text-ink-2">{fill(t.tourCaption, { site: tourSite ? siteName(lang, tourSite.properties) : data.tour.site_id, n: data.tour.stops.length })}</li>

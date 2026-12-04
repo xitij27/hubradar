@@ -8,6 +8,7 @@ import { SiteEntry } from '@/components/SiteEntry'
 import { CompareTray } from '@/components/CompareTray'
 import { STRINGS, fill, type Lang } from '@/i18n'
 import { usePlanData } from '@/data'
+import { cn } from '@/lib/utils'
 import { DEFAULT_SCENARIO, usePlan, useSiteEconomics, type Dim, type ProfileId, type Scenario, type Weights } from '@/plan'
 
 const LANG_KEY = 'hh-lang'
@@ -24,13 +25,14 @@ export default function App() {
   const [picked, setSelected] = useState<string | null>(null)
   const [compare, setCompare] = useState<string[]>([])
   // City context starts off while the data is mock: its shapes are synthetic placeholders, not Hamm.
-  const [layerChoice, setMapLayers] = useState<Omit<MapLayers, 'context'> & { context: boolean | null }>({ catchments: true, demand: false, context: null, tour: false, network: 0 })
+  // The truck layers are real even in the mock (the city's LKW-Routenplan, digitised), so they start on.
+  const [layerChoice, setMapLayers] = useState<Omit<MapLayers, 'context'> & { context: boolean | null }>({ catchments: true, demand: false, context: null, trucks: true, tour: false, network: 0 })
   const mapLayers: MapLayers = { ...layerChoice, context: layerChoice.context ?? meta?.mock === false }
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null)
 
   const plan = usePlan(sites, weights, scenario)
-  // Until the user picks one, the top-ranked site is open, so the first view already shows a full site case.
-  const selected = picked ?? plan.results[0]?.id ?? null
+  // Nothing is open until the user picks a site (demo step 0:00 is the map alone; docs/08_demo.md).
+  const selected = picked
   const site = selected ? plan.byId.get(selected) : undefined
   const detail = useSiteEconomics(site, scenario)
 
@@ -60,7 +62,8 @@ export default function App() {
           <p role="status" className="m-6 text-ink-2">{t.loading}</p>
         ) : (
           // Desktop: controls over the ranking | map | entry. Phone: map, ranking, entry, controls.
-          <main className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[380px_minmax(0,1fr)_400px] lg:grid-rows-[auto_minmax(0,1fr)]">
+          // The entry column exists only while a site is selected; otherwise the map takes its width.
+          <main className={cn('grid min-h-0 flex-1 grid-cols-1 lg:grid-rows-[auto_minmax(0,1fr)]', selected ? 'lg:grid-cols-[380px_minmax(0,1fr)_400px]' : 'lg:grid-cols-[380px_minmax(0,1fr)]')}>
             <div className="order-4 border-t border-ink lg:order-none lg:col-start-1 lg:row-start-1 lg:border-t-0 lg:border-r">
               <Controls
                 lang={lang} t={t}
@@ -91,7 +94,7 @@ export default function App() {
                 selected={selected} onSelect={setSelected} onRemove={togglePin} onClear={() => setCompare([])}
               />
             </div>
-            <div className="order-3 flex min-h-0 flex-col border-t border-ink lg:order-none lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:border-t-0">
+            {selected && <div className="order-3 flex min-h-0 flex-col border-t border-ink lg:order-none lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:border-t-0">
               <SiteEntry
                 lang={lang} t={t} site={site} result={selected ? plan.resultById.get(selected) : undefined} detail={detail}
                 scored={plan.scored} robust={plan.robust} scenario={scenario}
@@ -99,7 +102,7 @@ export default function App() {
                 onPin={() => selected && togglePin(selected)}
                 onZoom={() => selected && setFocus({ id: selected, n: Date.now() })}
               />
-            </div>
+            </div>}
           </main>
         )}
       </div>

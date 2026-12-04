@@ -177,6 +177,7 @@
                   "bike_route_m",
                   "feeder_min",
                   "feeder_sensitive_m",
+                  "truck_route_m",
                   "depot_km",
                   "manoeuvre",
                   "rent_m2",
@@ -244,6 +245,13 @@
                       "number",
                       "null"
                     ]
+                  },
+                  "truck_route_m": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0
                   },
                   "depot_km": {
                     "type": [

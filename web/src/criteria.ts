@@ -18,6 +18,7 @@ export const CRITERION_FORMAT: Record<string, Fmt> = {
   bike_route_m: unit('m', 'm'),
   feeder_min: unit('Min.', 'min', 1),
   feeder_sensitive_m: unit('m', 'm'),
+  truck_route_m: (l, v) => (v === 0 ? (l === 'de' ? 'liegt an der Lkw-Route' : 'on a truck route') : `${num(l, v)} m`),
   depot_km: unit('km', 'km', 1),
   manoeuvre: coded({ 1: ['ja', 'yes'], 0.5: ['teilweise', 'partly'], 0: ['nein', 'no'] }),
   rent_m2: (l, v) => (v === 0 ? (l === 'de' ? 'mietfrei' : 'rent-free') : `${eur(l, v, 2)}/m²`),

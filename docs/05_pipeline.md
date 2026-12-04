@@ -10,7 +10,7 @@ Metric work in EPSG:25832, export in EPSG:4326. Seed 7.
 import osmnx as ox
 ox.settings.use_cache = True
 ox.settings.timeout = 300
-ox.settings.useful_tags_way += ["maxheight", "hgv", "cycleway", "bicycle"]   # set BEFORE downloading graphs
+ox.settings.useful_tags_way += ["maxheight", "maxweight", "hgv", "cycleway", "bicycle"]   # set BEFORE downloading graphs
 boundary = ox.geocode_to_gdf("Hamm, Germany")                                   # city polygon
 area = boundary.to_crs(25832).buffer(5000).to_crs(4326).iloc[0]                # +5 km so motorway junctions are inside
 G_bike  = ox.graph_from_polygon(area, network_type="bike")
@@ -39,6 +39,18 @@ Graphs: `bike.graphml`, `drive.graphml` (`ox.save_graphml`).
 **Zensus 2022 grid:** download the 100 m population grid CSV from zensus2022.de (Ergebnisse → Gitterzellen). Cell centroids are in EPSG:3035; check the header (expected something like `GITTER_ID_100m; x_mp_100m; y_mp_100m; Einwohner`, semicolon-separated; values may be `-` for suppressed cells → treat as 0). Filter to the buffered Hamm bbox **while reading in chunks** (the national file is large) and save `zensus_hamm.parquet` (point geometry, `people`). Sanity: Hamm has ≈ 180,000 residents.
 
 Overpass can rate-limit: keep `use_cache = True`, retry with back-off, never loop requests.
+
+## trucks.py (A1 → A3) · run after 01_fetch
+
+Implemented: `python pipeline/trucks.py` (needs `pymupdf` and the event material folder `materials/`, which is not in git). It digitises the Stadt Hamm **LKW-Routenplan (Stand 06/2013)**, `config.LKW_PLAN_PDF`, because OSM has no signed truck network for Hamm (no `hgv=designated`):
+
+1. Render the sheet at 100 dpi (8.4 m per pixel). The motorway-junction labels in its text layer ("18 AS Hamm") are matched to `junctions.parquet` by number: first affine fit.
+2. Refine by ICP of the plan's red and yellow road strokes onto OSM main roads. The step asserts a median residual < 25 m (measured: 9.5 m) and an undistorted fit (one scale, no rotation).
+3. A drive edge is a route edge when ≥ 60% of points sampled every 8 m along it lie on the plan's red strokes; edges under 40 m count only between two route edges, so side streets crossing a route stay off. Motorways, service roads, tracks are never route edges; edges outside the sheet neither.
+
+Writes `truck_routes.parquet` (drive edges, index `u, v, key`, EPSG:25832) and `data/raw/truck_network.geojson` (the routes and OSM restrictions as context features; committed because the PDF is not). Helpers for 03: `blocked(edges)`, `truck_route_m(G, routes, nodes)`.
+
+Newer plan? The city's dataset "Lkw-Routenplan der Stadt Hamm" on geoportal.ruhr was created 2010 and is only shown in the city's Stadtplan portal, not downloadable; the 06/2013 sheet is the newest published edition (checked 4 Dec 2026).
 
 ## 02_demand.py (A2)
 
@@ -71,9 +83,10 @@ for r in (1000, 2000, 3000):
 
 Feeder (A3):
 
-- Drop drive edges with parsed `maxheight` < 3.5 m (strings like "3.5", "3,5 m"; unparsable → keep).
+- Feeder graph: drop the drive edges `trucks.blocked(edges)` flags: `hgv=no`, parsed `maxheight` < 3.5 m, `maxweight` < 7.5 t (strings like "3.5", "3,5 m"; unparsable → keep).
 - For every motorway junction: `nx.shortest_path_length(G_drive, j, site_node, weight="travel_time")`; take the minimum → `feeder_min`.
 - `feeder_sensitive_m`: metres of that route on `highway` in (residential, living_street, pedestrian) or within 100 m of `schools.parquet`.
+- `truck_route_m`: `trucks.truck_route_m(G_feeder, read_parquet("truck_routes.parquet"), site_nodes)`, drive metres from the nearest signed LKW route to the site (0 = on a route).
 - `depot_km`: drive km to the nearest `depot`/`multihub` point from `data/raw/points.csv` (fill when mentors tell us depot locations); fallback: nearest junction.
 
 OSM auto-candidates (Could): surface car parks ≥ 600 m², multi-storey car parks and brownfields within 3 km of the centre, `status: "osm"`, `coord_verified: false`, hand fields null.
@@ -102,6 +115,7 @@ Save `site_metrics.parquet` and `catchments.parquet`.
 ## 05_export.py (A3)
 
 - Merge CSV hand fields + metrics; compute `conv_eur` and `units` (rules in `02_data_contract.md`).
+- `context.geojson` also gets the features of `data/raw/truck_network.geojson`: `truck_route` lines and `truck_restriction` points. Add "Stadt Hamm, LKW-Routenplan (Stand 06/2013)" to `meta.sources`.
 - Write `meta.json`, `sites.geojson`, `catchments.geojson`, `demand.geojson` (cells with `pd_total > 0` only, round to 1 decimal), `context.geojson` (simplify `streets` to ≈ 10 m, major roads only, to keep the file < 3 MB), `network.json`, `tour.json`.
 - Round coordinates to 6 decimals; convert NaN to null.
 - Run `validate_contract.py`; fail loudly on errors.

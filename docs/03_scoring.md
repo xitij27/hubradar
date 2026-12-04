@@ -52,9 +52,10 @@ The ICEM row maps the 2018 factor list (customer proximity 6, traffic infrastruc
 | Demand | `stem_km` | 20% | lower | every empty km costs delivery time |
 | Demand | `barriers` | 7.5% | lower | canals, rail lines, narrow underpasses slow bikes |
 | Demand | `bike_route_m` | 7.5% | lower | the 11 main bike routes are the fast lanes |
-| Feeder | `feeder_min` | 40% | lower | feeder minutes are paid daily |
-| Feeder | `feeder_sensitive_m` | 30% | lower | no trucks through the centre, schools, nurseries |
-| Feeder | `depot_km` | 20% | lower | shorter feeder; canals and port matter here, not at the hub |
+| Feeder | `feeder_min` | 35% | lower | feeder minutes are paid daily |
+| Feeder | `feeder_sensitive_m` | 20% | lower | no trucks through the centre, schools, nurseries |
+| Feeder | `truck_route_m` | 20% | lower | the city signs where trucks should drive (LKW-Routenplan 2013); every metre off it is a street the city did not plan for trucks |
+| Feeder | `depot_km` | 15% | lower | shorter feeder; canals and port matter here, not at the hub |
 | Feeder | `manoeuvre` | 10% | higher | trucks must not block the street |
 | Cost | `rent_m2` | 30% | lower | biggest running cost after staff |
 | Cost | `conv_eur` | 30% | lower | open lots need fence, surface, utilities |
@@ -68,6 +69,8 @@ The ICEM row maps the 2018 factor list (customer proximity 6, traffic infrastruc
 Metric definitions and units: `02_data_contract.md`.
 
 ## Known limitations (say them in the pitch if asked)
+
+- `truck_route_m` uses the 2013 plan, the latest the city published; routes signed or removed since then are not in it. Its overlap with `feeder_sensitive_m` (both keep trucks off residential streets) is why the two share 40% of the feeder dimension instead of 30% for sensitive streets alone.
 
 - Min-max over ~10–20 sites is relative: a score of 80 means "best of these candidates", not "good in absolute terms". The economics in the site card give the absolute view.
 - Hand-entered 0/0.5/1 fields (`available`, `planning`, `funding`, `synergy`, `manoeuvre`) are judgements; the card shows their source.

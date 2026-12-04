@@ -55,6 +55,7 @@
                   "model_quarter",
                   "bike_main_route",
                   "truck_route",
+                  "truck_restriction",
                   "water",
                   "protected",
                   "streets",
@@ -66,6 +67,19 @@
               "name": {
                 "type": [
                   "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "ban",
+                  "height",
+                  "weight"
+                ]
+              },
+              "value": {
+                "type": [
+                  "number",
                   "null"
                 ]
               }

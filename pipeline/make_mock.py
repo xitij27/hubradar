@@ -1,7 +1,8 @@
 """Write MOCK data to web/public/data/ that follows docs/02_data_contract.md, so the web app can be built now.
 
-Everything here is fake except Banning-Parkplatz's coordinates (ICEM 2018). Mock positions, shapes and
-metrics must never be shown as real: meta.json and every site carry "mock": true.
+Everything here is fake except Banning-Parkplatz's coordinates (ICEM 2018) and the truck layers, which are real:
+data/raw/truck_network.geojson, the city's LKW-Routenplan (06/2013) digitised by pipeline/trucks.py. Mock positions,
+shapes and metrics must never be shown as real: meta.json and every site carry "mock": true.
 
 Usage: python pipeline/make_mock.py
 """
@@ -13,10 +14,12 @@ import math
 import random
 
 import h3
+import shapely
+from pyproj import Transformer
 
-from config import (CONV_LOT_EUR, FIT_OUT_EUR_M2, GROWTH, H3_RES, HUB_CAPACITY_PD, LOT_MANOEUVRE_M2, M2_PER_BIKE,
+from config import (CRS_METRIC, CRS_WGS84, CONV_LOT_EUR, FIT_OUT_EUR_M2, GROWTH, H3_RES, HUB_CAPACITY_PD, LOT_MANOEUVRE_M2, M2_PER_BIKE,
                     MAX_UNITS, MITTE_PARCELS_PER_DAY, MITTE_PARCELS_PER_DAY_2018, RAW, SEED, SPLIT, TOUR_ASSUMPTIONS,
-                    WEB_DATA)
+                    TRUCK_NETWORK, WEB_DATA)
 
 CENTRE = (7.8165, 51.6805)  # approximate Hamm city centre, mock use only
 rnd = random.Random(SEED)
@@ -100,6 +103,12 @@ def main():
         inside = [c for c in cells if km(pt, c["c"]) <= r]
         return (sum(c["pd_total"] for c in inside), sum(c["people"] for c in inside), sum(c["biz"] for c in inside))
 
+    # Real truck layers (see docstring); a mock site's truck_route_m is its straight distance to them x 1.3 detour.
+    trucks = json.loads(TRUCK_NETWORK.read_text(encoding="utf-8"))["features"] if TRUCK_NETWORK.exists() else []
+    to_m = Transformer.from_crs(CRS_WGS84, CRS_METRIC, always_xy=True).transform
+    truck_lines = shapely.union_all([shapely.transform(shapely.geometry.shape(f["geometry"]), to_m, interleaved=False)
+                                     for f in trucks if f["properties"]["layer"] == "truck_route"])
+
     # Sites from candidates.csv plus two mock OSM finds.
     rows = list(csv.DictReader(open(RAW / "candidates.csv", encoding="utf-8")))
     rows += [
@@ -131,6 +140,7 @@ def main():
             "bike_route_m": round(50 + 750 * rnd.random()),
             "feeder_min": round(5 + 9 * rnd.random(), 1),
             "feeder_sensitive_m": round(max(0, 1500 - 500 * dc + rnd.uniform(-200, 200))),
+            "truck_route_m": None if truck_lines.is_empty else round(truck_lines.distance(shapely.Point(to_m(*pt))) * 1.3),
             "depot_km": round(3 + 7 * rnd.random(), 1),
             "manoeuvre": val(row.get("manoeuvre")) if val(row.get("manoeuvre")) is not None else rnd.choice([0.5, 1]),
             "rent_m2": rent,
@@ -164,8 +174,6 @@ def main():
          "properties": {"layer": "water", "name": "Canal (mock position)"}},
         {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": rect(offset(*CENTRE, 1.0, 1.9), 2.5, 0.8)},
          "properties": {"layer": "protected", "name": "Protected area (mock shape)"}},
-        {"type": "Feature", "geometry": {"type": "LineString", "coordinates": circle(CENTRE, 1.2, 36)[0]},
-         "properties": {"layer": "truck_route", "name": "Inner ring (mock)"}},
         {"type": "Feature", "geometry": {"type": "Point", "coordinates": r6(offset(*CENTRE, -3.0, 1.6))},
          "properties": {"layer": "multihub", "name": "MultiHub Westfalen (mock position)"}},
         {"type": "Feature", "geometry": {"type": "Point", "coordinates": r6(offset(*CENTRE, 4.5, -3.5))},
@@ -173,6 +181,7 @@ def main():
         {"type": "Feature", "geometry": {"type": "Point", "coordinates": r6(offset(*CENTRE, -6.0, -4.0))},
          "properties": {"layer": "junction", "name": "Motorway junction (mock position)"}},
     ]
+    ctx += trucks
     for k in range(11):
         a = 2 * math.pi * k / 11
         ctx.append({"type": "Feature", "geometry": {"type": "LineString", "coordinates": [r6(offset(*CENTRE, 0.3 * math.cos(a), 0.3 * math.sin(a))),

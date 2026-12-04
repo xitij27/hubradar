@@ -17,6 +17,7 @@ colors:
   saving: "#1d4fa3"
   ochre: "#b8890f"
   green: "#2f7d3a"
+  truck: "#e2401a"
   demand-1: "#e09c9c"
   demand-2: "#d07d82"
   demand-3: "#bc5d68"
@@ -198,7 +199,7 @@ The system is light only, set by where it is used: planners at office desks in d
 - Plan paper in a double ink frame on drafting-table grey; light only.
 - 1 px ink rules divide everything; 0 radius, no box shadows.
 - One typeface, Barlow Semi Condensed, used as technical lettering: tracked capitals for section heads, tabular figures in columns.
-- Colour is reserved for data roles: the PlanZV rose demand ramp, context ochre and green, red for cost and knock-out, blue for saving.
+- Colour is reserved for data roles: the PlanZV rose demand ramp, context ochre and green, red for cost and knock-out, blue for saving. Signed truck routes keep the orange-red of the city's own LKW-Routenplan (`truck`), so they read as that plan does; it is lighter and more orange than cost red.
 - Signature devices: the Nutzungsschablone, the Geltungsbereich and the PlanZV basemap.
 - Provisional matter (mock data, unverified, "to verify") is hatched or dashed, as plan notation marks it.
 
@@ -266,13 +267,13 @@ Ink and paper carry the whole interface. The few hues are borrowed from the Plan
 
 ## Layout
 
-The viewport holds one sheet. On screens 1024 px and wider, the sheet is fixed 9 px inside the viewport and nothing scrolls outside it. A header strip sits across the top. Below it are three columns: 380 px on the left (weighting and scenario controls above the ranking table), a fluid centre, and 400 px on the right (the site entry, with its action bar sticky at its foot and the compare tray beneath). Each column scrolls on its own. Ink rules separate the columns. There are no gaps.
+The viewport holds one sheet. On screens 1024 px and wider, the sheet is fixed 9 px inside the viewport and nothing scrolls outside it. A header strip sits across the top. Below it are three columns: 380 px on the left (weighting and scenario controls above the ranking table), a fluid centre, and 400 px on the right (the site entry, with its action bar sticky at its foot and the compare tray beneath). The right column exists only while a site is selected; with nothing selected the centre takes its width. Each column scrolls on its own. Ink rules separate the columns. There are no gaps.
 
 The centre column is built like the drawing area of a plan: a ruled layer toolbar row, then the drawing field, then the sheet band. The drawing field keeps at least 300 px of height at desktop widths (half the viewport height when stacked). The sheet band holds the Planzeichenerklärung beside the Schriftfeld. It is capped at 26% of the viewport height and scrolls inside itself, and it is open by default at 1024 px and wider. When the legend is closed, or while the compare tray shows its table (two or more pinned sites), the band folds to one line: the legend head and an inline Schriftfeld (weighting · data date · 1 : n with the Maßstabsleiste). An explicit open or close by the user overrides the automatic fold.
 
 The site entry reads top to bottom as a plan entry: the Nutzungsschablone (points with rank, and the € per parcel hero), the scenario line, the four dimension meters, strengths and weaknesses, a disclosure holding every criterion, the Festsetzungen grid, the economics key-value table, "what it would take" with the break-even curve and the Monte Carlo line, and the note.
 
-Below 1024 px the sheet sits in normal flow with a 9 px margin and a minimum height of the viewport. The columns stack in task order: map, ranking, site entry, controls. Below 1024 px the map Nutzungsschablone is hidden; the site entry carries it. The legend starts collapsed below 1024 px and the band is no longer capped. Below 640 px the Schriftfeld moves under the legend. Below 768 px the header subtitle is hidden. On coarse pointers every button, radio, slider and checkbox is at least 44 px.
+Below 1024 px the sheet sits in normal flow with a 9 px margin and a minimum height of the viewport. The columns stack in task order: map, ranking, site entry (while a site is selected), controls. Below 1024 px the map Nutzungsschablone is hidden; the site entry carries it. The legend starts collapsed below 1024 px and the band is no longer capped. Below 640 px the Schriftfeld moves under the legend. Below 768 px the header subtitle is hidden. On coarse pointers every button, radio, slider and checkbox is at least 44 px.
 
 Spacing follows a tight 4 px rhythm. Rows are padded 4 to 6 px vertically. Panel gutters are 16 px. Sections open with 10 to 12 px above their caps head and close with 12 to 16 px. Cells inside ruled grids use 8 px horizontal padding.
 

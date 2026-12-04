@@ -27,7 +27,7 @@ General rules:
   "mock": false,
   "calibration": { "area": "Hamm-Mitte", "parcels_per_day_2018": 4000, "growth": 1.3, "parcels_per_day": 5200,
                    "split": { "b2c": 0.50, "b2b": 0.45, "c2c": 0.05 } },
-  "sources": ["OpenStreetMap contributors (ODbL)", "Zensus 2022 (Destatis)", "ICEM 2018"]
+  "sources": ["OpenStreetMap contributors (ODbL)", "Zensus 2022 (Destatis)", "ICEM 2018", "Stadt Hamm, LKW-Routenplan (Stand 06/2013)"]
 }
 ```
 
@@ -66,6 +66,7 @@ FeatureCollection of `Point` features. `properties`:
 | `bike_route_m` | distance to the nearest main bike route (fallback: cycle route relation or cycleway) | m | lower better | A2 |
 | `feeder_min` | drive time from the nearest motorway junction | min | lower better | A3 |
 | `feeder_sensitive_m` | feeder route metres on residential/living/pedestrian streets or within 100 m of schools/nurseries | m | lower better | A3 |
+| `truck_route_m` | drive distance from the nearest signed truck route (Stadt Hamm LKW-Routenplan, 06/2013) to the site, on the feeder network (without `truck_restriction` edges); 0 = on a route | m | lower better | A3 (`pipeline/trucks.py`) |
 | `depot_km` | drive distance to the nearest carrier depot or MultiHub point (fallback: motorway junction) | km | lower better | A3 |
 | `manoeuvre` | truck can stop and turn on site: 1 yes, 0.5 partly, 0 no | 0–1 | higher better | CSV |
 | `rent_m2` | rent per month (0 if the city provides it free) | €/m² | lower better | CSV |
@@ -89,7 +90,7 @@ Example feature:
     "coord_verified": false, "mock": false,
     "ko": { "space": true, "feeder": true, "building": true, "power": null, "reach": true, "allowed": null },
     "m": { "demand_2km": 3120, "people_2km": 28400, "biz_2km": 940, "pressure": 0.41, "stem_km": 1.2,
-           "barriers": 1.4, "bike_route_m": 180, "feeder_min": 7.5, "feeder_sensitive_m": 420,
+           "barriers": 1.4, "bike_route_m": 180, "feeder_min": 7.5, "feeder_sensitive_m": 420, "truck_route_m": 0,
            "depot_km": 5.1, "manoeuvre": 1, "rent_m2": 0, "conv_eur": 302000, "units": 20,
            "funding": null, "available": 0.5, "neighbours_50m": 12, "planning": 0.5, "synergy": null } } }
 ```
@@ -107,7 +108,10 @@ Example feature:
 ## context.geojson
 
 Features with properties `layer` and optional `name`. `layer` is one of:
-`pedestrian_zone` (Polygon) · `model_quarter` (Polygon, hand-drawn) · `bike_main_route` (LineString) · `truck_route` (LineString) · `water` (Polygon/LineString) · `protected` (Polygon) · `streets` (LineString, simplified, for the offline basemap) · `multihub` (Point) · `depot` (Point) · `junction` (Point, motorway junctions).
+`pedestrian_zone` (Polygon) · `model_quarter` (Polygon, hand-drawn) · `bike_main_route` (LineString) · `truck_route` (LineString/MultiLineString) · `truck_restriction` (Point) · `water` (Polygon/LineString) · `protected` (Polygon) · `streets` (LineString, simplified, for the offline basemap) · `multihub` (Point) · `depot` (Point) · `junction` (Point, motorway junctions).
+
+- `truck_route`: the signed truck routes (Beschilderte LKW-Routen) of the Stadt Hamm LKW-Routenplan, Stand 06/2013, digitised onto OSM roads by `pipeline/trucks.py`, merged per road; `name` = road number or street name. Frozen in `data/raw/truck_network.geojson` (with the restrictions), which the mock and the export copy in.
+- `truck_restriction`: OSM roads a 7.5 t feeder may not use, one point per road section. Extra properties: `kind` = `ban` (hgv=no) | `height` (maxheight < 3.5 m) | `weight` (maxweight < 7.5 t), `value` = the limit in m or t (`null` for `ban`).
 
 ## network.json
 
@@ -133,3 +137,4 @@ Array, one entry per k:
 ## Changelog
 
 - v1 (4 Dec 2026, 16:45): initial contract. `meta.json`, `tour.assumptions` and `status: idea` added on top of the version on the team brief page.
+- v1.1 (4 Dec 2026, 20:30): LKW-Routenplan. `m.truck_route_m` (feeder criterion); context layer `truck_restriction` with `kind`, `value`; `truck_route` defined as the digitised plan; plan added to `meta.sources`.

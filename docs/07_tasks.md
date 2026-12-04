@@ -30,6 +30,7 @@ Accept when:
 - [ ] Zensus cut totals ≈ 180,000 residents (± 10%) for the city boundary.
 - [ ] `junctions.parquet` contains motorway junctions (A1/A2 area) and `drive.graphml` reaches them.
 - [ ] Hamm-Mitte polygon exists (OSM or `data/raw/mitte.geojson` fallback, which a human draws).
+- [ ] `python pipeline/trucks.py` passes its georeference check and reports the LKW route length (expect ≈ 130–150 km).
 
 ---
 
@@ -55,7 +56,7 @@ Accept when:
 Read: `docs/05_pipeline.md` (03 feeder, 04, 05), `docs/02_data_contract.md`, `web/src/lib/model.js` (do not re-implement).
 
 Do:
-- Feeder part of `03_access.py`: `feeder_min`, `feeder_sensitive_m`, `depot_km`.
+- Feeder part of `03_access.py`: `feeder_min`, `feeder_sensitive_m`, `truck_route_m`, `depot_km`, on the feeder graph without `trucks.blocked` edges (`pipeline/trucks.py` has the helpers).
 - `04_network_tour.py`: maximal covering location for k = 1–3; synthetic example tour, bike vs van.
 - `05_export.py`: write all contract files, compute `conv_eur` and `units`, validate.
 

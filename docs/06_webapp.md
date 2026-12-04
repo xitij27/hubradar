@@ -14,7 +14,7 @@ Start now against the mock data in `web/public/data/`. When `meta.json` has `"mo
 
 ## Map (`src/components/SiteMap.tsx`, built)
 
-The first version of the whole screen is built (4 Dec 2026). The visual world is a Bebauungsplan sheet; its rules are in `DESIGN.md` at the repo root, read it before changing the look. In short: the basemap is positron repainted in PlanZV colours (`src/basemap.ts`); sites are circle Planzeichen with their rank (size by `demand_2km`, dashed × for a failed knock-out); hovering or focusing a site opens its Nutzungsschablone (rank, points, € per parcel), the selected one stays open with its 2 km catchment drawn as the dashed Geltungsbereich; layer toggles are a ruled toolbar above the map; legend and title block (with live scale) sit below the map. Network k = 1–3, example tour, demand, context, offline fallback, compare tray, EN/DE and the `setWorkerUrl` fix are in. Light only (office daylight, projector). City context starts off while `meta.mock` is true because the mock shapes are synthetic. German display names for the starter candidates live in `src/siteNames.ts` until the contract carries localized names.
+The first version of the whole screen is built (4 Dec 2026). The visual world is a Bebauungsplan sheet; its rules are in `DESIGN.md` at the repo root, read it before changing the look. In short: the basemap is positron repainted in PlanZV colours (`src/basemap.ts`); sites are circle Planzeichen with their rank (size by `demand_2km`, dashed × for a failed knock-out); hovering or focusing a site opens its Nutzungsschablone (rank, points, € per parcel), the selected one stays open with its 2 km catchment drawn as the dashed Geltungsbereich (nothing is selected at start; a click on the empty map or on the selected symbol again clears it); layer toggles are a ruled toolbar above the map; legend and title block (with live scale) sit below the map. Network k = 1–3, example tour, demand, context, offline fallback, compare tray, EN/DE and the `setWorkerUrl` fix are in. Light only (office daylight, projector). City context starts off while `meta.mock` is true because the mock shapes are synthetic. German display names for the starter candidates live in `src/siteNames.ts` until the contract carries localized names.
 
 **Ideas from Do.move** ([xitij27/domove](https://github.com/xitij27/domove), `dashboard/src/ui/MapView.tsx`), take them if time allows:
 
@@ -43,7 +43,7 @@ On any change: `results = scoreSites(sites.features, state.weights)`; recolour t
 
 ## Layout
 
-Desktop (≥ 1024 px): top bar · left panel 360 px · map · right card 400 px (slides in when a site is selected) · compare tray at the bottom when ≥ 2 sites are pinned.
+Desktop (≥ 1024 px): top bar · left panel 360 px · map · right card 400 px (only while a site is selected; the map takes its width otherwise) · compare tray at the bottom when ≥ 2 sites are pinned.
 Below 1024 px: map 55 vh on top, panels below, card as a bottom sheet.
 
 **Top bar:** "Hamm Hub", data badge (Mock data / data date from `meta.generated_at`), EN | DE switch.
@@ -61,7 +61,8 @@ Below 1024 px: map 55 vh on top, panels below, card as a bottom sheet.
 | sites | circles, radius 7–14 by `demand_2km`; colour by score on a sequential blue ramp; grey if knock-out fails; dashed outline if "verify"; label = name |
 | selected catchments | 1/2/3 km polygons of the selected site, fill opacity 0.18 / 0.12 / 0.06 |
 | demand (toggle) | hexes coloured by `pd_total` |
-| context | pedestrian zone (red, 15% fill), model quarters (outline), main bike routes, truck routes (dashed), water, protected areas (hatched or light), MultiHub / depots / junctions (small labelled circles) |
+| context | pedestrian zone (red, 15% fill), model quarters (outline), main bike routes, water, protected areas (hatched or light), MultiHub / depots / junctions (small labelled circles) |
+| trucks (own toggle "LKW-Routenplan") | signed truck routes of the city's LKW-Routenplan 2013 (solid orange-red, as on the city's plan), OSM truck restrictions from zoom 13 (cost-red dot: ban; ring: height or weight limit). Real even in the mock data (`data/raw/truck_network.geojson`), so it starts on. |
 | network (toggle k = 1–3) | chosen sites enlarged with a ring; caption "covers X% of bike-suitable parcels" |
 | tour (toggle) | bike route solid, van route dashed, stops as dots, caption "Synthetic example tour" + km and minutes for both |
 

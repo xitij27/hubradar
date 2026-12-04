@@ -7,7 +7,7 @@ const ok = { space: true, feeder: true, building: true, power: true, reach: true
 const site = (id, m, ko = ok) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [7.8, 51.68] }, properties: { id, ko, m } });
 const base = {
   demand_2km: 3000, pressure: 0.5, stem_km: 1, barriers: 1, bike_route_m: 200, feeder_min: 8,
-  feeder_sensitive_m: 500, depot_km: 5, manoeuvre: 1, rent_m2: 5, conv_eur: 60000, units: 8,
+  feeder_sensitive_m: 500, truck_route_m: 200, depot_km: 5, manoeuvre: 1, rent_m2: 5, conv_eur: 60000, units: 8,
   funding: 1, available: 1, neighbours_50m: 20, planning: 1, synergy: 1,
 };
 
@@ -71,4 +71,10 @@ test('robustness marks a site that dominates under every profile', () => {
   assert.equal(rb.best.robust, true);
   assert.equal(rb.worst.robust, false);
   assert.deepEqual(Object.keys(rb.best.ranks).sort(), ['bal', 'car', 'city', 'icem']);
+});
+
+test('a site on the signed truck network beats one off it (LKW-Routenplan)', () => {
+  const res = scoreSites([site('off', { ...base, truck_route_m: 900 }), site('on', { ...base, truck_route_m: 0 })]);
+  assert.equal(res[0].id, 'on');
+  assert.equal(res[0].contributions.find((x) => x.key === 'truck_route_m').norm, 1);
 });
