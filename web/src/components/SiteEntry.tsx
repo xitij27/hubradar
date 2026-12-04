@@ -57,8 +57,8 @@ export function SiteEntry({ lang, t, site, result, detail, scored, robust, scena
 
         {/* Nutzungsschablone: the site's two governing figures, ruled like the tag on a land-use plan */}
         <div className="border-b border-ink" aria-live="polite">
-          <dl className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-            <div className="border-r border-ink px-4 py-2">
+          <dl className="grid grid-cols-1">
+            <div className="px-4 py-2">
               <dt className="text-[0.8125rem] font-semibold text-ink-2">{t.points}</dt>
               <dd>
                 {result.score === null ? <span className="text-lg text-ink-2">{t.noScore}</span> : (
@@ -67,17 +67,6 @@ export function SiteEntry({ lang, t, site, result, detail, scored, robust, scena
                 <span className="ml-1 text-sm text-ink-2">/ 100</span>
               </dd>
               {result.rank && <dd className="text-sm">{fill(t.pointsRank, { r: result.rank, n: scored })}</dd>}
-            </div>
-            <div className="px-4 py-2">
-              <dt className="text-[0.8125rem] font-semibold text-ink-2">{cost ? t.extraPerParcel : t.savingPerParcel}</dt>
-              <dd>
-                <Explain working={<>
-                  <p>{fill(t.explainP, { D: num(lang, detail.q.D), s: `${pct(lang, detail.q.s)} %`, c: `${pct(lang, detail.q.c)} %`, P: num(lang, e.P) })}</p>
-                  <p className="mt-1.5">{fill(t.explainPer, { net: eur(lang, e.net, 0, true), P: num(lang, e.P), days })}</p>
-                </>}>
-                  <span className={cn('text-[3.25rem] leading-[1.02] font-bold', cost ? 'text-cost' : 'text-saving')}>{eur(lang, e.per, 2, true)}</span>
-                </Explain>
-              </dd>
             </div>
           </dl>
           <p className="border-t border-rule px-4 py-1 text-[0.8125rem] text-ink-2">
@@ -147,6 +136,10 @@ export function SiteEntry({ lang, t, site, result, detail, scored, robust, scena
               save: eur(lang, e.save), drv: eur(lang, e.saveDrv), van: eur(lang, e.saveVan),
             })}>{eur(lang, e.net, 0, true)}</Explain>} />
             <Row label={fill(t.overYears, { h: H })} value={<Explain working={fill(t.explainH, { net: eur(lang, e.net, 0, true), h: H })}>{eur(lang, e.netH, 0, true)}</Explain>} />
+            <Row label={cost ? t.extraPerParcel : t.savingPerParcel} value={<Explain working={<>
+              <p>{fill(t.explainP, { D: num(lang, detail.q.D), s: `${pct(lang, detail.q.s)} %`, c: `${pct(lang, detail.q.c)} %`, P: num(lang, e.P) })}</p>
+              <p className="mt-1.5">{fill(t.explainPer, { net: eur(lang, e.net, 0, true), P: num(lang, e.P), days })}</p>
+            </>}>{eur(lang, e.per, 2, true)}</Explain>} />
             <Row label={t.bikes} value={<>
               <Explain working={fill(t.explainBikes, { P: num(lang, e.P), pb: scenario.pb, fte: num(lang, e.fte, 1) })}>{e.bikes}</Explain>
               <span className="ml-1.5 font-normal text-ink-2">{units === null ? t.roomUnknown : e.bikes > units ? t.roomTight : fill(t.roomFor, { u: units })}</span>
