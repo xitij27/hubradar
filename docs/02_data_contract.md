@@ -1,0 +1,135 @@
+# 02 · Data contract: the files in `web/public/data/`
+
+The pipeline (A3, `05_export.py`) writes these files. The web app (A4) reads them. Mock versions exist now (`python pipeline/make_mock.py`). JSON Schemas are in `docs/schemas/`; `python pipeline/validate_contract.py` checks all files.
+
+General rules:
+
+- WGS84, `[lon, lat]`, 6 decimals. UTF-8. No `NaN`: use `null` for unknown.
+- Demand is **parcels per day, all carriers, all sizes**, already including growth (calibrated so Hamm-Mitte totals 4,000 × 1.30 = 5,200). Bike-suitable share and carrier participation are applied in the browser, not here.
+- `null` means unknown. The web app treats unknown metrics as neutral and shows them as "missing".
+
+| File | Content | Written by |
+|---|---|---|
+| `meta.json` | generation info, mock flag, calibration | 05_export |
+| `sites.geojson` | candidate sites with knock-outs and metrics | 05_export (A2/A3 metrics + CSV hand fields) |
+| `catchments.geojson` | 1/2/3 km bike-network catchments per site | A2 |
+| `demand.geojson` | H3 resolution-9 demand hexes | A2 |
+| `context.geojson` | map context layers | A1/A2 |
+| `network.json` | best 1, 2, 3 hub sets | A3 |
+| `tour.json` | synthetic example tour, bike vs van | A3 |
+
+## meta.json
+
+```json
+{
+  "version": 1,
+  "generated_at": "2026-12-04T18:30:00+01:00",
+  "mock": false,
+  "calibration": { "area": "Hamm-Mitte", "parcels_per_day_2018": 4000, "growth": 1.3, "parcels_per_day": 5200,
+                   "split": { "b2c": 0.50, "b2b": 0.45, "c2c": 0.05 } },
+  "sources": ["OpenStreetMap contributors (ODbL)", "Zensus 2022 (Destatis)", "ICEM 2018"]
+}
+```
+
+## sites.geojson
+
+FeatureCollection of `Point` features. `properties`:
+
+| Field | Type | Unit / values | Filled by |
+|---|---|---|---|
+| `id` | string | slug, unique, e.g. `banning` | CSV |
+| `name` | string | | CSV |
+| `type` | enum | `lot` `building` `garage` `station` `ring` `other` | CSV |
+| `status` | enum | `known` `planned` `blocked` `idea` `osm` | CSV / A2 for OSM finds |
+| `area_m2` | number \| null | m² usable | CSV |
+| `owner` | string \| null | `city`, `private`, `DB`, `unknown` | CSV |
+| `source` | string | where the site comes from | CSV |
+| `note_en`, `note_de` | string | one or two sentences | CSV |
+| `coord_verified` | boolean | true only after a human checked the map | CSV |
+| `mock` | boolean | true in mock data | export |
+| `ko` | object | knock-outs, see below | CSV + A3 |
+| `m` | object | metrics, see below | A2, A3, CSV |
+
+`ko` (each `true` = passes, `false` = fails, `null` = to verify):
+`space`, `feeder`, `building`, `power`, `reach`, `allowed`. See `03_scoring.md`.
+
+`m` (each `number | null`):
+
+| Key | Meaning | Unit | Direction | Filled by |
+|---|---|---|---|---|
+| `demand_2km` | parcels/day reachable within 2 km along the bike network | parcels/day | higher better | A2 |
+| `people_2km` | residents in that catchment | people | info only | A2 |
+| `biz_2km` | business POIs in that catchment | count | info only | A2 |
+| `pressure` | share of catchment demand within 300 m of pedestrian or living streets, or inside a model-quarter polygon | 0–1 | higher better | A2 |
+| `stem_km` | bike-network distance site → demand-weighted centroid of the 2 km catchment | km | lower better | A2 |
+| `barriers` | mean number of bridge/tunnel edges on bike routes to the 20 highest-demand hexes | count | lower better | A2 |
+| `bike_route_m` | distance to the nearest main bike route (fallback: cycle route relation or cycleway) | m | lower better | A2 |
+| `feeder_min` | drive time from the nearest motorway junction | min | lower better | A3 |
+| `feeder_sensitive_m` | feeder route metres on residential/living/pedestrian streets or within 100 m of schools/nurseries | m | lower better | A3 |
+| `depot_km` | drive distance to the nearest carrier depot or MultiHub point (fallback: motorway junction) | km | lower better | A3 |
+| `manoeuvre` | truck can stop and turn on site: 1 yes, 0.5 partly, 0 no | 0–1 | higher better | CSV |
+| `rent_m2` | rent per month (0 if the city provides it free) | €/m² | lower better | CSV |
+| `conv_eur` | conversion estimate: lot → 302,000; building/garage → 300 × clamp(area, 100, 300), null if area unknown; others → null | € | lower better | export |
+| `units` | bike capacity = floor(usable m² / 20), usable = area − 300 for lots, area otherwise, capped at 20 | bikes | higher better | export |
+| `funding` | inside the ISEK area or another known programme: 1 yes, 0 no | 0–1 | higher better | CSV |
+| `available` | 1 available / public owner, 0.5 unknown, 0 known conflict | 0–1 | higher better | CSV |
+| `neighbours_50m` | residents within 50 m of the site | people | lower better | A2 |
+| `planning` | 1 permitted / existing use fits, 0.5 unknown, 0 problematic | 0–1 | higher better | CSV |
+| `synergy` | +1 each: part of a planned car park; ≤ 300 m from a planned mobility station; ≤ 300 m from a model mobility quarter | 0–3 | higher better | CSV |
+
+Example feature:
+
+```json
+{ "type": "Feature",
+  "geometry": { "type": "Point", "coordinates": [7.807114, 51.672843] },
+  "properties": {
+    "id": "banning", "name": "Banning-Parkplatz", "type": "lot", "status": "known",
+    "area_m2": 760, "owner": "city", "source": "ICEM 2018 pp. 76-84",
+    "note_en": "ICEM pilot site ...", "note_de": "ICEM-Pilotstandort ...",
+    "coord_verified": false, "mock": false,
+    "ko": { "space": true, "feeder": true, "building": true, "power": null, "reach": true, "allowed": null },
+    "m": { "demand_2km": 3120, "people_2km": 28400, "biz_2km": 940, "pressure": 0.41, "stem_km": 1.2,
+           "barriers": 1.4, "bike_route_m": 180, "feeder_min": 7.5, "feeder_sensitive_m": 420,
+           "depot_km": 5.1, "manoeuvre": 1, "rent_m2": 0, "conv_eur": 302000, "units": 20,
+           "funding": null, "available": 0.5, "neighbours_50m": 12, "planning": 0.5, "synergy": null } } }
+```
+
+(Values in the example are illustrative.)
+
+## catchments.geojson
+
+`Polygon` or `MultiPolygon` features. Properties: `site_id` (string), `r_km` (1, 2 or 3), `demand_pd` (parcels/day), `people`, `biz`. Built as the union of reachable bike-network edges buffered by 60 m.
+
+## demand.geojson
+
+`Polygon` features, one per H3 resolution-9 cell with demand > 0. Properties: `h3` (cell id), `pd_b2c`, `pd_b2b`, `pd_c2c`, `pd_total` (parcels/day), `people`, `biz`.
+
+## context.geojson
+
+Features with properties `layer` and optional `name`. `layer` is one of:
+`pedestrian_zone` (Polygon) · `model_quarter` (Polygon, hand-drawn) · `bike_main_route` (LineString) · `truck_route` (LineString) · `water` (Polygon/LineString) · `protected` (Polygon) · `streets` (LineString, simplified, for the offline basemap) · `multihub` (Point) · `depot` (Point) · `junction` (Point, motorway junctions).
+
+## network.json
+
+Array, one entry per k:
+
+```json
+[ { "k": 1, "site_ids": ["banning"], "covered_pd": 640, "share": 0.38 },
+  { "k": 2, "site_ids": ["banning", "oststrasse65"], "covered_pd": 980, "share": 0.58 } ]
+```
+
+`covered_pd` = bike-suitable parcels/day covered (uses s = 0.16 and full participation in the pipeline); `share` = covered / bike-suitable demand in the study area.
+
+## tour.json
+
+```json
+{ "site_id": "banning", "synthetic": true,
+  "stops": [[7.8101, 51.6795], ...],
+  "bike": { "km": 18.4, "min": 312, "geometry": [[lon, lat], ...] },
+  "van":  { "km": 41.0, "min": 365, "geometry": [[lon, lat], ...] },
+  "assumptions": { "stops": 60, "bike_kmh": 15, "van_kmh_city": 25, "min_per_stop_bike": 4, "min_per_stop_van": 7 } }
+```
+
+## Changelog
+
+- v1 (4 Dec 2026, 16:45): initial contract. `meta.json`, `tour.assumptions` and `status: idea` added on top of the version on the team brief page.

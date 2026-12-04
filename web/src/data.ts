@@ -1,0 +1,70 @@
+// Loads the contract files from public/data (docs/02_data_contract.md). Sites and meta are required;
+// the map layers are optional, so a missing layer file only logs.
+import { useEffect, useState } from 'react'
+import type { Feature, FeatureCollection, LineString, Point } from 'geojson'
+
+export type KoKey = 'space' | 'feeder' | 'building' | 'power' | 'reach' | 'allowed'
+export type SiteProps = {
+  id: string
+  name: string
+  type: 'lot' | 'building' | 'garage' | 'station' | 'ring' | 'other'
+  status: 'known' | 'planned' | 'blocked' | 'idea' | 'osm'
+  area_m2: number | null
+  owner: string | null
+  source: string
+  note_en: string
+  note_de: string
+  coord_verified: boolean
+  mock: boolean
+  ko: Record<KoKey, boolean | null>
+  m: Record<string, number | null>
+}
+export type Site = Feature<Point, SiteProps>
+export type Meta = { generated_at: string; mock: boolean; sources: string[] }
+export type NetworkEntry = { k: number; site_ids: string[]; covered_pd: number; share: number }
+export type Tour = {
+  site_id: string
+  synthetic: boolean
+  stops: [number, number][]
+  bike: { km: number; min: number; geometry: [number, number][] }
+  van: { km: number; min: number; geometry: [number, number][] }
+}
+export type Layers = {
+  demand: FeatureCollection | null
+  catchments: FeatureCollection | null
+  context: FeatureCollection | null
+  network: NetworkEntry[] | null
+  tour: Tour | null
+}
+
+const get = async <T,>(file: string): Promise<T> => {
+  const r = await fetch(`${import.meta.env.BASE_URL}data/${file}`)
+  if (!r.ok) throw new Error(`${file}: HTTP ${r.status}`)
+  return r.json() as Promise<T>
+}
+const optional = <T,>(file: string) => get<T>(file).catch((e: unknown) => { console.warn(e); return null })
+
+export function usePlanData() {
+  const [meta, setMeta] = useState<Meta | null>(null)
+  const [sites, setSites] = useState<Site[] | null>(null)
+  const [layers, setLayers] = useState<Layers>({ demand: null, catchments: null, context: null, network: null, tour: null })
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    Promise.all([get<Meta>('meta.json'), get<FeatureCollection<Point, SiteProps>>('sites.geojson')])
+      .then(([m, s]) => { setMeta(m); setSites(s.features) })
+      .catch((e: unknown) => { console.error(e); setError(e instanceof Error ? e.message : String(e)) })
+    Promise.all([
+      optional<FeatureCollection>('demand.geojson'),
+      optional<FeatureCollection>('catchments.geojson'),
+      optional<FeatureCollection>('context.geojson'),
+      optional<NetworkEntry[]>('network.json'),
+      optional<Tour>('tour.json'),
+    ]).then(([demand, catchments, context, network, tour]) => setLayers({ demand, catchments, context, network, tour }))
+  }, [])
+
+  return { meta, sites, layers, error }
+}
+
+export const lineFeature = (coords: [number, number][], properties: Record<string, unknown> = {}): Feature<LineString> =>
+  ({ type: 'Feature', geometry: { type: 'LineString', coordinates: coords }, properties })

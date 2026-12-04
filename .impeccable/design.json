@@ -1,0 +1,740 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T17:46:51+00:00",
+  "title": "Design System: Hamm Hub",
+  "extensions": {
+    "colorMeta": {
+      "table": {
+        "role": "neutral",
+        "displayName": "Drafting Table",
+        "canonical": "#e9e9e4",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252523",
+          "#42423f",
+          "#61615e",
+          "#83837e",
+          "#a5a5a1",
+          "#c9c9c6",
+          "#efefec"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Plan Paper",
+        "canonical": "#fdfdfb",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252524",
+          "#424241",
+          "#616160",
+          "#828281",
+          "#a5a5a3",
+          "#c9c9c8",
+          "#eeeeed"
+        ]
+      },
+      "wash": {
+        "role": "neutral",
+        "displayName": "Paper Wash",
+        "canonical": "#f2f1ec",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252523",
+          "#43423f",
+          "#62615e",
+          "#83827e",
+          "#a6a5a1",
+          "#cac9c6",
+          "#efeeeb"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Drafting Ink",
+        "canonical": "#1a1a1a",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "ink-hover": {
+        "role": "primary",
+        "displayName": "Pressed Ink",
+        "canonical": "#363636",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Secondary Ink",
+        "canonical": "#5d5d5d",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Faint Ink",
+        "canonical": "#8c8c8c",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Row Hairline",
+        "canonical": "#cfccc5",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262522",
+          "#44423e",
+          "#63615c",
+          "#85827c",
+          "#a7a59f",
+          "#cbc9c4",
+          "#f0eeea"
+        ]
+      },
+      "rose": {
+        "role": "secondary",
+        "displayName": "Wohnbaufläche Rose",
+        "canonical": "#efc2c0",
+        "tonalRamp": [
+          "#140707",
+          "#331f1e",
+          "#553a39",
+          "#795756",
+          "#9f7675",
+          "#c09b99",
+          "#e1c0bf",
+          "#ffe7e6"
+        ]
+      },
+      "rose-wash": {
+        "role": "secondary",
+        "displayName": "Rose Wash",
+        "canonical": "#f8e6e5",
+        "tonalRamp": [
+          "#0f0a09",
+          "#2b2322",
+          "#4a3f3f",
+          "#6b5e5d",
+          "#8e7e7d",
+          "#b0a1a0",
+          "#d2c6c5",
+          "#f6eceb"
+        ]
+      },
+      "boundary": {
+        "role": "neutral",
+        "displayName": "Geltungsbereich Grey",
+        "canonical": "#8c8c8c",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "cost": {
+        "role": "tertiary",
+        "displayName": "Extra-Cost Red",
+        "canonical": "#b3261e",
+        "tonalRamp": [
+          "#250000",
+          "#4d0001",
+          "#791812",
+          "#a83128",
+          "#d84d40",
+          "#f67b6c",
+          "#ffa899",
+          "#ffd4c6"
+        ]
+      },
+      "saving": {
+        "role": "tertiary",
+        "displayName": "Saving Blue",
+        "canonical": "#1d4fa3",
+        "tonalRamp": [
+          "#000828",
+          "#08224f",
+          "#1d407b",
+          "#335fa9",
+          "#4c80d8",
+          "#76a5f3",
+          "#a1caff",
+          "#cdf0ff"
+        ]
+      },
+      "ochre": {
+        "role": "tertiary",
+        "displayName": "Pedestrian Ochre",
+        "canonical": "#b8890f",
+        "tonalRamp": [
+          "#170700",
+          "#372000",
+          "#5a3b00",
+          "#805900",
+          "#a77a00",
+          "#c79e4a",
+          "#e7c47f",
+          "#ffebb3"
+        ]
+      },
+      "green": {
+        "role": "tertiary",
+        "displayName": "Route Green",
+        "canonical": "#2f7d3a",
+        "tonalRamp": [
+          "#001100",
+          "#022e0b",
+          "#194f21",
+          "#307138",
+          "#4a9652",
+          "#77b77b",
+          "#a2daa6",
+          "#cffdd1"
+        ]
+      },
+      "demand-1": {
+        "role": "secondary",
+        "displayName": "Demand Class 1",
+        "canonical": "#e09c9c",
+        "tonalRamp": [
+          "#190405",
+          "#3a1a1b",
+          "#5e3435",
+          "#855051",
+          "#ae6e6f",
+          "#ce9494",
+          "#eebaba",
+          "#ffe2e2"
+        ],
+        "note": "Ordinal ramp demand-1..demand-5 validated on paper; use the five steps as the scale."
+      },
+      "demand-2": {
+        "role": "secondary",
+        "displayName": "Demand Class 2",
+        "canonical": "#d07d82",
+        "tonalRamp": [
+          "#1b0205",
+          "#3e161a",
+          "#642f34",
+          "#8d4a4f",
+          "#b7686d",
+          "#d78e92",
+          "#f6b6b8",
+          "#ffdfe0"
+        ]
+      },
+      "demand-3": {
+        "role": "secondary",
+        "displayName": "Demand Class 3",
+        "canonical": "#bc5d68",
+        "tonalRamp": [
+          "#1e0004",
+          "#42121a",
+          "#6a2a33",
+          "#94444e",
+          "#c0616c",
+          "#df8991",
+          "#fdb2b7",
+          "#ffdbdf"
+        ]
+      },
+      "demand-4": {
+        "role": "secondary",
+        "displayName": "Demand Class 4",
+        "canonical": "#9f3f4e",
+        "tonalRamp": [
+          "#1e0005",
+          "#43101a",
+          "#6b2933",
+          "#96434e",
+          "#c25f6c",
+          "#e18791",
+          "#ffb0b7",
+          "#ffdae0"
+        ]
+      },
+      "demand-5": {
+        "role": "secondary",
+        "displayName": "Demand Class 5",
+        "canonical": "#7c2637",
+        "tonalRamp": [
+          "#1d0105",
+          "#41131b",
+          "#682b35",
+          "#924551",
+          "#be626f",
+          "#dd8a93",
+          "#fcb2ba",
+          "#ffdce1"
+        ]
+      },
+      "plan-residential": {
+        "role": "neutral",
+        "displayName": "PlanZV Wohnbaufläche",
+        "canonical": "#f4dedc",
+        "tonalRamp": [
+          "#100909",
+          "#2c2222",
+          "#4b3e3d",
+          "#6d5d5b",
+          "#917d7b",
+          "#b2a09f",
+          "#d5c5c4",
+          "#f8ebea"
+        ]
+      },
+      "plan-green": {
+        "role": "neutral",
+        "displayName": "PlanZV Grünfläche",
+        "canonical": "#d9eacb",
+        "tonalRamp": [
+          "#080d05",
+          "#20281a",
+          "#3c4633",
+          "#59664f",
+          "#79886c",
+          "#9daa91",
+          "#c2ceb8",
+          "#e8f3e0"
+        ]
+      },
+      "plan-wood": {
+        "role": "neutral",
+        "displayName": "PlanZV Wald",
+        "canonical": "#cfe3be",
+        "tonalRamp": [
+          "#080d03",
+          "#202817",
+          "#3b4630",
+          "#58674b",
+          "#778968",
+          "#9bab8d",
+          "#c0cfb4",
+          "#e7f3dd"
+        ]
+      },
+      "plan-water": {
+        "role": "neutral",
+        "displayName": "PlanZV Wasser",
+        "canonical": "#cfe4f3",
+        "tonalRamp": [
+          "#060c11",
+          "#1d262d",
+          "#37444d",
+          "#54646f",
+          "#728593",
+          "#97a8b4",
+          "#bdccd6",
+          "#e4f1f9"
+        ]
+      },
+      "hatch-ground": {
+        "role": "neutral",
+        "displayName": "Gewerbe Hatch Ground",
+        "canonical": "#efeeea",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252523",
+          "#434240",
+          "#62615e",
+          "#83827f",
+          "#a6a5a2",
+          "#cac9c6",
+          "#efeeec"
+        ]
+      },
+      "hatch-line": {
+        "role": "neutral",
+        "displayName": "Gewerbe Hatch Line",
+        "canonical": "#aaa69d",
+        "tonalRamp": [
+          "#0c0b08",
+          "#272521",
+          "#44423c",
+          "#64615a",
+          "#868279",
+          "#a8a59d",
+          "#ccc9c2",
+          "#f1eee8"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero € per parcel in the site entry; proportional figures; cost or saving colour."
+      },
+      "display-score": {
+        "displayName": "Display Score",
+        "purpose": "Site points beside the hero figure."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Open site name in the entry header."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "HAMM HUB in the header strip only; uppercase."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Base size: tables, rows, notes (60ch)."
+      },
+      "body-sm": {
+        "displayName": "Body Small",
+        "purpose": "Metadata, slider labels, layer toolbar."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Legend band, Schriftfeld, tooltips, Nutzungsschablone, footnotes."
+      },
+      "ui": {
+        "displayName": "UI",
+        "purpose": "Button and segmented-cell labels."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Tabular values in rows, meters and score columns."
+      },
+      "label": {
+        "displayName": "Label (tracked caps)",
+        "purpose": "Section heads; the heading element itself; uppercase."
+      },
+      "table-head": {
+        "displayName": "Table Head",
+        "purpose": "Ranking column heads; uppercase, ink-2."
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "Scale distance, demand breaks, chart ticks."
+      }
+    },
+    "shadows": [
+      {
+        "name": "none",
+        "value": "none",
+        "purpose": "No box shadows anywhere; MapLibre control shadow forced to none."
+      },
+      {
+        "name": "map-label-halo",
+        "value": "0 0 2px #fdfdfb, 0 0 2px #fdfdfb, 0 0 3px #fdfdfb",
+        "purpose": "text-shadow paper halo behind point lettering on the map only (matches MapLibre text-halo-color paper)."
+      }
+    ],
+    "lines": [
+      {
+        "name": "hairline",
+        "value": "1px solid #cfccc5",
+        "purpose": "Rows within a table or list."
+      },
+      {
+        "name": "rule",
+        "value": "1px solid #1a1a1a",
+        "purpose": "Sections, columns, cells, controls."
+      },
+      {
+        "name": "rule-heavy",
+        "value": "2px solid #1a1a1a",
+        "purpose": "Top of the compare tray."
+      },
+      {
+        "name": "sheet-frame",
+        "value": "border:1px solid #1a1a1a; outline:2px solid #1a1a1a; outline-offset:3px",
+        "purpose": "The double plan-sheet frame, 9px inside the viewport on the drafting table."
+      },
+      {
+        "name": "provisional",
+        "value": "1px dashed #1a1a1a",
+        "purpose": "To-verify and unverified-location badges."
+      },
+      {
+        "name": "hatch",
+        "value": "repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, #1a1a1a 22%, transparent) 4px 5px)",
+        "purpose": "Mock data tag cell and missing-value meter tracks."
+      },
+      {
+        "name": "geltungsbereich",
+        "value": "MapLibre line: #8c8c8c, width 5, dasharray [2.2, 1.1], on the 9px paper casing",
+        "purpose": "Selected site 2 km catchment boundary."
+      },
+      {
+        "name": "paper-casing",
+        "value": "MapLibre line: #fdfdfb, width 9 @0.9 under the Geltungsbereich; width 4 @0.85 under the 1 km ring",
+        "purpose": "Keeps boundary lines legible over the demand fill."
+      },
+      {
+        "name": "focus",
+        "value": "outline: 2px solid #1a1a1a; outline-offset: 2px",
+        "purpose": "Every focusable element."
+      }
+    ],
+    "motion": [
+      {
+        "name": "rank-travel",
+        "value": "260ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "FLIP: ranking rows travel to their new rank on a profile switch; instant under prefers-reduced-motion."
+      },
+      {
+        "name": "boundary-draw-in",
+        "value": "420ms ease-out cubic (1-(1-t)^3), rAF",
+        "purpose": "Geltungsbereich draws in on selection; instant under prefers-reduced-motion."
+      },
+      {
+        "name": "state",
+        "value": "150ms colors / transform",
+        "purpose": "Hover and pressed colour changes; disclosure chevron rotation."
+      },
+      {
+        "name": "camera-fly",
+        "value": "900ms MapLibre flyTo",
+        "purpose": "Zoom to a site (navigation)."
+      },
+      {
+        "name": "camera-follow",
+        "value": "600ms MapLibre easeTo",
+        "purpose": "Keep keyboard-selected site in view (navigation)."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px",
+        "purpose": "Schriftfeld stacks under the legend below this."
+      },
+      {
+        "name": "md",
+        "value": "768px",
+        "purpose": "Header subtitle hidden below this."
+      },
+      {
+        "name": "lg",
+        "value": "1024px",
+        "purpose": "Fixed sheet and 380 / fluid / 400 columns; map field min 300px; sheet band capped at 26vh and open by default; map Schablone shown."
+      },
+      {
+        "name": "coarse-pointer",
+        "value": "(pointer: coarse)",
+        "purpose": "44px minimum targets."
+      }
+    ],
+    "zIndex": [
+      {
+        "name": "site-ko",
+        "value": "1",
+        "purpose": "Knocked-out site symbols."
+      },
+      {
+        "name": "site",
+        "value": "2",
+        "purpose": "Site symbols."
+      },
+      {
+        "name": "site-selected",
+        "value": "3",
+        "purpose": "Selected site symbol and its Schablone."
+      },
+      {
+        "name": "map-controls",
+        "value": "5",
+        "purpose": "Zoom controls and attribution, above every site symbol."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Inked action: pin a site to the comparison.",
+      "html": "<button class=\"ds-btn-primary\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 17v5\"/><path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\"/></svg>Zum Vergleich</button>",
+      "css": ".ds-btn-primary{font-family:'Barlow Semi Condensed',system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 12px;border:1px solid #1a1a1a;border-radius:0;font-size:0.9375rem;font-weight:600;white-space:nowrap;cursor:pointer;transition:background-color 150ms,color 150ms;background:#1a1a1a;color:#fdfdfb;}.ds-btn-primary:hover{background:#363636;}.ds-btn-primary:focus-visible{outline:2px solid #1a1a1a;outline-offset:2px;}.ds-btn-primary:disabled{opacity:.45;cursor:not-allowed;}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action; rose wash when pressed (pinned).",
+      "html": "<button class=\"ds-btn-outline\">Hinzoomen</button> <button class=\"ds-btn-outline\" aria-pressed=\"true\">Angeheftet</button>",
+      "css": ".ds-btn-outline{font-family:'Barlow Semi Condensed',system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 12px;border:1px solid #1a1a1a;border-radius:0;font-size:0.9375rem;font-weight:600;white-space:nowrap;cursor:pointer;transition:background-color 150ms,color 150ms;background:#fdfdfb;color:#1a1a1a;}.ds-btn-outline:hover{background:#f2f1ec;}.ds-btn-outline[aria-pressed=true]{background:#f8e6e5;}.ds-btn-outline:focus-visible{outline:2px solid #1a1a1a;outline-offset:2px;}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "chip",
+      "refersTo": "segmented-cell",
+      "description": "Single-choice ruled strip: profiles, scenario, network size, DE|EN. Chosen cell inked.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\" aria-label=\"Profil\"><button role=\"radio\" aria-checked=\"true\" class=\"on\">Ausgewogen</button><button role=\"radio\" aria-checked=\"false\">Stadt</button><button role=\"radio\" aria-checked=\"false\">Logistik</button><button role=\"radio\" aria-checked=\"false\">Klima</button></div>",
+      "css": "font-family:'Barlow Semi Condensed',system-ui,sans-serif;.ds-seg{display:flex;width:340px;border:1px solid #1a1a1a;background:#fdfdfb;}.ds-seg button{flex:1;min-width:0;height:36px;padding:0 8px;border:0;border-right:1px solid #1a1a1a;background:transparent;color:#1a1a1a;font:inherit;font-size:0.9375rem;font-weight:600;cursor:pointer;transition:background-color 150ms,color 150ms;}.ds-seg button:last-child{border-right:0;}.ds-seg button:hover{background:#f2f1ec;}.ds-seg button.on{background:#1a1a1a;color:#fdfdfb;}.ds-seg button:focus-visible{position:relative;z-index:1;outline:2px solid #1a1a1a;outline-offset:2px;}"
+    },
+    {
+      "name": "Slider",
+      "kind": "input",
+      "refersTo": "slider-thumb",
+      "description": "Ruled scale: hairline track, inked range, square thumb that turns rose on hover or focus.",
+      "html": "<div class=\"ds-slider\"><span class=\"ds-slider-track\"><span class=\"ds-slider-range\"></span></span><span class=\"ds-slider-thumb\" tabindex=\"0\" role=\"slider\" aria-valuenow=\"40\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-label=\"Nachfrage\"></span><span class=\"ds-slider-val\">40 %</span></div>",
+      "css": "font-family:'Barlow Semi Condensed',system-ui,sans-serif;.ds-slider{position:relative;display:flex;align-items:center;gap:8px;width:220px;height:24px;}.ds-slider-track{position:relative;flex:1;height:1px;background:#8c8c8c;}.ds-slider-range{position:absolute;left:0;top:-1px;height:3px;width:40%;background:#1a1a1a;}.ds-slider-thumb{position:absolute;left:calc(40% * 0.8 - 8px);width:16px;height:16px;box-sizing:border-box;border:2px solid #1a1a1a;background:#fdfdfb;transition:background-color 150ms;cursor:grab;}.ds-slider-thumb:hover,.ds-slider-thumb:focus-visible{background:#efc2c0;}.ds-slider-thumb:focus-visible{outline:2px solid #1a1a1a;outline-offset:2px;}.ds-slider-val{width:40px;text-align:right;font-size:0.875rem;font-weight:600;font-variant-numeric:tabular-nums;}"
+    },
+    {
+      "name": "Rank Mark (Planzeichen)",
+      "kind": "custom",
+      "refersTo": "rank-mark",
+      "description": "Circle plan symbol with the rank: default, selected (inked), network hub (second ring), knocked out (dashed, X).",
+      "html": "<span class=\"ds-rank\">1</span> <span class=\"ds-rank sel\">2</span> <span class=\"ds-rank net\">3</span> <span class=\"ds-rank ko\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></span>",
+      "css": "font-family:'Barlow Semi Condensed',system-ui,sans-serif;.ds-rank{display:inline-grid;place-items:center;width:28px;height:28px;margin:4px;box-sizing:border-box;border:1.5px solid #1a1a1a;border-radius:50%;background:#fdfdfb;color:#1a1a1a;font-size:13px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;transition:background-color 150ms,color 150ms;}.ds-rank.sel{background:#1a1a1a;color:#fdfdfb;}.ds-rank.net{outline:1.5px solid #1a1a1a;outline-offset:2px;}.ds-rank.ko{border-style:dashed;border-color:#8c8c8c;color:#8c8c8c;}.ds-rank.ko svg{width:45%;height:45%;stroke-width:2.5;}"
+    },
+    {
+      "name": "Nutzungsschablone",
+      "kind": "custom",
+      "refersTo": "schablone",
+      "description": "The signature ruled tag: site name over rank and points, then € per bike parcel in cost or saving. On the map it opens right, left, below or above its symbol, whichever covers no other symbol and no control.",
+      "html": "<span class=\"ds-schab\"><span class=\"ds-schab-name\">Banning-Parkplatz</span><span class=\"ds-schab-grid\"><span>Rang <b>1</b></span><span><b>78</b> Punkte</span></span><span class=\"ds-schab-eur\"><b>−0,42 €</b> <span>je Lastenrad-Paket</span></span></span>",
+      "css": "font-family:'Barlow Semi Condensed',system-ui,sans-serif;.ds-schab{display:inline-flex;flex-direction:column;max-width:230px;border:1px solid #1a1a1a;background:#fdfdfb;color:#1a1a1a;font-size:0.8125rem;line-height:1.25;}.ds-schab-name{padding:4px 8px;border-bottom:1px solid #1a1a1a;font-weight:600;}.ds-schab-grid{display:grid;grid-template-columns:1fr 1fr;}.ds-schab-grid>span{padding:4px 8px;}.ds-schab-grid>span:first-child{border-right:1px solid #1a1a1a;}.ds-schab b{font-variant-numeric:tabular-nums;}.ds-schab-eur{padding:4px 8px;border-top:1px solid #1a1a1a;}.ds-schab-eur b{color:#1d4fa3;}.ds-schab-eur span{color:#5d5d5d;}"
+    },
+    {
+      "name": "Ranking Row",
+      "kind": "card",
+      "refersTo": "ranking-row-selected",
+      "description": "Ruled table row: rank mark, name, points, € per parcel; hover wash, selected rose wash.",
+      "html": "<table class=\"ds-rank-table\"><thead><tr><th>#</th><th>Standort</th><th class=\"r\">Punkte</th><th class=\"r\">€/Paket</th></tr></thead><tbody><tr class=\"sel\"><td><span class=\"ds-rm s\">1</span></td><td><b>Banning-Parkplatz</b></td><td class=\"r f\">78</td><td class=\"r save\">−0,42 €</td></tr><tr><td><span class=\"ds-rm\">2</span></td><td><b>Bahnhof Süd</b></td><td class=\"r f\">71</td><td class=\"r cost\">+0,18 €</td></tr></tbody></table>",
+      "css": "font-family:'Barlow Semi Condensed',system-ui,sans-serif;.ds-rank-table{width:360px;border-collapse:collapse;font-size:0.9375rem;color:#1a1a1a;}.ds-rank-table th{padding:6px 0;text-align:left;font-size:0.75rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#5d5d5d;border-bottom:1px solid #1a1a1a;}.ds-rank-table td{padding:6px 0;border-bottom:1px solid #cfccc5;vertical-align:middle;}.ds-rank-table .r{text-align:right;padding-left:8px;}.ds-rank-table .f{font-weight:600;font-variant-numeric:tabular-nums;}.ds-rank-table tbody tr{cursor:pointer;transition:background-color 150ms;}.ds-rank-table tbody tr:hover{background:#f2f1ec;}.ds-rank-table tr.sel{background:#f8e6e5;}.ds-rank-table .cost{color:#b3261e;font-variant-numeric:tabular-nums;}.ds-rank-table .save{color:#1d4fa3;font-variant-numeric:tabular-nums;}.ds-rm{display:inline-grid;place-items:center;width:26px;height:26px;box-sizing:border-box;border:1.5px solid #1a1a1a;border-radius:50%;background:#fdfdfb;font-size:12px;font-weight:700;}.ds-rm.s{background:#1a1a1a;color:#fdfdfb;}"
+    },
+    {
+      "name": "Festsetzungen (K.o.) Grid",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Three-column ruled grid of binding requirements; failed cells in cost red.",
+      "html": "<ul class=\"ds-ko\"><li><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>Fläche frei</li><li class=\"fail\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg>Zufahrt</li><li><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>Strom</li></ul>",
+      "css": "font-family:'Barlow Semi Condensed',system-ui,sans-serif;.ds-ko{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;width:340px;margin:0;padding:0;list-style:none;border:1px solid #1a1a1a;background:#1a1a1a;}.ds-ko li{display:flex;align-items:center;gap:6px;padding:6px 8px;background:#fdfdfb;color:#1a1a1a;font-size:0.8125rem;line-height:1.25;}.ds-ko li.fail{color:#b3261e;}.ds-ko svg{flex-shrink:0;}"
+    },
+    {
+      "name": "Schriftfeld with Maßstabsleiste",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Title block below the drawing field: title, weighting, data date, scale with alternating ink/paper bar. Folds to one inline line when the legend is closed or the compare tray shows its table.",
+      "html": "<dl class=\"ds-tb\"><dt class=\"t\">Hamm Hub · Standortplan</dt><dt>Gewichtung</dt><dd>Ausgewogen</dd><dt>Daten</dt><dd>04.12.2026 <span>(Testdaten)</span></dd><dt class=\"last\">Maßstab</dt><dd class=\"last\"><span class=\"n\">1 : 12.500</span><span class=\"ds-bar\"><span></span><span></span><span></span><span></span></span><span class=\"n m\">500 m</span></dd></dl>",
+      "css": "font-family:'Barlow Semi Condensed',system-ui,sans-serif;.ds-tb{display:grid;grid-template-columns:auto 1fr;width:252px;margin:0;border:1px solid #1a1a1a;font-size:0.8125rem;color:#1a1a1a;}.ds-tb dt,.ds-tb dd{margin:0;padding:4px 12px;border-bottom:1px solid #1a1a1a;}.ds-tb dt{color:#5d5d5d;border-right:1px solid #1a1a1a;}.ds-tb dt.t{grid-column:span 2;color:#1a1a1a;font-weight:700;border-right:0;padding:6px 12px;}.ds-tb .last{border-bottom:0;}.ds-tb dd span{color:#5d5d5d;}.ds-tb .n{color:#1a1a1a;font-variant-numeric:tabular-nums;}.ds-tb .m{font-size:0.6875rem;margin-left:6px;}.ds-bar{display:inline-flex;width:80px;height:6px;margin-top:4px;border:1px solid #1a1a1a;vertical-align:bottom;}.ds-bar span{flex:1;background:#1a1a1a;}.ds-bar span:nth-child(even){background:#fdfdfb;}"
+    },
+    {
+      "name": "Explain Figure with Tooltip",
+      "kind": "custom",
+      "refersTo": "tooltip",
+      "description": "A computed figure with a dotted underline; its working opens in a square ruled tooltip on hover or focus.",
+      "html": "<span class=\"ds-explain-wrap\"><button class=\"ds-explain\">−0,42 €</button><span class=\"ds-tip\" role=\"tooltip\">Netto −9.800 € / Jahr ÷ 23.300 Pakete</span></span>",
+      "css": "font-family:'Barlow Semi Condensed',system-ui,sans-serif;.ds-explain-wrap{position:relative;display:inline-block;padding-bottom:56px;}.ds-explain{padding:0;border:0;background:transparent;color:#1d4fa3;font:inherit;font-size:1.25rem;font-weight:700;cursor:help;text-decoration:underline dotted color-mix(in srgb,currentColor 55%,transparent);text-decoration-thickness:1.5px;text-underline-offset:0.18em;}.ds-explain:focus-visible{outline:2px solid #1a1a1a;outline-offset:2px;}.ds-tip{position:absolute;left:0;top:34px;display:none;max-width:300px;width:max-content;padding:8px 10px;border:1px solid #1a1a1a;background:#fdfdfb;color:#1a1a1a;font-size:0.8125rem;line-height:1.375;}.ds-explain:hover+.ds-tip,.ds-explain:focus-visible+.ds-tip{display:block;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Bebauungsplan Sheet",
+    "overview": "**Creative North Star: \"The Bebauungsplan Sheet\"**\n\nHamm Hub is drawn as a German land-use plan drawn to the Planzeichenverordnung. The screen is one plan sheet: paper inside a double frame, lying on a grey drafting table. Sites are plan entries in plan notation: circle Planzeichen carrying their rank, each with a Nutzungsschablone (the plan's ruled key-value tag). The selected site's 2 km bike catchment is drawn as the plan's thick dashed Geltungsbereich. The basemap is redrawn in PlanZV colours: rose Wohnbaufläche, hatched Gewerbe and rail land, green Grünfläche, blue water. Below the drawing field, as on a real sheet, sit the Planzeichenerklärung (legend) and the Schriftfeld (title block) with its Maßstabsleiste.\n\nThe density is a planner's working sheet, not a pitch slide: three columns of ruled tables, meters and key-value rows, every figure set in technical lettering and every computed figure one hover away from its working. Structure comes from 1 px ink rules alone. There is no radius, no box shadow and no tinted card. Colour carries data only. Every hue is a PlanZV fill or a money status; the chrome is ink on paper.\n\nThe system is light only, set by where it is used: planners at office desks in daylight and a jury in front of a projector. It deliberately refuses the category default of a white GIS dashboard with blue dots, soft cards and KPI tiles.",
+    "keyCharacteristics": [
+      "Plan paper in a double ink frame on drafting-table grey; light only.",
+      "1 px ink rules divide everything; 0 radius, no box shadows.",
+      "One typeface, Barlow Semi Condensed, used as technical lettering: tracked capitals for section heads, tabular figures in columns.",
+      "Colour is reserved for data roles: the PlanZV rose demand ramp, context ochre and green, red for cost and knock-out, blue for saving.",
+      "Signature devices: the Nutzungsschablone, the Geltungsbereich and the PlanZV basemap.",
+      "Provisional matter (mock data, unverified, \"to verify\") is hatched or dashed, as plan notation marks it."
+    ],
+    "rules": [
+      {
+        "name": "The Data-Role Rule",
+        "body": "Every hue on the sheet stands for data. Chrome, controls and structure use ink, paper and wash only. A new hue enters only as a new data role and must be checked against the existing ones.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two-Tone Money Rule",
+        "body": "Money has two tones: red means extra cost (and knock-out), blue means saving. Green is a map context colour (bike routes, protected land) and never marks money.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Selection Rule",
+        "body": "Rose wash is the only highlight for \"selected\". Nothing else uses a tinted background.",
+        "section": "colors"
+      },
+      {
+        "name": "The Technical Lettering Rule",
+        "body": "There is one family. Weight steps 400, 600 and 700 carry the hierarchy, and tracked capitals mark a section. There is no second typeface, italic or serif.",
+        "section": "typography"
+      },
+      {
+        "name": "The Column Figures Rule",
+        "body": "Every figure that sits in a column or a ruled row uses tabular figures. The two hero figures (points and € per parcel) stay proportional, because they stand alone.",
+        "section": "typography"
+      },
+      {
+        "name": "The Plan Sheet Rule",
+        "body": "The drawing field is framed the way a plan is. Layer controls sit in one ruled row above it. The Planzeichenerklärung and the Schriftfeld (title, weighting, data date, scale 1 : n with its Maßstabsleiste) sit in one ruled band beneath it. Do not float a legend, a layer panel or a scale over the map.",
+        "section": "layout"
+      },
+      {
+        "name": "The Field First Rule",
+        "body": "The band yields to the drawing, never the reverse: it is capped and scrolls, and it folds to one line when the legend is closed or the compare tray needs the height. The field keeps its 300 px minimum.",
+        "section": "layout"
+      },
+      {
+        "name": "The Ink-Line Depth Rule",
+        "body": "Layers are separated by drawn lines, never by shadow or blur. Heavier means more structural: rule, then 1 px ink, then 2 px ink, then the double frame.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Square-Except-Planzeichen Rule",
+        "body": "Every box, button, field, tag and tooltip has 0 radius. A circle is used only for a point symbol on the plan: a site, a stop or a curve marker.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do separate everything with drawn lines: hairline (#cfccc5) within a group, 1 px ink between sections and cells, 2 px ink for the tray top, and the double frame for the sheet.",
+      "Do keep every corner at 0 radius. Use a circle only for a plan point symbol (site Planzeichen, tour stop, curve marker).",
+      "Do give every computed figure its working: the dotted-underline Explain treatment opening on hover or keyboard focus.",
+      "Do set figures in columns and rows with tabular figures, and leave the two hero figures proportional.",
+      "Do mark provisional matter as a plan marks it: diagonal hatch for mock data and missing values, dashed borders for \"to verify\" and unverified locations.",
+      "Do put new map layers' keys into the Planzeichenerklärung band below the field, with a swatch or line key drawn in the layer's own style.",
+      "Do lay a paper casing under any map line that must read over the demand fill (9 px under the Geltungsbereich, 4 px under the 1 km ring).",
+      "Do keep motion to the two choreographed moves (rank travel 260 ms, boundary draw-in 420 ms), make both instant under reduced motion, and keep 150 ms colour feedback."
+    ],
+    "donts": [
+      "Don't build a white GIS dashboard with blue dots, soft cards and KPI tiles; that is the category default this sheet replaces.",
+      "Don't use box shadows, blur or elevated cards. The only soft edge allowed is the paper halo behind map lettering.",
+      "Don't add a dark theme. The use scene is daylight offices and a projector.",
+      "Don't introduce a second typeface, or set a figure column in proportional figures.",
+      "Don't use colour for chrome. A new hue must be a data role: never ochre or green for money, never a tint other than rose wash for selection.",
+      "Don't set small text or figures in ink-3 (#8c8c8c, 3.3:1). It is for large text, disabled symbols and non-text marks only.",
+      "Don't float the legend, the layer controls or the scale over the map. Controls belong in the ruled row above the drawing field; legend and scale belong in the band beneath it."
+    ]
+  }
+}

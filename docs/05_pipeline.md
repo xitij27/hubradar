@@ -1,0 +1,114 @@
+# 05 · Python pipeline
+
+Python 3.11+, `pip install -r pipeline/requirements.txt`. Constants and paths live in `pipeline/config.py`. Each step reads `data/cache/` and writes `data/cache/`; only `05_export.py` writes `web/public/data/`. Steps are idempotent: if an output exists, skip unless `--force`.
+
+Metric work in EPSG:25832, export in EPSG:4326. Seed 7.
+
+## 01_fetch.py (A1) · the only network step
+
+```python
+import osmnx as ox
+ox.settings.use_cache = True
+ox.settings.timeout = 300
+ox.settings.useful_tags_way += ["maxheight", "hgv", "cycleway", "bicycle"]   # set BEFORE downloading graphs
+boundary = ox.geocode_to_gdf("Hamm, Germany")                                   # city polygon
+area = boundary.to_crs(25832).buffer(5000).to_crs(4326).iloc[0]                # +5 km so motorway junctions are inside
+G_bike  = ox.graph_from_polygon(area, network_type="bike")
+G_drive = ox.graph_from_polygon(area, network_type="drive")
+G_drive = ox.routing.add_edge_speeds(G_drive); G_drive = ox.routing.add_edge_travel_times(G_drive)
+```
+
+Features with `ox.features_from_polygon(area, tags=...)`:
+
+| Output (data/cache/) | Tags |
+|---|---|
+| `pois.parquet` | `shop=True`, `office=True`, `amenity` in (doctors, pharmacy, dentist, clinic, restaurant, cafe, bank), `healthcare=True` |
+| `parking.parquet` | `amenity=parking` (incl. multi-storey) |
+| `brownfield.parquet` | `landuse` in (brownfield, railway, industrial) |
+| `pedestrian.parquet` | `highway` in (pedestrian, living_street), `area:highway=pedestrian` |
+| `water.parquet` | `natural=water`, `waterway` in (canal, river) |
+| `protected.parquet` | `boundary=protected_area`, `leisure=nature_reserve` |
+| `rail.parquet` | `railway=rail` |
+| `junctions.parquet` | `highway=motorway_junction` (nodes) |
+| `schools.parquet` | `amenity` in (school, kindergarten) |
+| `bike_routes.parquet` | `route=bicycle` relations (fallback for the 11 main bike routes) |
+| `boundary.parquet`, `mitte.parquet` | city boundary; Hamm-Mitte district (try `ox.geocode_to_gdf("Hamm-Mitte, Hamm, Germany")`; fallback: hand-drawn `data/raw/mitte.geojson`) |
+
+Graphs: `bike.graphml`, `drive.graphml` (`ox.save_graphml`).
+
+**Zensus 2022 grid:** download the 100 m population grid CSV from zensus2022.de (Ergebnisse → Gitterzellen). Cell centroids are in EPSG:3035; check the header (expected something like `GITTER_ID_100m; x_mp_100m; y_mp_100m; Einwohner`, semicolon-separated; values may be `-` for suppressed cells → treat as 0). Filter to the buffered Hamm bbox **while reading in chunks** (the national file is large) and save `zensus_hamm.parquet` (point geometry, `people`). Sanity: Hamm has ≈ 180,000 residents.
+
+Overpass can rate-limit: keep `use_cache = True`, retry with back-off, never loop requests.
+
+## 02_demand.py (A2)
+
+1. Assign population points and POIs to H3 resolution-9 cells (`h3.latlng_to_cell(lat, lon, 9)`).
+2. Calibrate on Hamm-Mitte: `total = 4000 × 1.30 = 5200` parcels/day.
+   - `rate_pop = (0.50 + 0.05) × total / people_mitte` (B2C + C2C by population)
+   - `rate_poi = 0.45 × total / pois_mitte` (B2B by business POIs)
+3. Apply the rates to every cell in Hamm: `pd_b2c = 0.50/0.55 × people × rate_pop`, `pd_c2c = 0.05/0.55 × people × rate_pop`, `pd_b2b = pois × rate_poi`, `pd_total` = sum.
+4. Save `demand_hex.parquet` (polygon via `h3.cell_to_boundary`). Check: Hamm-Mitte sums to 5,200 ± 1%.
+
+## 03_access.py (A2 catchments, A3 feeder)
+
+Read `data/raw/candidates.csv` (+ OSM finds, see below). Snap each site to the nearest bike node and drive node (`ox.distance.nearest_nodes(G, X=lon, Y=lat)`).
+
+Catchments (A2):
+
+```python
+dist = nx.single_source_dijkstra_path_length(G_bike, node, cutoff=3000, weight="length")
+for r in (1000, 2000, 3000):
+    nodes = [n for n, d in dist.items() if d <= r]
+    edges = subgraph edges between those nodes → GeoDataFrame → to_crs(25832).buffer(60).union_all() → polygon
+    demand_pd, people, biz = sums over hexes whose centroid lies in the polygon
+```
+
+- `stem_km`: bike distance from the site node to the node nearest the demand-weighted centroid of its 2 km catchment.
+- `barriers`: mean number of edges with `bridge` or `tunnel` set on shortest bike paths to the 20 highest-demand hexes.
+- `bike_route_m`: distance to the nearest `bike_routes` geometry (fallback: `highway=cycleway`).
+- `pressure`: share of 2 km demand in hexes within 300 m of `pedestrian.parquet` or inside `model_quarter` polygons (hand-drawn in `data/raw/model_quarters.geojson`: Hammer Westen, southern city centre).
+- `neighbours_50m`: residents of Zensus cells within 50 m of the site.
+
+Feeder (A3):
+
+- Drop drive edges with parsed `maxheight` < 3.5 m (strings like "3.5", "3,5 m"; unparsable → keep).
+- For every motorway junction: `nx.shortest_path_length(G_drive, j, site_node, weight="travel_time")`; take the minimum → `feeder_min`.
+- `feeder_sensitive_m`: metres of that route on `highway` in (residential, living_street, pedestrian) or within 100 m of `schools.parquet`.
+- `depot_km`: drive km to the nearest `depot`/`multihub` point from `data/raw/points.csv` (fill when mentors tell us depot locations); fallback: nearest junction.
+
+OSM auto-candidates (Could): surface car parks ≥ 600 m², multi-storey car parks and brownfields within 3 km of the centre, `status: "osm"`, `coord_verified: false`, hand fields null.
+
+Save `site_metrics.parquet` and `catchments.parquet`.
+
+## 04_network_tour.py (A3)
+
+**Network (maximal covering location, PuLP + CBC):**
+
+- Demand points: hexes with `pd_total × 0.16` (bike-suitable, full participation).
+- Candidates: sites with no failed knock-out.
+- `a_ij = 1` if bike distance hex i → site j ≤ 2 km.
+- Variables: `y_j` binary (open site), `x_ij` in [0, 1] (share of hex i served by j).
+- Maximise Σ d_i x_ij subject to Σ_j x_ij ≤ 1, x_ij ≤ a_ij y_j, Σ_i d_i x_ij ≤ 600 y_j (5 bikes × 120), Σ_j y_j = k.
+- Solve for k = 1, 2, 3 → `network.json` (`covered_pd`, `share` of total bike-suitable demand in the study area).
+
+**Example tour (OR-Tools):**
+
+- Site: the top-ranked site under the balanced profile (or `--site <id>`).
+- 60 stops: sample hexes in its 2 km catchment weighted by `pd_total` (seed 7), random point inside each, snap to bike nodes.
+- Bike tour: TSP from the site on bike-network distances (`pywrapcp`, 10 s limit). Minutes = km / 15 km/h × 60 + 4 min per stop.
+- Van tour: from the nearest depot/junction through the same stops on the drive network. Minutes = drive time + 7 min per stop (incl. parking search).
+- Write `tour.json` with `synthetic: true` and the `assumptions` object. Geometry: concatenate node coordinates of the shortest paths.
+
+## 05_export.py (A3)
+
+- Merge CSV hand fields + metrics; compute `conv_eur` and `units` (rules in `02_data_contract.md`).
+- Write `meta.json`, `sites.geojson`, `catchments.geojson`, `demand.geojson` (cells with `pd_total > 0` only, round to 1 decimal), `context.geojson` (simplify `streets` to ≈ 10 m, major roads only, to keep the file < 3 MB), `network.json`, `tour.json`.
+- Round coordinates to 6 decimals; convert NaN to null.
+- Run `validate_contract.py`; fail loudly on errors.
+
+## Performance and gotchas
+
+- Bike graph for Hamm + 5 km has tens of thousands of nodes; Dijkstra with `cutoff=3000` per site is fast. Do not compute all-pairs.
+- `graph_from_polygon` returns MultiDiGraph; for undirected bike reach use `G.to_undirected()` if one-way cycle tags cause odd catchments.
+- Zensus coordinates are EPSG:3035 (LAEA), not 25832.
+- Keep file sizes small: the browser loads everything at start.

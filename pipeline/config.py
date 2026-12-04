@@ -1,0 +1,49 @@
+"""Constants and paths for the HubCheck Hamm pipeline. Sources: docs/01_context.md, docs/04_economics.md."""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+RAW = ROOT / "data" / "raw"
+CACHE = ROOT / "data" / "cache"
+WEB_DATA = ROOT / "web" / "public" / "data"
+SCHEMAS = ROOT / "docs" / "schemas"
+for _p in (RAW, CACHE, WEB_DATA):
+    _p.mkdir(parents=True, exist_ok=True)
+
+PLACE = "Hamm, Germany"
+MITTE_QUERY = "Hamm-Mitte, Hamm, Germany"      # fallback: data/raw/mitte.geojson (hand-drawn)
+STUDY_BUFFER_M = 5000                           # boundary buffer so motorway junctions are inside
+
+CRS_METRIC = 25832                              # ETRS89 / UTM 32N
+CRS_WGS84 = 4326
+CRS_ZENSUS = 3035                               # Zensus grid centroids (LAEA)
+SEED = 7
+
+# Demand calibration (ICEM 2018, BPEX KEP-Studie 2026, KE-CONSULT split for 2017)
+MITTE_PARCELS_PER_DAY_2018 = 4000
+GROWTH = 1.30
+MITTE_PARCELS_PER_DAY = MITTE_PARCELS_PER_DAY_2018 * GROWTH   # 5,200
+SPLIT = {"b2c": 0.50, "b2b": 0.45, "c2c": 0.05}
+H3_RES = 9
+
+# Access
+CATCHMENT_RADII_M = (1000, 2000, 3000)
+EDGE_BUFFER_M = 60
+MIN_CLEARANCE_M = 3.5                           # feeder vans/trucks up to 7.5 t
+SENSITIVE_HIGHWAYS = {"residential", "living_street", "pedestrian"}
+SCHOOL_BUFFER_M = 100
+PRESSURE_BUFFER_M = 300
+
+# Network and tour
+BIKE_SHARE_FOR_NETWORK = 0.16                   # ICEM
+HUB_CAPACITY_PD = 5 * 120                       # 5 bikes x 120 parcels (DPD max bikes, IML productivity)
+NETWORK_RADIUS_M = 2000
+TOUR_STOPS = 60
+TOUR_ASSUMPTIONS = {"stops": TOUR_STOPS, "bike_kmh": 15, "van_kmh_city": 25,
+                    "min_per_stop_bike": 4, "min_per_stop_van": 7}
+
+# Export rules (docs/02_data_contract.md)
+CONV_LOT_EUR = 302000                           # ICEM 2018 pilot
+FIT_OUT_EUR_M2 = 300                            # IML 150-500
+M2_PER_BIKE = 20                                # IML
+LOT_MANOEUVRE_M2 = 300
+MAX_UNITS = 20

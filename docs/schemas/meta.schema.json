@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "version",
+    "generated_at",
+    "mock",
+    "calibration",
+    "sources"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "mock": {
+      "type": "boolean"
+    },
+    "calibration": {
+      "type": "object",
+      "required": [
+        "area",
+        "parcels_per_day_2018",
+        "growth",
+        "parcels_per_day",
+        "split"
+      ]
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

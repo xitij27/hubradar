@@ -1,0 +1,118 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource/barlow-semi-condensed/400.css";
+@import "@fontsource/barlow-semi-condensed/500.css";
+@import "@fontsource/barlow-semi-condensed/600.css";
+@import "@fontsource/barlow-semi-condensed/700.css";
+
+/* Hamm Hub: a Bebauungsplan sheet. Plan paper, ink hairlines, PlanZV colours as data roles.
+   Light only: planners at office desks in daylight, the jury in front of a projector. */
+
+@theme inline {
+  --font-sans: 'Barlow Semi Condensed', system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+
+  --color-table: var(--table);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
+  --color-rose: var(--rose);
+  --color-rose-wash: var(--rose-wash);
+  --color-boundary: var(--boundary);
+  --color-cost: var(--cost);
+  --color-saving: var(--saving);
+  --color-ochre: var(--ochre);
+  --color-green: var(--green);
+
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --color-card: var(--paper);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--paper);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--ink);
+  --color-primary-foreground: var(--paper);
+  --color-secondary: var(--wash);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--wash);
+  --color-muted-foreground: var(--ink-2);
+  --color-accent: var(--wash);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--cost);
+  --color-border: var(--rule);
+  --color-input: var(--ink);
+  --color-ring: var(--ink);
+
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
+}
+
+:root {
+  --table: #e9e9e4;      /* drafting table around the sheet */
+  --paper: #fdfdfb;      /* plan paper */
+  --wash: #f2f1ec;       /* second neutral layer: hover, tracks */
+  --ink: #1a1a1a;
+  --ink-2: #5d5d5d;      /* 6.5:1 on paper */
+  --ink-3: #8c8c8c;      /* large text, disabled, boundary */
+  --rule: #cfccc5;       /* row hairlines */
+  --rose: #efc2c0;       /* PlanZV Wohnbaufläche */
+  --rose-wash: #f8e6e5;  /* selected row */
+  --boundary: #8c8c8c;   /* Grenze des räumlichen Geltungsbereichs */
+  --cost: #b3261e;       /* extra cost, knock-out */
+  --saving: #1d4fa3;     /* saving */
+  --ochre: #b8890f;      /* pedestrian zone (validated with green, all pairs) */
+  --green: #2f7d3a;      /* bike routes, protected land */
+  --radius: 0rem;
+}
+
+@layer base {
+  * { @apply border-border; }
+  html { font-family: var(--font-sans); color: var(--ink); background: var(--table); caret-color: var(--ink); }
+  body { font-size: 0.9375rem; line-height: 1.4; -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--rose); color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  a { text-underline-offset: 3px; }
+  * { scrollbar-width: thin; scrollbar-color: var(--ink-3) transparent; }
+  @media (pointer: coarse) {
+    button, [role="radio"], [role="slider"], input[type="checkbox"] { min-height: 44px; min-width: 44px; }
+  }
+}
+
+@layer components {
+  /* The sheet: double frame (thick outer line, thin inner line) on the drafting table. */
+  .sheet { position: fixed; inset: 9px; display: flex; flex-direction: column; background: var(--paper); border: 1px solid var(--ink); outline: 2px solid var(--ink); outline-offset: 3px; overflow: hidden; }
+  @media (max-width: 1023px) { .sheet { position: relative; inset: auto; margin: 9px; min-height: calc(100dvh - 18px); overflow: visible; } }
+
+  /* Tracked technical lettering for section heads. */
+  .caps { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Provisional matter (mock data) is hatched, as plan notation marks it. */
+  .hatch { background-image: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--ink) 22%, transparent) 4px 5px); }
+
+  /* A figure that explains itself: dotted underline opens its working. */
+  .explain { text-decoration: underline dotted color-mix(in srgb, currentColor 55%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: 0.18em; cursor: help; }
+}
+
+/* MapLibre chrome in sheet language. maplibre-gl.css loads after this file, so every rule here out-specifies it. */
+.maplibregl-map.maplibregl-map { font: inherit; }
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact,
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact-show,
+.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button { border-radius: 0; }
+.maplibregl-map .maplibregl-ctrl-top-right, .maplibregl-map .maplibregl-ctrl-bottom-right { z-index: 5; } /* above the site markers */
+.maplibregl-map .maplibregl-ctrl-group { background: var(--paper); border: 1px solid var(--ink); border-radius: 0; box-shadow: none !important; }
+.maplibregl-map .maplibregl-ctrl-group button { width: 34px; height: 34px; }
+.maplibregl-map .maplibregl-ctrl-group button + button { border-top: 1px solid var(--ink); }
+.maplibregl-map .maplibregl-ctrl-group button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: none; }
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib { background: color-mix(in srgb, var(--paper) 92%, transparent); color: var(--ink-2); font-size: 11px; border-radius: 0; }
+.maplibregl-map .maplibregl-ctrl-attrib a { color: var(--ink-2); }
+.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact { border: 1px solid var(--ink); }
+.maplibregl-map .maplibregl-ctrl-attrib-button { border-radius: 0; }

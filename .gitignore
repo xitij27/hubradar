@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+data/cache/*
+!data/cache/.gitkeep
+data/raw/zensus*/
+*.csv.zip
+.DS_Store
+.vercel/
+node_modules/
+
+# event material (large, not ours to redistribute)
+materials/
+*.zip
+*:Zone.Identifier

@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "type",
+    "features"
+  ],
+  "properties": {
+    "type": {
+      "const": "FeatureCollection"
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "type",
+          "geometry",
+          "properties"
+        ],
+        "properties": {
+          "type": {
+            "const": "Feature"
+          },
+          "geometry": {
+            "type": "object",
+            "required": [
+              "type",
+              "coordinates"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "Polygon"
+                ]
+              },
+              "coordinates": {
+                "type": "array"
+              }
+            }
+          },
+          "properties": {
+            "type": "object",
+            "required": [
+              "h3",
+              "pd_b2c",
+              "pd_b2b",
+              "pd_c2c",
+              "pd_total",
+              "people",
+              "biz"
+            ],
+            "properties": {
+              "h3": {
+                "type": "string"
+              },
+              "pd_b2c": {
+                "type": "number",
+                "minimum": 0
+              },
+              "pd_b2b": {
+                "type": "number",
+                "minimum": 0
+              },
+              "pd_c2c": {
+                "type": "number",
+                "minimum": 0
+              },
+              "pd_total": {
+                "type": "number",
+                "minimum": 0
+              },
+              "people": {
+                "type": "number",
+                "minimum": 0
+              },
+              "biz": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

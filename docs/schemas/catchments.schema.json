@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "type",
+    "features"
+  ],
+  "properties": {
+    "type": {
+      "const": "FeatureCollection"
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "type",
+          "geometry",
+          "properties"
+        ],
+        "properties": {
+          "type": {
+            "const": "Feature"
+          },
+          "geometry": {
+            "type": "object",
+            "required": [
+              "type",
+              "coordinates"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "Polygon",
+                  "MultiPolygon"
+                ]
+              },
+              "coordinates": {
+                "type": "array"
+              }
+            }
+          },
+          "properties": {
+            "type": "object",
+            "required": [
+              "site_id",
+              "r_km",
+              "demand_pd",
+              "people",
+              "biz"
+            ],
+            "properties": {
+              "site_id": {
+                "type": "string"
+              },
+              "r_km": {
+                "enum": [
+                  1,
+                  2,
+                  3
+                ]
+              },
+              "demand_pd": {
+                "type": "number",
+                "minimum": 0
+              },
+              "people": {
+                "type": "number",
+                "minimum": 0
+              },
+              "biz": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,92 @@
+# 06 · Web app spec (A4)
+
+Vite + React + TypeScript app in `web/`, styled with Tailwind + shadcn/ui. `src/App.tsx` already shows the top bar and the mock sites on the map; build out from there with components in `src/components/` (e.g. `SiteMap`, `LeftPanel`, `RankingList`, `SiteCard`, `CompareTray`), so two people can work in parallel. Strings in `src/i18n.ts`. Import the provided `src/lib/model.js` and `src/lib/scoring.js` unchanged. Run with `npm run dev` (from `web/`, after `npm install`); `npm run build` writes a static `dist/`.
+
+Start now against the mock data in `web/public/data/`. When `meta.json` has `"mock": true`, show a visible "Mock data" badge in the top bar.
+
+## Libraries
+
+- `react-map-gl/maplibre` + `maplibre-gl` (npm, bundled, so no CDN is needed offline).
+- shadcn/ui for chips, sliders, cards, tables, badges, sheet (`npx shadcn@latest add slider toggle-group card table badge sheet tooltip`).
+- Basemap: OpenFreeMap `positron` (no API key), repainted at load in PlanZV colours by `src/basemap.ts` (Wohnbaufläche rose, hatched Gewerbe/Bahn, Grünfläche, Wasser). Light only. Our own labels are HTML markers in the UI font, so they also work on the offline style.
+- **Offline fallback:** if the style has not loaded within 4 s or errors, switch to a local style object: background colour + `context.geojson` layers `water` and `streets`. Test this with Wi-Fi off. (Done in `src/components/SiteMap.tsx`; the offline style has no glyphs, so text labels are hidden there.)
+- Nothing else. No chart library (bars are divs with % widths), no router, no state library, no i18n library.
+
+## Map (`src/components/SiteMap.tsx`, built)
+
+The first version of the whole screen is built (4 Dec 2026). The visual world is a Bebauungsplan sheet; its rules are in `DESIGN.md` at the repo root, read it before changing the look. In short: the basemap is positron repainted in PlanZV colours (`src/basemap.ts`); sites are circle Planzeichen with their rank (size by `demand_2km`, dashed × for a failed knock-out); hovering or focusing a site opens its Nutzungsschablone (rank, points, € per parcel), the selected one stays open with its 2 km catchment drawn as the dashed Geltungsbereich; layer toggles are a ruled toolbar above the map; legend and title block (with live scale) sit below the map. Network k = 1–3, example tour, demand, context, offline fallback, compare tray, EN/DE and the `setWorkerUrl` fix are in. Light only (office daylight, projector). City context starts off while `meta.mock` is true because the mock shapes are synthetic. German display names for the starter candidates live in `src/siteNames.ts` until the contract carries localized names.
+
+**Ideas from Do.move** ([xitij27/domove](https://github.com/xitij27/domove), `dashboard/src/ui/MapView.tsx`), take them if time allows:
+
+- **Heat view toggle:** a `heatmap` layer of demand (weight `pd_total`) as an alternative to the hexes; reads well on a projector.
+- **Animated tour:** draw the bike route from depot to hub with `line-gradient` + `['step', ['line-progress'], colour, t, transparent]`, animated over ~1.2 s (skip under `prefers-reduced-motion`); the van route stays static and dashed for contrast.
+- **Fit to a selection:** "Zoom to" in the card and picking a network k should `fitBounds` the sites involved.
+- **Ranked numbers on the map match the list:** the same numbers everywhere so the pitch can say "site 1, site 2".
+- **Dotted-underlined figures:** every computed number in the card shows how it was worked out on hover/focus (Do.move's `working.ts`): the formula with this site's own values. Strong for a jury asking "where does this come from?".
+- **Halo under coloured lines** (`line-color: surface`, wider) so routes read on both basemaps.
+
+## State (`App.tsx`, React state)
+
+```js
+state = {
+  lang: 'en' | 'de',                       // localStorage 'hc-lang', default from navigator.language
+  profile: 'bal' | 'car' | 'city' | 'icem' | 'custom',
+  weights: { demand, feeder, cost, city }, // from PROFILES or sliders (custom)
+  scenario: { ...EVIDENCE.icem, c: 0.19, lam: 0 },   // passed to siteScenario()
+  selected: siteId | null,
+  compare: [siteId, ...],                  // max 4
+  layers: { catchments: true, demand: false, network: 0 /*k*/, tour: false, context: true },
+}
+```
+
+On any change: `results = scoreSites(sites.features, state.weights)`; recolour the map; re-render list, card, compare. Recompute `robustness()` once on load (it does not depend on sliders).
+
+## Layout
+
+Desktop (≥ 1024 px): top bar · left panel 360 px · map · right card 400 px (slides in when a site is selected) · compare tray at the bottom when ≥ 2 sites are pinned.
+Below 1024 px: map 55 vh on top, panels below, card as a bottom sheet.
+
+**Top bar:** "Hamm Hub", data badge (Mock data / data date from `meta.generated_at`), EN | DE switch.
+
+**Left panel:**
+
+1. Profile chips: Balanced (ours) · Carriers · City · ICEM 2018 (labels in `PROFILE_LABELS`). Under them four dimension sliders (0–100, shown as normalised %); moving one sets profile = custom.
+2. Scenario: "Numbers from" chips (Hamm 2018 / Benchmark → `EVIDENCE`), "Who uses the hub" chips (DPD alone 19% / 2 carriers 40% / 4 carriers 75% / All 100%), sliders for parcels per bike (40–250) and van slowdown in the centre (0–50%).
+3. Ranked list: rank, name, score bar, € per parcel (from `run(siteScenario(...))`), badges: Fails knock-out (grey), To verify, Verify location (`coord_verified: false`), Robust, Mock.
+
+**Map layers (`<Source>`/`<Layer>` from react-map-gl):**
+
+| Layer | Style |
+|---|---|
+| sites | circles, radius 7–14 by `demand_2km`; colour by score on a sequential blue ramp; grey if knock-out fails; dashed outline if "verify"; label = name |
+| selected catchments | 1/2/3 km polygons of the selected site, fill opacity 0.18 / 0.12 / 0.06 |
+| demand (toggle) | hexes coloured by `pd_total` |
+| context | pedestrian zone (red, 15% fill), model quarters (outline), main bike routes, truck routes (dashed), water, protected areas (hatched or light), MultiHub / depots / junctions (small labelled circles) |
+| network (toggle k = 1–3) | chosen sites enlarged with a ring; caption "covers X% of bike-suitable parcels" |
+| tour (toggle) | bike route solid, van route dashed, stops as dots, caption "Synthetic example tour" + km and minutes for both |
+
+Click a site → select. Hover → tooltip with name, rank, score. Recolour by changing the layer `paint` expression or feature state; keep the sites `<Source>` data stable on slider moves.
+
+## Site card ("Steckbrief")
+
+1. Name, type, status, owner, area; badges (verify location, to verify, robust).
+2. Score (big) and rank; "why" bars per criterion grouped by dimension: points vs max (missing values marked).
+3. Strengths (top 3) and weaknesses (top 3) as plain sentences using criterion labels and values.
+4. Knock-out checklist with ✓ / ✗ / ? per `KO_LABELS`.
+5. Economics for this site (`run(siteScenario(site, state.scenario))`): € per parcel (big, red if extra cost, blue if saving), per year, over 7 years, bike parcels/day, bikes and riders, van rounds replaced, van-km and t CO₂ per year and over 7 years, and "What it would take" (`whatItTakes`). Optional: chance of break-even from `monteCarlo`, labelled "assumption ranges".
+6. Note (EN/DE) and source. Buttons: "Pin to compare", "Zoom to".
+
+## Compare tray
+
+Table for up to 4 pinned sites: score, rank under each profile, the four dimension sub-scores, € per parcel, 7-year net, CO₂ over 7 years, strengths and weaknesses. This table is what goes on the "top 3–4 sites" slide.
+
+## i18n
+
+`src/i18n.ts` exports `STRINGS = { en: {...}, de: {...} }` and `t(lang, key)` (typed: a key missing in DE is a compile error). Criterion, dimension, profile and knock-out labels come from `scoring.js`. Numbers: `Intl.NumberFormat(lang === 'de' ? 'de-DE' : 'en-GB')`; currency EUR. Every visible string must exist in both languages.
+
+## Quality bar
+
+- Works at 1280 px (laptop on the projector) and 390 px (phone).
+- 44 px touch targets, visible keyboard focus, `aria-live` on the score in the card.
+- No console errors. Loads in < 2 s from local files.
+- Deploy: Vercel project with root directory `web` (framework preset Vite, output `dist`), or `npm run build` and drag `web/dist/` into Vercel. For the offline demo: `npm run build && npm run preview` on the laptop; keep a zipped `dist/` for the pitch.
