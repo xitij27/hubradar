@@ -40,6 +40,8 @@ Graphs: `bike.graphml`, `drive.graphml` (`ox.save_graphml`).
 
 Overpass can rate-limit: keep `use_cache = True`, retry with back-off, never loop requests.
 
+Partly implemented (traffic-layer branch): `boundary`, `drive` and `junctions` run now (`--only boundary,drive,junctions`); the other outputs print `TODO(A1)`. Two settings beyond the snippet above: `ox.settings.cache_folder = data/cache/osmnx` (keeps the HTTP cache out of the repo root) and `"railway"` in `useful_tags_node` (level crossings, used by traffic.py).
+
 ## trucks.py (A1 → A3) · run after 01_fetch
 
 Implemented: `python pipeline/trucks.py` (needs `pymupdf` and the event material folder `materials/`, which is not in git). It digitises the Stadt Hamm **LKW-Routenplan (Stand 06/2013)**, `config.LKW_PLAN_PDF`, because OSM has no signed truck network for Hamm (no `hgv=designated`):
@@ -51,6 +53,16 @@ Implemented: `python pipeline/trucks.py` (needs `pymupdf` and the event material
 Writes `truck_routes.parquet` (drive edges, index `u, v, key`, EPSG:25832) and `data/raw/truck_network.geojson` (the routes and OSM restrictions as context features; committed because the PDF is not). Helpers for 03: `blocked(edges)`, `truck_route_m(G, routes, nodes)`.
 
 Newer plan? The city's dataset "Lkw-Routenplan der Stadt Hamm" on geoportal.ruhr was created 2010 and is only shown in the city's Stadtplan portal, not downloadable; the 06/2013 sheet is the newest published edition (checked 4 Dec 2026).
+
+## traffic.py (A1 → A3) · run after 01_fetch
+
+`python pipeline/traffic.py [--force]` places the figures of Stadt Hamm, **Verkehrsbericht 2018** (August 2018) on OSM. Inputs typed in by hand, with report pages: `data/raw/traffic_sections.csv` (20 street sections: vehicles/day, truck share, through-traffic share, 2030 forecast) and `data/raw/bottlenecks.csv` (5 places the report names as overloaded or disruptive). Reads `drive.graphml`, `junctions.parquet`, `boundary.parquet`; no network.
+
+- The drive graph is cut to the city boundary, because street names repeat in neighbouring towns.
+- A section is found from the street name(s) plus the rule in column `where`: `between:A|B` (from the junction with A to the junction with B), `at:A` (`TRAFFIC_SPAN_M` = 400 m centred on the junction with A), `near:junction` (400 m around the point nearest a motorway junction), `part:west|east|north|south` (that half of the street), `whole`. Paths run directed first, so a dual carriageway is drawn once. Sections must be 50 m–5 km.
+- A bottleneck is found by its rule: `meet` (where two streets meet), `junction_near` (motorway junction nearest the street), `level_crossing` (node tagged `railway=level_crossing`, nearest `arg2`), `bridge` (one point per bridge on the street).
+- Rows with an empty `where` are skipped and the run prints the cross streets along that street, in order, so someone can choose the ends from the report's map page in `hint`. `--cross "Street"` prints the same list on demand; `--selfcheck` tests the rules on a toy graph.
+- Writes `data/raw/traffic_2018.geojson` (context layers `traffic`, `bottleneck`; committed like `truck_network.geojson`). Every row stays `verified: false` until a human has compared it with the report's maps (pp. 39–46).
 
 ## 02_demand.py (A2)
 
@@ -116,6 +128,7 @@ Save `site_metrics.parquet` and `catchments.parquet`.
 
 - Merge CSV hand fields + metrics; compute `conv_eur` and `units` (rules in `02_data_contract.md`).
 - `context.geojson` also gets the features of `data/raw/truck_network.geojson`: `truck_route` lines and `truck_restriction` points. Add "Stadt Hamm, LKW-Routenplan (Stand 06/2013)" to `meta.sources`.
+- `context.geojson` also gets the features of `data/raw/traffic_2018.geojson` (`traffic` lines, `bottleneck` points) when it exists. Add "Stadt Hamm, Verkehrsbericht 2018 (August 2018)" to `meta.sources`.
 - Write `meta.json`, `sites.geojson`, `catchments.geojson`, `demand.geojson` (cells with `pd_total > 0` only, round to 1 decimal), `context.geojson` (simplify `streets` to ≈ 10 m, major roads only, to keep the file < 3 MB), `network.json`, `tour.json`.
 - Round coordinates to 6 decimals; convert NaN to null.
 - Run `validate_contract.py`; fail loudly on errors.

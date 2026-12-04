@@ -27,7 +27,8 @@ General rules:
   "mock": false,
   "calibration": { "area": "Hamm-Mitte", "parcels_per_day_2018": 4000, "growth": 1.3, "parcels_per_day": 5200,
                    "split": { "b2c": 0.50, "b2b": 0.45, "c2c": 0.05 } },
-  "sources": ["OpenStreetMap contributors (ODbL)", "Zensus 2022 (Destatis)", "ICEM 2018", "Stadt Hamm, LKW-Routenplan (Stand 06/2013)"]
+  "sources": ["OpenStreetMap contributors (ODbL)", "Zensus 2022 (Destatis)", "ICEM 2018", "Stadt Hamm, LKW-Routenplan (Stand 06/2013)",
+              "Stadt Hamm, Verkehrsbericht 2018 (August 2018)"]
 }
 ```
 
@@ -108,9 +109,11 @@ Example feature:
 ## context.geojson
 
 Features with properties `layer` and optional `name`. `layer` is one of:
-`pedestrian_zone` (Polygon) · `model_quarter` (Polygon, hand-drawn) · `bike_main_route` (LineString) · `truck_route` (LineString/MultiLineString) · `truck_restriction` (Point) · `water` (Polygon/LineString) · `protected` (Polygon) · `streets` (LineString, simplified, for the offline basemap) · `multihub` (Point) · `depot` (Point) · `junction` (Point, motorway junctions).
+`pedestrian_zone` (Polygon) · `model_quarter` (Polygon, hand-drawn) · `bike_main_route` (LineString) · `truck_route` (LineString/MultiLineString) · `truck_restriction` (Point) · `water` (Polygon/LineString) · `protected` (Polygon) · `streets` (LineString, simplified, for the offline basemap) · `multihub` (Point) · `depot` (Point) · `junction` (Point, motorway junctions) · `traffic` (LineString) · `bottleneck` (Point).
 
 - `truck_route`: the signed truck routes (Beschilderte LKW-Routen) of the Stadt Hamm LKW-Routenplan, Stand 06/2013, digitised onto OSM roads by `pipeline/trucks.py`, merged per road; `name` = road number or street name. Frozen in `data/raw/truck_network.geojson` (with the restrictions), which the mock and the export copy in.
+- `traffic`: street sections with their daily motor-vehicle volume from Stadt Hamm, *Verkehrsbericht 2018* (August 2018; counts up to 2015, analysis year 2018), typed into `data/raw/traffic_sections.csv` and placed on OSM roads by `pipeline/traffic.py`; frozen in `data/raw/traffic_2018.geojson`, which the mock and the export copy in. These are **24-hour volumes, not a congestion measure**. Extra properties: `id`, `tier` (`centre` | `corridor`), `kfz` (vehicles/day), `lkw` (truck share 0–1 or `null`), `through` (share of through traffic in the report's city-centre analysis, p. 71, 0–1 or `null` where not measured), `kfz_2030`, `lkw_2030` (the report's 2030 forecast, which assumes the planned roads listed on p. 49, or `null`), `page`, `page_through`, `page_2030` (report pages for the figures, or `null`), `verified` (true only after a human compared the drawn section with the report's maps). `name` is the section label as the report prints it.
+- `bottleneck`: places the same report names as overloaded or disruptive, located by a rule in `data/raw/bottlenecks.csv` (never by a typed coordinate). Extra properties: `id`, `issue` (`capacity` | `crossing` | `bridge`), `note_en`, `note_de`, `quote` (the report's German sentence), `page`, `verified`.
 - `truck_restriction`: OSM roads a 7.5 t feeder may not use, one point per road section. Extra properties: `kind` = `ban` (hgv=no) | `height` (maxheight < 3.5 m) | `weight` (maxweight < 7.5 t), `value` = the limit in m or t (`null` for `ban`).
 
 ## network.json
@@ -139,3 +142,4 @@ Array, one entry per k:
 - v1 (4 Dec 2026, 16:45): initial contract. `meta.json`, `tour.assumptions` and `status: idea` added on top of the version on the team brief page.
 - v1.1 (4 Dec 2026, 20:30): LKW-Routenplan. `m.truck_route_m` (feeder criterion); context layer `truck_restriction` with `kind`, `value`; `truck_route` defined as the digitised plan; plan added to `meta.sources`.
 - v1.2 (4 Dec 2026, 21:50): `m.depot_km` is info only; the scoring no longer uses it (reason: `03_scoring.md`, Fraunhofer IML Herne 2022 p. 15). Data shape unchanged; mocks and schema unchanged.
+- v1.3 (4 Dec 2026, 22:50): Verkehrsbericht 2018. Context layers `traffic` and `bottleneck` with their properties; the report added to `meta.sources`.

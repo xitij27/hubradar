@@ -32,6 +32,12 @@ MIN_CLEARANCE_M = 3.5                           # feeder vans/trucks up to 7.5 t
 FEEDER_MAX_WEIGHT_T = 7.5                       # feeder trucks up to 7.5 t (docs/01_context.md)
 LKW_PLAN_PDF = ROOT / "materials" / "Literatur" / "LKW_Routenplan_06_2013-1.pdf"   # Stadt Hamm, Stand 06/2013 (event material, not in git)
 TRUCK_NETWORK = RAW / "truck_network.geojson"  # the digitised plan + OSM restrictions; in git because the PDF is not
+
+# Traffic layer (Stadt Hamm, Verkehrsbericht 2018, Aug 2018): figures typed in by hand, placed on OSM by pipeline/traffic.py
+TRAFFIC_SECTIONS = RAW / "traffic_sections.csv"   # street sections: vehicles/day, truck and through shares, 2030, pages
+BOTTLENECKS = RAW / "bottlenecks.csv"             # places the report names as overloaded or disruptive, with a locating rule
+TRAFFIC_NETWORK = RAW / "traffic_2018.geojson"    # output of traffic.py, committed like TRUCK_NETWORK
+TRAFFIC_SPAN_M = 400                              # default length of an `at:` section, centred on the cross street
 SENSITIVE_HIGHWAYS = {"residential", "living_street", "pedestrian"}
 SCHOOL_BUFFER_M = 100
 PRESSURE_BUFFER_M = 300

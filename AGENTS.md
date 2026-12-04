@@ -19,6 +19,7 @@ Hard deadlines (Europe/Berlin):
 ```
 OpenStreetMap, Zensus 2022 grid, candidates.csv
         │  pipeline/01_fetch.py (the only step that uses the network), then pipeline/trucks.py (LKW-Routenplan PDF)
+        │  and pipeline/traffic.py (Verkehrsbericht 2018 figures on OSM)
         ▼
 data/cache/*.parquet, *.graphml
         │  pipeline/02_demand.py → 03_access.py → 04_network_tour.py → 05_export.py
@@ -84,6 +85,7 @@ pipeline/
   config.py                  constants and paths
   01_fetch.py … 05_export.py pipeline steps (stubs with specs)
   trucks.py                  LKW-Routenplan digitiser + truck restrictions (run after 01_fetch)
+  traffic.py                 Verkehrsbericht 2018 street figures + bottlenecks on OSM (run after 01_fetch)
   make_mock.py               regenerates mock web/public/data/*
   validate_contract.py       validates web/public/data/* against docs/schemas
   requirements.txt
@@ -106,6 +108,7 @@ pip install -r pipeline/requirements.txt
 python pipeline/make_mock.py          # rebuild mock data
 python pipeline/01_fetch.py           # network step, cached
 python pipeline/trucks.py             # digitise the LKW-Routenplan (needs materials/)
+python pipeline/traffic.py            # place the Verkehrsbericht 2018 figures on OSM (then make_mock.py / 05_export.py)
 python pipeline/02_demand.py
 python pipeline/03_access.py
 python pipeline/04_network_tour.py

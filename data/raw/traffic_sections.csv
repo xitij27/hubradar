@@ -1,0 +1,21 @@
+id,tier,street,where,label,hint,kfz,lkw,through,kfz_2030,lkw_2030,page,page_through,page_2030,verified
+hafen,centre,Hafenstraße,,Hafenstraße (Allee-Center),"Höhe Allee-Center (S. 71); Abschnitt auf Karte S. 39 wählen",28000,,0.75,,,71,71,,false
+westring,centre,Westring,whole,Westring,"B 63 durch die City (S. 71); Karte S. 39",19000,0.07,0.60,15000,0.10,39,71,54,false
+wilhelm_w,centre,Wilhelmstraße,between:Radbodstraße|Otto-Brenner-Straße,Wilhelmstraße (West),"Abschnitt Radbodstraße – Otto-Brenner-Straße aus S. 73 (Umgestaltung West); mit Karte S. 39 prüfen",19000,0.09,,15000,0.04,39,,54,false
+allee,centre,Alleestraße,at:Grünstraße,Alleestraße (Grünstraße),"S. 72 nennt 16.000 statt 15.000 (S. 39, 54, 71)",15000,0.07,0.80,13000,0.02,39,71,54,false
+rwagner,centre,Richard-Wagner-Straße,whole,Richard-Wagner-Straße,Karte S. 39,14000,0.10,,7000,0.07,39,,54,false
+goethe,centre,Goethestraße,whole,Goethestraße,Karte S. 39,13000,0.08,0.60,9000,0.06,39,71,54,false
+neue_bhf,centre,Neue Bahnhofstraße,whole,Neue Bahnhofstraße,Karte S. 39,13000,0.08,0.70,10000,0.10,39,71,54,false
+stern_nord,centre,Sternstraße;Nordstraße,whole,Stern-/Nordstraße,"S. 39 nennt Sternstraße, S. 71 Stern-/Nordstraße; Karte S. 39",12000,0.04,0.50,8000,0.02,39,71,54,false
+bismarck,centre,Bismarckstraße,,Bismarckstraße (JVA),"Höhe JVA (S. 71); Abschnitt auf Karte S. 39 wählen",9000,,0.45,,,71,71,,false
+werler_rh,centre,Werler Straße,,Werler Straße (Rathaus),"Höhe Rathaus (S. 39); Abschnitt auf Karte S. 39 wählen",7000,0.08,0.40,6000,0.06,39,71,54,false
+werler_berge,corridor,Werler Straße,,Werler Straße (Berge),"Ortsdurchfahrt Berge, vermutlich nördlich der A-2-Anschlussstelle (Karte S. 41, Wert 24.200)",24000,0.11,,21000,0.10,41,,58,false
+werler_kump,corridor,Werler Straße,,Werler Straße (Kump),"vermutlich südlich der A-2-Anschlussstelle (Karte S. 41, Wert 17.400)",17000,0.16,,5000,0.16,41,,58,false
+jrs_w,corridor,Johannes-Rau-Straße,part:west,Johannes-Rau-Straße (West),Kanaltrasse; Karte S. 44,6000,0.19,,9000,0.15,44,,62,false
+jrs_o,corridor,Johannes-Rau-Straße,part:east,Johannes-Rau-Straße (Ost),Kanaltrasse; Karte S. 44,8000,0.16,,14000,0.13,44,,62,false
+dortm_bab,corridor,Dortmunder Straße,near:junction,Dortmunder Straße (Autobahn),an der A-1-Anschlussstelle; Karte S. 44,16000,0.08,,16000,0.08,44,,62,false
+dortm_isen,corridor,Dortmunder Straße,,Dortmunder Straße (Isenbecker Hof),"Höhe Isenbecker Hof; Abschnitt auf Karte S. 44 wählen",17000,0.05,,13000,0.05,44,,62,false
+muenster,corridor,Münsterstraße,between:Bockumer Weg|Nordenstiftsweg,Münsterstraße (Bockumer Weg – Nordenstiftsweg),Abschnitt so im Bericht genannt (S. 46),28000,0.06,,19000,0.03,46,,66,false
+heessener,corridor,Heessener Straße,at:Seeburger Straße,Heessener Straße (Mattenbecke),"S. 46: Mattenbecke; S. 66 nennt denselben Abschnitt Seeburger Str.",19000,0.08,,7000,0.01,46,,66,false
+hammer,corridor,Hammer Straße,,Hammer Straße (Gewerbepark Radbod),"Höhe Gewerbepark Radbod; Abschnitt auf Karte S. 45 wählen",16000,0.07,,15000,0.04,45,,64,false
+kamener,corridor,Kamener Straße,,Kamener Straße (Amtshaus),"Höhe Amtshaus Pelkum; Abschnitt auf Karte S. 43 wählen",18000,0.13,,7000,0.04,43,,60,false
