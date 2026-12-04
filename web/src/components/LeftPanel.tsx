@@ -6,7 +6,7 @@ import { Segmented } from '@/components/ui/toggle-group'
 import { Slider } from '@/components/ui/slider'
 import { RankMark } from '@/components/RankMark'
 import { fill, type Dict, type Lang } from '@/i18n'
-import { eur, num, pct } from '@/format'
+import { num, pct } from '@/format'
 import { PROFILE_IDS, type Dim, type Econ, type ProfileId, type Result, type Robust, type Scenario, type Weights } from '@/plan'
 import type { Site } from '@/data'
 import { siteName } from '@/siteNames'
@@ -138,7 +138,7 @@ function useTravellingRows(order: string) {
   return (id: string) => (el: HTMLElement | null) => { if (el) rows.current.set(id, el); else rows.current.delete(id) }
 }
 
-export function Ranking({ lang, t, results, scored, byId, econ, robust, selected, onSelect, onToggle, compare }: Props) {
+export function Ranking({ lang, t, results, scored, byId, robust, selected, onSelect, onToggle, compare }: Props) {
   const register = useTravellingRows(results.map((r) => r.id).join())
   const buttons = useRef(new Map<string, HTMLButtonElement>())
   const step = (e: KeyboardEvent, i: number) => {
@@ -155,19 +155,17 @@ export function Ranking({ lang, t, results, scored, byId, econ, robust, selected
         <p className="text-sm text-ink-2">{fill(t.rankingMeta, { n: scored, m: results.length })}</p>
       </div>
       <table className="w-full table-fixed border-collapse text-[0.9375rem]">
-        <colgroup><col className="w-9" /><col /><col className="w-12" /><col className="w-[74px]" /></colgroup>
+        <colgroup><col className="w-9" /><col /><col className="w-14" /></colgroup>
         <thead>
           <tr className="border-b border-ink text-left text-xs font-semibold tracking-[0.08em] text-ink-2 uppercase">
             <th scope="col" className="py-1.5 font-semibold"><span className="sr-only">{t.colRank}</span>#</th>
             <th scope="col" className="py-1.5 font-semibold">{t.colSite}</th>
             <th scope="col" className="py-1.5 pl-2 text-right font-semibold">{t.colScore}</th>
-            <th scope="col" className="py-1.5 pl-2 text-right font-semibold">{t.colEur}</th>
           </tr>
         </thead>
         <tbody>
           {results.map((r, i) => {
             const site = byId.get(r.id)!.properties
-            const e = econ.get(r.id)
             const on = r.id === selected
             const failed = r.ko === 'fail'
             const reasons = failed ? KO_KEYS.filter((k: string) => site.ko[k as keyof typeof site.ko] === false).map((k: string) => (KO_LABELS as Record<string, Record<Lang, string>>)[k][lang]).join(', ') : ''
@@ -196,9 +194,6 @@ export function Ranking({ lang, t, results, scored, byId, econ, robust, selected
                   </span>
                 </td>
                 <td className="num py-1.5 pl-2 text-right align-middle text-base font-semibold">{r.score === null ? '–' : num(lang, r.score)}</td>
-                <td className={cn('num py-1.5 pl-2 text-right align-middle whitespace-nowrap', failed || !e ? 'text-ink-2' : e.per > 0 ? 'text-cost' : 'text-saving')}>
-                  {failed || !e ? '–' : eur(lang, e.per, 2, true)}
-                </td>
               </tr>
             )
           })}

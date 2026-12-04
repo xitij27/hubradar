@@ -15,7 +15,7 @@ import { CRITERIA } from '@/lib/scoring.js'
 import { formatHexCriterion } from '@/criteria'
 import { HATCH_ID, ROADS_BELOW, hatchImage, offlineStyle, useBasemap } from '@/basemap'
 import { fill, type Dict, type Lang } from '@/i18n'
-import { date, duration, eur, num, pct, scaleDenominator } from '@/format'
+import { date, duration, num, pct, scaleDenominator } from '@/format'
 import { lineFeature, type Layers, type Meta, type Site } from '@/data'
 import { siteName } from '@/siteNames'
 import type { Econ, HexResult, Result, Suitability } from '@/plan'
@@ -58,7 +58,7 @@ const SIDE_CLASS: Record<Side, string> = {
   above: 'bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2',
 }
 
-export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weightingLabel, selected, onSelect, layers, onLayers, focus, trayOpen }: Props) {
+export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLabel, selected, onSelect, layers, onLayers, focus, trayOpen }: Props) {
   const basemap = useBasemap()
   const offline = basemap === 'offline'
   const mapStyle = useMemo(() => (basemap === 'offline' ? offlineStyle(data.context) : basemap), [basemap, data.context])
@@ -299,7 +299,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
             )}
 
             {sites.map((s) => {
-              const r = results.get(s.properties.id), e = econ.get(s.properties.id)
+              const r = results.get(s.properties.id)
               if (!r) return null
               const on = s.properties.id === selected, failed = r.ko === 'fail'
               const name = siteName(lang, s.properties)
@@ -310,7 +310,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
                     <RankMark rank={r.rank} selected={on} failed={failed} network={inNetwork.has(s.properties.id)} size={sizeOf(s)} />
                     <Schablone
                       className={cn(on ? 'hidden lg:flex' : 'hidden lg:group-hover:flex lg:group-focus-visible:flex', SIDE_CLASS[sides[s.properties.id] ?? 'right'])}
-                      name={name} rank={r.rank} score={r.score} per={failed ? null : e?.per ?? null} lang={lang} t={t}
+                      name={name} rank={r.rank} score={r.score} lang={lang} t={t}
                     />
                   </button>
                 </Marker>
@@ -407,8 +407,8 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
   )
 }
 
-/** The site's Nutzungsschablone: name over a ruled tag of rank, points and € per bike parcel. */
-function Schablone({ name, rank, score, per, lang, t, className }: { name: string; rank: number | null; score: number | null; per: number | null; lang: Lang; t: Dict; className?: string }) {
+/** The site's Nutzungsschablone: name over a ruled tag of rank and points. */
+function Schablone({ name, rank, score, lang, t, className }: { name: string; rank: number | null; score: number | null; lang: Lang; t: Dict; className?: string }) {
   return (
     <span className={cn('pointer-events-none absolute w-max max-w-[230px] flex-col border border-ink bg-paper text-left text-[0.8125rem] leading-tight text-ink', className)}>
       <span className="border-b border-ink px-2 py-1 font-semibold">{name}</span>
@@ -416,11 +416,6 @@ function Schablone({ name, rank, score, per, lang, t, className }: { name: strin
         <span className="border-r border-ink px-2 py-1">{t.rank} <b className="num">{rank ?? '–'}</b></span>
         <span className="px-2 py-1"><b className="num">{score === null ? '–' : num(lang, score)}</b> {t.points}</span>
       </span>
-      {per !== null && (
-        <span className="border-t border-ink px-2 py-1">
-          <b className={cn('num', per > 0 ? 'text-cost' : 'text-saving')}>{eur(lang, per, 2, true)}</b> <span className="text-ink-2">{t.perBikeParcel}</span>
-        </span>
-      )}
     </span>
   )
 }
