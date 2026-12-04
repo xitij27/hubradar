@@ -18,6 +18,8 @@ type Props = {
   scenario: Scenario; onScenario: (s: Scenario) => void
   results: Result[]; scored: number; byId: Map<string, Site>; econ: Map<string, Econ>; robust: Robust
   selected: string | null; onSelect: (id: string) => void; compare: string[]
+  /** a click opens the site, or closes it when it is already open */
+  onToggle: (id: string) => void
 }
 
 /** Whose priorities count and which scenario the € figures use. */
@@ -136,7 +138,7 @@ function useTravellingRows(order: string) {
   return (id: string) => (el: HTMLElement | null) => { if (el) rows.current.set(id, el); else rows.current.delete(id) }
 }
 
-export function Ranking({ lang, t, results, scored, byId, econ, robust, selected, onSelect, compare }: Props) {
+export function Ranking({ lang, t, results, scored, byId, econ, robust, selected, onSelect, onToggle, compare }: Props) {
   const register = useTravellingRows(results.map((r) => r.id).join())
   const buttons = useRef(new Map<string, HTMLButtonElement>())
   const step = (e: KeyboardEvent, i: number) => {
@@ -173,7 +175,7 @@ export function Ranking({ lang, t, results, scored, byId, econ, robust, selected
               <tr
                 key={r.id}
                 ref={register(r.id)}
-                onClick={() => onSelect(r.id)}
+                onClick={() => onToggle(r.id)}
                 className={cn('cursor-pointer border-b border-rule transition-colors duration-150', on ? 'bg-rose-wash' : 'hover:bg-muted')}
               >
                 <td className="py-1.5 align-middle"><RankMark rank={r.rank} selected={on} failed={failed} size={26} /></td>

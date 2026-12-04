@@ -1,6 +1,6 @@
 // How each criterion's raw value reads in the UI. Display only; the scoring lives in lib/scoring.js.
 // Units and value codes follow docs/02_data_contract.md.
-import type { Lang } from '@/i18n'
+import { fill, type Dict, type Lang } from '@/i18n'
 import { num, eur } from '@/format'
 
 type Fmt = (lang: Lang, v: number) => string
@@ -32,3 +32,8 @@ export const CRITERION_FORMAT: Record<string, Fmt> = {
 
 export const formatCriterion = (lang: Lang, key: string, v: number | null) =>
   v === null ? null : (CRITERION_FORMAT[key] ?? ((l: Lang, x: number) => num(l, x, 1)))(lang, v)
+
+/** Hex values (lib/suitability.js): distances there are straight-line proxies, so they read as km straight-line. */
+const STRAIGHT_LINE = new Set(['stem_km', 'feeder_min', 'depot_km'])
+export const formatHexCriterion = (lang: Lang, t: Dict, key: string, v: number | null) =>
+  v === null ? null : STRAIGHT_LINE.has(key) ? fill(t.hexStraight, { v: num(lang, v, 1) }) : formatCriterion(lang, key, v)
