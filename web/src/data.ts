@@ -31,6 +31,13 @@ export type BottleneckProps = {
   layer: 'bottleneck'; id: string; name: string; issue: 'capacity' | 'crossing' | 'bridge'
   note_en: string | null; note_de: string | null; quote: string | null; page: number | null; verified: boolean
 }
+/** context.geojson `protected` area classified by pipeline/nature.py from OSM; the mock rectangle has no `protect` */
+export type Protect = 'nsg' | 'natura2000' | 'lsg'
+export type ProtectedProps = { layer: 'protected'; id?: string; name: string | null; protect?: Protect }
+/** context.geojson `forest`: Stadt Hamm, "Wald der Stadt Hamm" (open data): city-owned and planned forest parcels */
+export type ForestProps = {
+  layer: 'forest'; id: string; name: string | null; wald_nr: string | null; schutz: string | null; leitziel: string | null; area_m2: number | null
+}
 export type Meta ={ generated_at: string; mock: boolean; sources: string[] }
 export type NetworkEntry = { k: number; site_ids: string[]; covered_pd: number; share: number }
 export type Tour = {

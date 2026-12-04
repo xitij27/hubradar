@@ -222,12 +222,12 @@ Ink and paper carry the whole interface. The few hues are borrowed from the Plan
 - **Rose Wash** (rose-wash): The single selection highlight: the selected ranking row, the selected compare-tray column and a pressed outline button.
 - **Demand Ramp** (demand-1 to demand-5): Five ordinal classes of parcel demand on the map hex layer (fill opacity 0.55, cell edges in paper at 70%), and the legend strip beneath it. The fill sits beneath the road layers, so streets stay readable over it. Classes break at the data's own quintiles. The ramp was checked as an ordinal sequence on paper.
 
-- **Suitability Ramp** (suit-1 to suit-5): The location heat map on the hex layer: a diverging ramp from red (the weakest quintile of hexes) through a warm neutral grey (the middle quintile) to blue-green (the strongest quintile). It uses fill opacity 0.62, cell edges in paper at 70 %, and sits beneath the road layers. Knocked-out hexes (protected land, water) recede in ink-3 at 0.22. The green pole leans blue so the two poles stay apart under red-green colour vision deficiency. Each arm passes the ordinal checks, and all pairs keep ≥ 9 ΔE under simulated deutan and protan vision. Its red is a map fill for "unfavourable location", not money, and it never sets text. The hex layer shows either suitability or demand, never both.
+- **Suitability Ramp** (suit-1 to suit-5): The location heat map on the hex layer: a diverging ramp from red (the weakest quintile of hexes) through a warm neutral grey (the middle quintile) to blue-green (the strongest quintile). It uses fill opacity 0.62, cell edges in paper at 70 %, and sits beneath the road layers. Knocked-out hexes (nature reserve, city forest, water) recede in ink-3 at 0.22. The green pole leans blue so the two poles stay apart under red-green colour vision deficiency. Each arm passes the ordinal checks, and all pairs keep ≥ 9 ΔE under simulated deutan and protan vision. Its red is a map fill for "unfavourable location", not money, and it never sets text. The hex layer shows either suitability or demand, never both.
 ### Tertiary
 - **Extra-Cost Red** (cost): Extra cost per parcel, knock-out failures, the cost side of the break-even curve, the load-error frame. It reaches 6.4:1 on paper.
 - **Saving Blue** (saving): A saving per parcel and the saving side of the break-even curve. It reaches 7.6:1 on paper.
 - **Pedestrian Ochre** (ochre): Pedestrian zones on the map, drawn as a 1.5 px line over a 0.16 fill. It reaches only 3.1:1, so it is used for map marks only and never for text.
-- **Route Green** (green): Main bike routes as a 2 px line, and protected land as a dashed line over a 0.1 fill. Ochre and green pass all-pairs distinguishability.
+- **Route Green** (green): Main bike routes as a 2 px line, and protected land as a dashed line over a 0.1 fill. On the "Natur & Wald" layer the line style carries the class: nature reserves and Natura 2000 sites keep the dashed line over a 0.12 fill, landscape protection areas get a dotted line without fill (no knock-out), the city's own forest a solid 1 px edge over a 0.28 fill. Ochre and green pass all-pairs distinguishability.
 
 ### Neutral
 - **Drafting Table** (table): The page behind the sheet. It shows only in the 9 px margin around the frame.
@@ -242,7 +242,7 @@ Ink and paper carry the whole interface. The few hues are borrowed from the Plan
 ### Named Rules
 **The Data-Role Rule.** Every hue on the sheet stands for data. Chrome, controls and structure use ink, paper and wash only. A new hue enters only as a new data role and must be checked against the existing ones.
 
-**The Two-Tone Money Rule.** Money has two tones: red means extra cost (and knock-out), blue means saving. Green is a map context colour (bike routes, protected land) and never marks money.
+**The Two-Tone Money Rule.** Money has two tones: red means extra cost (and knock-out), blue means saving. Green is a map context colour (bike routes, protected land, the city's forest) and never marks money.
 
 **The One Selection Rule.** Rose wash is the only highlight for "selected". Nothing else uses a tinted background.
 

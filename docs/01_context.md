@@ -30,6 +30,8 @@ Jury: Achim Klukas (Fraunhofer IML, head of transport logistics; co-author of IM
 | Space | ≥ 100 m² indoors, ≈ 20 m² per bike incl. walkways, 50–200 m² per carrier (IML pp. 16, 19) · open lot ≈ 600 m² incl. manoeuvring (ICEM) | |
 | Delivery days per year | 280 (IML p. 29; used in the app) | |
 | Building requirements | step-free, doors ≥ 1.35 m, ceiling ≥ 2.10 m, vehicles up to 7.5 t (IML) | |
+| Data connection at the hub | "möglichst LAN/W-LAN oder gute Mobilnetzabdeckung"; power for a computer with modem and scanners | Fraunhofer IML Herne 2022 p. 17 |
+| Land for a hub | ideally land that is already sealed, "nicht die grüne Wiese"; NRW wants building only on sealed land "um Landwirtschaft und Forst zu schonen" | ICEM 2018 pp. 14, 16, 20 |
 | Rent / fit-out | rent < €10/m² per month, fit-out €150–500/m² (IML) | |
 | ICEM pilot investment | €302,000 (2018 prices, open lot with containers) | ICEM 2018 |
 | ICEM pilot running cost | €93,200/yr incl. 2 riders → ≈ €0.80/parcel at 380/day, ≈ €1.84 at DPD's 160/day | ICEM 2018 |
@@ -44,6 +46,12 @@ Jury: Achim Klukas (Fraunhofer IML, head of transport logistics; co-author of IM
 
 - **ISEK 2040** (city-centre plan, Sept 2026): B63 through traffic out of Stern-/Nordstraße; Santa-Monica-Platz as central square with an underground car park at its south-west corner (details due H1 2027); new car parks at Königstraße and Gustav-Heinemann-Straße; on-street parking removed elsewhere.
 - **Masterplan Mobilität 2024:** mobility stations at train stations and district centres, with parcel lockers named as an option; 11 radial main bike routes; neighbourhood garages; model mobility quarters in the Hammer Westen and the southern city centre; city logistics is measure 4C (medium term), cooperate with existing carriers rather than compete.
+
+## City open data we use (hamm.opendata.ruhr, licence dl-de/by-2-0)
+
+- **Wald der Stadt Hamm:** city-owned and planned forest, with each parcel's protection status (NSG, LSG, FFH) and goal; 154 parcels, 506 ha (4 Dec 2026). Not all forest in Hamm: private forest is missing.
+- **Mobilfunkabdeckung 4G und 5G in der Stadt Hamm:** published only as a WMS; the server project answered 504 Gateway Time-out on 4 Dec 2026, so it is not in the app (`03_scoring.md`).
+- Hamm's portal lists no dataset of nature reserves (searched 4 Dec 2026); they come from OpenStreetMap.
 
 ## Earlier attempts
 

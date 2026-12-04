@@ -27,7 +27,7 @@ Features with `ox.features_from_polygon(area, tags=...)`:
 | `brownfield.parquet` | `landuse` in (brownfield, railway, industrial) |
 | `pedestrian.parquet` | `highway` in (pedestrian, living_street), `area:highway=pedestrian` |
 | `water.parquet` | `natural=water`, `waterway` in (canal, river) |
-| `protected.parquet` | `boundary=protected_area`, `leisure=nature_reserve` |
+| `protected.parquet` | `boundary=protected_area`, `leisure=nature_reserve` (polygons, with the tags `nature.py` classifies by) |
 | `rail.parquet` | `railway=rail` |
 | `junctions.parquet` | `highway=motorway_junction` (nodes) |
 | `schools.parquet` | `amenity` in (school, kindergarten) |
@@ -40,7 +40,14 @@ Graphs: `bike.graphml`, `drive.graphml` (`ox.save_graphml`).
 
 Overpass can rate-limit: keep `use_cache = True`, retry with back-off, never loop requests.
 
-Partly implemented (traffic-layer branch): `boundary`, `drive` and `junctions` run now (`--only boundary,drive,junctions`); the other outputs print `TODO(A1)`. Two settings beyond the snippet above: `ox.settings.cache_folder = data/cache/osmnx` (keeps the HTTP cache out of the repo root) and `"railway"` in `useful_tags_node` (level crossings, used by traffic.py).
+**City open data (WFS on the city's QGIS server, `config.HAMM_WFS`):**
+
+| Output (data/cache/) | Dataset (hamm.opendata.ruhr, licence dl-de/by-2-0) | Notes |
+|---|---|---|
+| `stadtwald.geojson` | "Wald der Stadt Hamm": city-owned and planned forest; project `od_natur_umwelt.qgs`, WFS type `Stadtwald` | GeoJSON in WGS84; 154 parcels, 506 ha on 4 Dec 2026. The portal's link names a layer `wald`; the WFS type is `Stadtwald`. |
+| `mobilfunk.geojson` | "Mobilfunkabdeckung 4G und 5G in der Stadt Hamm"; project `od_digitale_infrastruktur.qgs` | Best effort: the project answered 504 Gateway Time-out on 4 Dec 2026 (WMS and WFS). The step looks for a WFS type like `mobil*`, saves it and prints its fields and values; if the server fails it prints why and goes on. No later step reads it. |
+
+Partly implemented: `boundary`, `drive`, `junctions`, `protected`, `stadtwald` and `mobilfunk` run now (the default `--only`); the other outputs print `TODO(A1)`. Two settings beyond the snippet above: `ox.settings.cache_folder = data/cache/osmnx` (keeps the HTTP cache out of the repo root) and `"railway"` in `useful_tags_node` (level crossings, used by traffic.py).
 
 ## trucks.py (A1 → A3) · run after 01_fetch
 
@@ -63,6 +70,22 @@ Newer plan? The city's dataset "Lkw-Routenplan der Stadt Hamm" on geoportal.ruhr
 - A bottleneck is found by its rule: `meet` (where two streets meet), `junction_near` (motorway junction nearest the street), `level_crossing` (node tagged `railway=level_crossing`, nearest `arg2`), `bridge` (one point per bridge on the street).
 - Rows with an empty `where` are skipped and the run prints the cross streets along that street, in order, so someone can choose the ends from the report's map page in `hint`. `--cross "Street"` prints the same list on demand; `--selfcheck` tests the rules on a toy graph.
 - Writes `data/raw/traffic_2018.geojson` (context layers `traffic`, `bottleneck`; committed like `truck_network.geojson`). Every row stays `verified: false` until a human has compared it with the report's maps (pp. 39–46).
+
+## nature.py (A1 → A3) · run after 01_fetch
+
+`python pipeline/nature.py [--force]` reads `protected.parquet`, `stadtwald.geojson` and `boundary.parquet` (no network) and writes `data/raw/nature.geojson`: context layers `protected` (with `protect`) and `forest`, clipped to the city boundary + `NATURE_CLIP_M` (1 km), simplified by `NATURE_SIMPLIFY_M` (5 m), slivers under `NATURE_MIN_AREA_M2` dropped. Committed like `truck_network.geojson`, so the mock shows real nature data.
+
+- **Classification** of an OSM area, first rule that matches (OSM wiki DE:Tag:boundary=protected_area and Key:protect_class, read 4 Dec 2026; for Germany the wiki puts Naturschutzgebiet in class 4, Naturpark and Landschaftsschutzgebiet in class 5, protected biotopes and natural monuments in class 7, "continentally-protected nature areas" in class 97 (that this means Natura 2000, the EU network, is our reading), and gives Natura 2000 areas (FFH and Vogelschutz) `ref:DE` = their code):
+  1. `nsg`: `protection_title`/`designation` "Naturschutzgebiet", `short_protection_title` "NSG", or `protect_class=4`;
+  2. `natura2000`: title with FFH, Fauna-Flora-Habitat, Vogelschutz or Natura 2000, short FFH/VSG/SPA, `protect_class=97`, or `ref:DE` shaped like `dddd-ddd`;
+  3. `lsg`: title "Landschaftsschutzgebiet", short "LSG", or `protect_class=5` unless the title says Naturpark;
+  4. `nsg`: `leisure=nature_reserve` with no class information at all (the wiki asks NSGs to carry this tag too);
+  5. dropped: everything else (Naturpark, class 7, water, soil and heritage protection), counted in the summary.
+- **Forest:** every parcel of the city's dataset; `schutz` "-" becomes `null`. The server sent WGS84 lon/lat on 4 Dec 2026; a lat/lon or EPSG:25832 answer is detected from the coordinates and handled, anything else stops the run.
+- **Cross-check (printed):** for parcels whose `schutz` names NSG, LSG or FFH, does an OSM area of that class cover at least 10 % of the parcel? Disagreements are listed for a human: OSM lacks the area, or the rules missed it.
+- **`--sites`:** for `candidates.csv` rows with coordinates: inside a reserve or city forest, and the distance to the nearest of each. The mentor's "right next to" has no distance in any source; a human judges from these figures and the map.
+- **`--selfcheck`:** the classification rules, the site check and the axis-order guard on toy data.
+- **Helpers for 05_export:** `load_output()` and `site_status(lon, lat, reserves, forests)`.
 
 ## 02_demand.py (A2)
 
@@ -129,6 +152,8 @@ Save `site_metrics.parquet` and `catchments.parquet`.
 - Merge CSV hand fields + metrics; compute `conv_eur` and `units` (rules in `02_data_contract.md`).
 - `context.geojson` also gets the features of `data/raw/truck_network.geojson`: `truck_route` lines and `truck_restriction` points. Add "Stadt Hamm, LKW-Routenplan (Stand 06/2013)" to `meta.sources`.
 - `context.geojson` also gets the features of `data/raw/traffic_2018.geojson` (`traffic` lines, `bottleneck` points) when it exists. Add "Stadt Hamm, Verkehrsbericht 2018 (August 2018)" to `meta.sources`.
+- `context.geojson` also gets the features of `data/raw/nature.geojson` (`protected` areas with `protect`, `forest` parcels) when it exists; they replace any other `protected` features. Add "Stadt Hamm, Wald der Stadt Hamm (Open Data, dl-de/by-2-0)" to `meta.sources` (OSM is already there).
+- Sites: `ko.allowed = false` when `nature.site_status(lon, lat, *nature.load_output())["inside"]` is set (a nature reserve, Natura 2000 site or city forest), whatever the CSV says; append which area to `note_en` / `note_de`. Otherwise keep the CSV value.
 - Write `meta.json`, `sites.geojson`, `catchments.geojson`, `demand.geojson` (cells with `pd_total > 0` only, round to 1 decimal), `context.geojson` (simplify `streets` to ≈ 10 m, major roads only, to keep the file < 3 MB), `network.json`, `tour.json`.
 - Round coordinates to 6 decimals; convert NaN to null.
 - Run `validate_contract.py`; fail loudly on errors.

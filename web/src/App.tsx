@@ -25,8 +25,9 @@ export default function App() {
   const [picked, setSelected] = useState<string | null>(null)
   const [compare, setCompare] = useState<string[]>([])
   // City context starts off while the data is mock: its shapes are synthetic placeholders, not Hamm.
-  // The truck layers are real even in the mock (the city's LKW-Routenplan, digitised), so they start on.
-  const [layerChoice, setMapLayers] = useState<Omit<MapLayers, 'context'> & { context: boolean | null }>({ catchments: true, hexes: 'suit', context: null, trucks: true, traffic: false, tour: false, network: 0 })
+  // The truck layers are real even in the mock (the city's LKW-Routenplan, digitised), so they start on. Nature & forest
+  // (pipeline/nature.py) is real too but starts off, like traffic: the heat map already greys out what it excludes.
+  const [layerChoice, setMapLayers] = useState<Omit<MapLayers, 'context'> & { context: boolean | null }>({ catchments: true, hexes: 'suit', context: null, nature: false, trucks: true, traffic: false, tour: false, network: 0 })
   const mapLayers: MapLayers = { ...layerChoice, context: layerChoice.context ?? meta?.mock === false }
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null)
 

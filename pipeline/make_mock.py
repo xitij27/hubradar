@@ -1,9 +1,12 @@
 """Write MOCK data to web/public/data/ that follows docs/02_data_contract.md, so the web app can be built now.
 
-Everything here is fake except Banning-Parkplatz's coordinates (ICEM 2018), the truck layers and the traffic layer, which
-are real: data/raw/truck_network.geojson, the city's LKW-Routenplan (06/2013) digitised by pipeline/trucks.py, and
-data/raw/traffic_2018.geojson, the Verkehrsbericht 2018 figures placed on OSM by pipeline/traffic.py. Mock positions,
-shapes and metrics must never be shown as real: meta.json and every site carry "mock": true.
+Everything here is fake except Banning-Parkplatz's coordinates (ICEM 2018), the truck layers, the traffic layer and the
+nature layer, which are real: data/raw/truck_network.geojson, the city's LKW-Routenplan (06/2013) digitised by
+pipeline/trucks.py; data/raw/traffic_2018.geojson, the Verkehrsbericht 2018 figures placed on OSM by pipeline/traffic.py;
+and data/raw/nature.geojson, protected areas (OSM) and the city's own forest (Stadt Hamm open data) from
+pipeline/nature.py, which replaces the mock protected rectangle. Mock positions, shapes and metrics must never be shown
+as real: meta.json and every site carry "mock": true. Mock sites are not checked against the real nature layer (their
+positions are invented); the heat map is, because it scores areas.
 
 Usage: python pipeline/make_mock.py
 """
@@ -19,8 +22,8 @@ import shapely
 from pyproj import Transformer
 
 from config import (CRS_METRIC, CRS_WGS84, CONV_LOT_EUR, FIT_OUT_EUR_M2, GROWTH, H3_RES, HUB_CAPACITY_PD, LOT_MANOEUVRE_M2, M2_PER_BIKE,
-                    MAX_UNITS, MITTE_PARCELS_PER_DAY, MITTE_PARCELS_PER_DAY_2018, RAW, SEED, SPLIT, TOUR_ASSUMPTIONS,
-                    TRAFFIC_NETWORK, TRUCK_NETWORK, WEB_DATA)
+                    MAX_UNITS, MITTE_PARCELS_PER_DAY, MITTE_PARCELS_PER_DAY_2018, NATURE_NETWORK, RAW, SEED, SPLIT,
+                    TOUR_ASSUMPTIONS, TRAFFIC_NETWORK, TRUCK_NETWORK, WEB_DATA)
 
 CENTRE = (7.8165, 51.6805)  # approximate Hamm city centre, mock use only
 rnd = random.Random(SEED)
@@ -183,6 +186,10 @@ def main():
          "properties": {"layer": "junction", "name": "Motorway junction (mock position)"}},
     ]
     ctx += trucks
+    # Real nature layer (OSM protected areas, the city's own forest), once pipeline/nature.py has written it.
+    nature = json.loads(NATURE_NETWORK.read_text(encoding="utf-8"))["features"] if NATURE_NETWORK.exists() else []
+    if nature:
+        ctx = [f for f in ctx if f["properties"]["layer"] != "protected"] + nature
     # Real traffic layer (Verkehrsbericht 2018), once pipeline/traffic.py has written it; positions not yet human-checked.
     traffic = json.loads(TRAFFIC_NETWORK.read_text(encoding="utf-8"))["features"] if TRAFFIC_NETWORK.exists() else []
     ctx += traffic
@@ -254,7 +261,9 @@ def main():
             "calibration": {"area": "Hamm-Mitte (mock: 2 km around the centre)", "parcels_per_day_2018": MITTE_PARCELS_PER_DAY_2018,
                             "growth": GROWTH, "parcels_per_day": MITTE_PARCELS_PER_DAY, "split": SPLIT},
             "sources": ["MOCK DATA, not for decisions", "ICEM 2018 (Banning-Parkplatz coordinates, candidate list)"]
-                       + (["Stadt Hamm, Verkehrsbericht 2018 (August 2018): traffic layer"] if traffic else [])}
+                       + (["Stadt Hamm, Verkehrsbericht 2018 (August 2018): traffic layer"] if traffic else [])
+                       + (["OpenStreetMap contributors (ODbL): protected areas",
+                           "Stadt Hamm, Wald der Stadt Hamm (Open Data, dl-de/by-2-0)"] if nature else [])}
 
     out = {"meta.json": meta, "sites.geojson": {"type": "FeatureCollection", "features": sites},
            "catchments.geojson": {"type": "FeatureCollection", "features": catchments}, "demand.geojson": demand,
