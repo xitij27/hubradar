@@ -17,7 +17,7 @@ export type Econ = ReturnType<typeof run>
 export type Robust = Record<string, { ranks: Record<string, number | null>; robust: boolean }>
 
 export const PROFILE_IDS = ['bal', 'car', 'city', 'icem'] as const
-export const DEFAULT_SCENARIO: Scenario = { evidence: 'icem', part: 'dpd', pb: EVIDENCE.icem.pb, lam: 0 }
+export const DEFAULT_SCENARIO: Scenario = { evidence: 'bench', part: 'dpd', pb: EVIDENCE.bench.pb, lam: 0 }
 
 /** Model input for the scenario, before the site's own demand is set. */
 export const scenarioInput = (s: Scenario) => ({ ...EVIDENCE[s.evidence], c: PARTICIPATION[s.part], pb: s.pb, lam: s.lam })

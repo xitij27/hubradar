@@ -24,15 +24,17 @@ Jury: Achim Klukas (Fraunhofer IML, head of transport logistics; co-author of IM
 | Growth of German KEP shipments | 3.35 bn (2017) → 4.37 bn (2025), ×1.30 | ICEM 2018; BPEX KEP-Studie 2026 |
 | Parcels that fit a cargo bike | 16% (ICEM) · ≥ 30% (IHK handbook 2019) | |
 | DPD market share | 18.8% | ICEM 2018 |
-| Parcels per cargo bike per day | 80 (DPD in ICEM) · 100–120 (Fraunhofer IML Herne 2022, IHK) | |
-| Parcels per van round per day | 162 (DPD in ICEM) · ≈ 180 (IHK) | |
-| Area served by one micro-depot | 10–15 km² (DPD) · tour radius 2–3 km (IML) | |
-| Space | ≥ 100 m² indoors, ≈ 20 m² per bike incl. walkways (IML) · open lot ≈ 600 m² incl. manoeuvring (ICEM) | |
+| Parcels per cargo bike per day | 80 (DPD in ICEM) · 100–120 (Fraunhofer IML Herne 2022 p. 16; 120 in its CO₂ case, p. 29) | |
+| Parcels per van round per day | 162 (DPD in ICEM) · 180, fleet mix (IML Herne 2022 p. 29; IHK ≈ 180) | |
+| Area served by one micro-depot | 10–15 km² (DPD) · tour radius 2–3 km (IML pp. 10, 16) | |
+| Space | ≥ 100 m² indoors, ≈ 20 m² per bike incl. walkways, 50–200 m² per carrier (IML pp. 16, 19) · open lot ≈ 600 m² incl. manoeuvring (ICEM) | |
+| Delivery days per year | 280 (IML p. 29; used in the app) | |
 | Building requirements | step-free, doors ≥ 1.35 m, ceiling ≥ 2.10 m, vehicles up to 7.5 t (IML) | |
 | Rent / fit-out | rent < €10/m² per month, fit-out €150–500/m² (IML) | |
 | ICEM pilot investment | €302,000 (2018 prices, open lot with containers) | ICEM 2018 |
 | ICEM pilot running cost | €93,200/yr incl. 2 riders → ≈ €0.80/parcel at 380/day, ≈ €1.84 at DPD's 160/day | ICEM 2018 |
-| Diesel avoided | ≈ 100 km/day for 2 vans, ≈ 6 t CO₂e/yr | ICEM 2018 |
+| Diesel avoided | ≈ 100 km/day for 2 vans, ≈ 6 t CO₂e/yr (not used in the app) | ICEM 2018 |
+| CO₂e saved per bike parcel | 4 g gross, ≈ 2.3 g net of charging; ≈ 0.7 t/yr for 9 bikes (used in the app) | Fraunhofer IML Herne 2022 pp. 29–30 |
 | Truck trips in the city | > 30,000/day, motorways excluded | Masterplan 2024 |
 | Transport emissions | ≈ 34% of Hamm's GHG (41,400 t CO₂, 2023); target −40% by 2035 (16,560 t/yr) | Masterplan 2024 |
 | Cycling share, Mitte | 22% | Masterplan 2024 |
@@ -50,8 +52,8 @@ Jury: Achim Klukas (Fraunhofer IML, head of transport logistics; co-author of IM
 
 ## Precedents
 
-Dortmund Ostwall (temporary depot shared by Amazon Logistics, DPD, GLS, UPS, 2021–22; bikes allowed in the pedestrian zone at all hours) · Hanau (DPD depot in a public car park, 2020) · Nürnberg (DPD, 130 m² commercial unit) · Konstanz (swap body in public space) · Herne (IML concept: 9 bikes on ≈ 170 m², property company operates and leases to carriers).
+Dortmund Ostwall (temporary depot shared by Amazon Logistics, DPD, GLS, UPS, 2021–22; bikes allowed in the pedestrian zone at all hours) · Hanau (DPD depot in a public car park, 2020) · Nürnberg (DPD, 130 m² commercial unit) · Konstanz (swap body in public space) · Herne (Fraunhofer IML 2022: 3 carriers want plots totalling 170 m² (without walkways) for up to 9 bikes or small vehicles, in a 375 m² ground floor; rent under €5/m² incl. fit-out; 3-year leases; the property company operates it; pp. 22, 25–26).
 
 ## Economic reality (drives the UI message)
 
-A micro-hub adds no revenue; it re-organises the last mile. With Hamm 2018 figures a bike does half a van's parcels, so staff cost rises. A single carrier never breaks even; a hub shared by all carriers needs ≈ 148 parcels per bike per day (2018 figures) or vans that lose time in the centre. Even the IHK handbook's scenarios with 65% subsidy stay negative after five years. The tool must therefore show **conditions for viability**, not promise profit.
+A micro-hub adds no revenue; it re-organises the last mile. With Hamm 2018 figures a bike does half a van's parcels, so staff cost rises. A single carrier never breaks even; a hub shared by all carriers needs ≈ 151 parcels per bike per day with Hamm 2018 figures, ≈ 164 with IML 2022 figures (IML itself reports 100–120), or vans 26–44% slower in the centre (app model, 280 days). Even the IHK handbook's scenarios with 65% subsidy stay negative after five years. The tool must therefore show **conditions for viability**, not promise profit.

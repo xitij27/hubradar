@@ -87,7 +87,7 @@ Feeder (A3):
 - For every motorway junction: `nx.shortest_path_length(G_drive, j, site_node, weight="travel_time")`; take the minimum → `feeder_min`.
 - `feeder_sensitive_m`: metres of that route on `highway` in (residential, living_street, pedestrian) or within 100 m of `schools.parquet`.
 - `truck_route_m`: `trucks.truck_route_m(G_feeder, read_parquet("truck_routes.parquet"), site_nodes)`, drive metres from the nearest signed LKW route to the site (0 = on a route).
-- `depot_km`: drive km to the nearest `depot`/`multihub` point from `data/raw/points.csv` (fill when mentors tell us depot locations); fallback: nearest junction.
+- `depot_km`: drive km to the nearest `depot`/`multihub` point from `data/raw/points.csv` (fill when mentors tell us depot locations); fallback: nearest junction. Info only since contract v1.2 (not scored): lowest priority.
 
 OSM auto-candidates (Could): surface car parks ≥ 600 m², multi-storey car parks and brownfields within 3 km of the centre, `status: "osm"`, `coord_verified: false`, hand fields null.
 

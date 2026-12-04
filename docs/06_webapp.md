@@ -51,7 +51,7 @@ Below 1024 px: map 55 vh on top, panels below, card as a bottom sheet.
 **Left panel:**
 
 1. Profile chips: Balanced (ours) · Carriers · City · ICEM 2018 (labels in `PROFILE_LABELS`). Under them four dimension sliders (0–100, shown as normalised %); moving one sets profile = custom.
-2. Scenario: "Numbers from" chips (Hamm 2018 / Benchmark → `EVIDENCE`), "Who uses the hub" chips (DPD alone 19% / 2 carriers 40% / 4 carriers 75% / All 100%), sliders for parcels per bike (40–250) and van slowdown in the centre (0–50%).
+2. Scenario: "Numbers from" chips (Hamm 2018 / IML 2022 → `EVIDENCE`; default IML 2022), "Who uses the hub" chips (DPD alone 19% / 2 carriers 40% / 4 carriers 75% / All 100%), sliders for parcels per bike (40–250) and van slowdown in the centre (0–50%).
 3. Ranked list: rank, name, score bar, € per parcel (from `run(siteScenario(...))`), badges: Fails knock-out (grey), To verify, Verify location (`coord_verified: false`), Robust, Mock.
 
 **Map layers (`<Source>`/`<Layer>` from react-map-gl):**
@@ -74,7 +74,7 @@ Click a site → select. Hover → tooltip with name, rank, score. Recolour by c
 2. Score (big) and rank; "why" bars per criterion grouped by dimension: points vs max (missing values marked).
 3. Strengths (top 3) and weaknesses (top 3) as plain sentences using criterion labels and values.
 4. Knock-out checklist with ✓ / ✗ / ? per `KO_LABELS`.
-5. Economics for this site (`run(siteScenario(site, state.scenario))`): € per parcel (big, red if extra cost, blue if saving), per year, over 7 years, bike parcels/day, bikes and riders, van rounds replaced, van-km and t CO₂ per year and over 7 years, and "What it would take" (`whatItTakes`). Optional: chance of break-even from `monteCarlo`, labelled "assumption ranges".
+5. Economics for this site (`run(siteScenario(site, state.scenario))`): € per parcel (big, red if extra cost, blue if saving), per year, over 7 years, bike parcels/day, bikes and riders, van rounds replaced, kg CO₂e per year and over 7 years (IML method), and "What it would take" (`whatItTakes`). Optional: chance of break-even from `monteCarlo`, labelled "assumption ranges".
 6. Note (EN/DE) and source. Buttons: "Pin to compare", "Zoom to".
 
 ## Compare tray

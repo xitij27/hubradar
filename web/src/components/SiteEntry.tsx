@@ -155,8 +155,8 @@ export function SiteEntry({ lang, t, site, result, detail, scored, robust, scena
             <Row label={t.riders} value={num(lang, e.fte, 1)} />
             <Row label={t.vanRounds} value={num(lang, e.R, 1)} />
             <Row label={t.co2} value={<>
-              <Explain working={fill(t.explainCo2, { R: num(lang, e.R, 2), km: DEFAULTS.km, days, co2: num(lang, DEFAULTS.co2, 1) })}>{fill(t.co2Value, { t: num(lang, e.co2t, 1) })}</Explain>
-              <span className="ml-1.5 font-normal text-ink-2">{fill(t.co2Horizon, { t: num(lang, e.co2tH, 1), h: H })}</span>
+              <Explain working={fill(t.explainCo2, { P: num(lang, e.P), p: DEFAULTS.co2p, fte: num(lang, e.fte, 1), b: DEFAULTS.co2b, days })}>{fill(t.co2Value, { kg: num(lang, e.co2t * 1000) })}</Explain>
+              <span className="ml-1.5 font-normal text-ink-2">{fill(t.co2Horizon, { kg: num(lang, e.co2tH * 1000), h: H })}</span>
             </>} />
           </dl>
         </section>

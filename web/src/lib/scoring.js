@@ -29,6 +29,7 @@ export const PROFILE_LABELS = {
 };
 
 // share = weight inside its dimension (shares of one dimension sum to 1); dir +1 higher is better, -1 lower is better.
+// No depot-distance criterion: per Fraunhofer IML Herne 2022 p. 15, the farther a carrier's depot, the keener it can be on a hub.
 export const CRITERIA = [
   { key: 'demand_2km',         dim: 'demand', share: 0.40,  dir: +1, label: { en: 'Parcel demand within 2 km', de: 'Paketnachfrage im 2-km-Radnetz' } },
   { key: 'pressure',           dim: 'demand', share: 0.25,  dir: +1, label: { en: 'Stop density & van parking pressure', de: 'Stoppdichte & Parkdruck' } },
@@ -38,8 +39,7 @@ export const CRITERIA = [
   { key: 'feeder_min',         dim: 'feeder', share: 0.35,  dir: -1, label: { en: 'Feeder time from motorway', de: 'Zubringerzeit ab Autobahn' } },
   { key: 'feeder_sensitive_m', dim: 'feeder', share: 0.20,  dir: -1, label: { en: 'Feeder through sensitive streets', de: 'Zubringer durch sensible Straßen' } },
   { key: 'truck_route_m',      dim: 'feeder', share: 0.20,  dir: -1, label: { en: 'Distance from signed truck route', de: 'Abstand zur Lkw-Route' } },
-  { key: 'depot_km',           dim: 'feeder', share: 0.15,  dir: -1, label: { en: 'Distance to depots / MultiHub', de: 'Entfernung zu Depots / MultiHub' } },
-  { key: 'manoeuvre',          dim: 'feeder', share: 0.10,  dir: +1, label: { en: 'Manoeuvring on site', de: 'Rangieren vor Ort' } },
+  { key: 'manoeuvre',          dim: 'feeder', share: 0.25,  dir: +1, label: { en: 'Manoeuvring on site', de: 'Rangieren vor Ort' } },
   { key: 'rent_m2',            dim: 'cost',   share: 0.30,  dir: -1, label: { en: 'Rent', de: 'Miete' } },
   { key: 'conv_eur',           dim: 'cost',   share: 0.30,  dir: -1, label: { en: 'Conversion cost', de: 'Umbaukosten' } },
   { key: 'units',              dim: 'cost',   share: 0.25,  dir: +1, label: { en: 'Room for several carriers', de: 'Platz für mehrere Dienste' } },

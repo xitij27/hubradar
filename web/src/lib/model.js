@@ -1,7 +1,7 @@
 // web/src/lib/model.js
 // Economics of a shared cargo-bike micro-hub. Spec and sources: docs/04_economics.md.
 // run() is identical to the calculator on the team brief page. Tested in web/tests/model.test.mjs.
-// Units: parcels/day, EUR, km, t CO2. Pure functions, no DOM.
+// Units: parcels/day, EUR, t CO2e. Pure functions, no DOM.
 
 export const DEFAULTS = Object.freeze({
   D: 4000,     // parcels/day in the area, all carriers (ICEM 2018, Hamm-Mitte)
@@ -14,22 +14,22 @@ export const DEFAULTS = Object.freeze({
   L: 32000,    // staff cost per full-time rider or driver, EUR/yr (assumption 2026; min. wage EUR 13.90/h)
   V: 45,       // van cost per day without driver, EUR (assumption)
   B: 2700,     // cargo bike cost per year, EUR (ICEM: 12,000 over 8 yrs + 100/month maintenance)
-  days: 300,   // delivery days per year (assumption)
+  days: 280,   // delivery days per year (Fraunhofer IML Herne 2022 p. 29; ICEM implies ~316)
   site: 'lot', // 'lot' = open lot with containers (ICEM) | 'bldg' = existing building, rented (IML)
   idx: 1,      // construction price index vs 2018 (open lot)
   fit: 300,    // fit-out EUR/m2 (IML: 150-500)
   rent: 7,     // rent EUR/m2 per month (IML: under 10)
   M: 0,        // hub management EUR/yr (IHK: ~0.3 FTE, ~21,000)
   sub: 0,      // subsidy share of site investment, 0..1
-  km: 50,      // van-km saved per replaced van round (ICEM: ~100 km/day for 2 vans)
-  co2: 0.2,    // kg CO2 per avoided van-km (ICEM: ~6 t per 30,000 km)
+  co2p: 4,     // g CO2e saved per bike parcel (IML Herne 2022 p. 29: 17 km mean depot distance, HBEFA 3.3)
+  co2b: 204,   // g CO2e per bike tour for charging: 20 km x 25 Wh/km x 0.408 kg/kWh (IML p. 30)
   H: 7,        // horizon in years
 });
 
 // "Numbers from" presets on the brief page.
 export const EVIDENCE = Object.freeze({
   icem:  { s: 0.16, pb: 80,  pv: 162, site: 'lot',  M: 0 },      // Hamm 2018 (ICEM / DPD)
-  bench: { s: 0.30, pb: 120, pv: 180, site: 'bldg', M: 21000 },  // Fraunhofer IML Herne 2022, IHK handbook 2019
+  bench: { s: 0.30, pb: 120, pv: 180, site: 'bldg', M: 21000 },  // IML Herne 2022 (pb, pv, building); IHK 2019 (s, M)
 });
 
 // "Who uses the hub" presets: share of all parcels from joining carriers.
@@ -58,10 +58,9 @@ export function run(q) {
   const saveDrv = R * q.L, saveVan = R * q.V * q.days, save = saveDrv + saveVan;
   const net = cost - save;
   const per = P * q.days > 0 ? net / (P * q.days) : 0;   // EUR per bike parcel
-  const km = R * q.km * q.days;                           // van-km avoided per year
-  const co2t = km * q.co2 / 1000;                         // t CO2 avoided per year
+  const co2t = (P * q.co2p - fte * q.co2b) * q.days / 1e6; // t CO2e avoided per year, net of charging (IML method)
   return {
-    P, fte, bikes, R, capex, siteYr, area, bikeYr, riderYr, mgmt, cost, saveDrv, saveVan, save, net, per, km, co2t,
+    P, fte, bikes, R, capex, siteYr, area, bikeYr, riderYr, mgmt, cost, saveDrv, saveVan, save, net, per, co2t,
     netH: net * q.H, co2tH: co2t * q.H,                    // totals over the horizon (undiscounted)
   };
 }
@@ -110,8 +109,8 @@ function mulberry32(seed) {
   };
 }
 
-/** Uncertainty ranges for monteCarlo(): uniform draws, labelled as assumptions in the UI. */
-export const MC_RANGES = Object.freeze({ s: [0.16, 0.30], pb: [80, 150], pv: [150, 190], lam: [0, 0.25] });
+/** Uncertainty ranges for monteCarlo(): uniform draws, labelled in the UI. Ends = ICEM 2018 vs IML 2022/IHK; lam assumed. */
+export const MC_RANGES = Object.freeze({ s: [0.16, 0.30], pb: [80, 120], pv: [162, 180], lam: [0, 0.25] });
 
 /** Share of n random draws (seeded) in which the hub breaks even. */
 export function monteCarlo(q, n = 1000, seed = 7, ranges = MC_RANGES) {

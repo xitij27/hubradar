@@ -73,6 +73,11 @@ test('robustness marks a site that dominates under every profile', () => {
   assert.deepEqual(Object.keys(rb.best.ranks).sort(), ['bal', 'car', 'city', 'icem']);
 });
 
+test('distance to the carrier depot is not scored (Fraunhofer IML Herne 2022 p. 15)', () => {
+  const res = scoreSites([site('near', { ...base, depot_km: 1 }), site('far', { ...base, depot_km: 20 })]);
+  assert.equal(res[0].score, res[1].score);
+});
+
 test('a site on the signed truck network beats one off it (LKW-Routenplan)', () => {
   const res = scoreSites([site('off', { ...base, truck_route_m: 900 }), site('on', { ...base, truck_route_m: 0 })]);
   assert.equal(res[0].id, 'on');

@@ -69,7 +69,7 @@ export function CompareTray({ lang, t, ids, byId, results, econ, robust, selecte
               ))}
               <Tr label={t.tipEur} cells={cols.map((c) => <b key={c.id} className={cn('num', c.e.per > 0 ? 'text-cost' : 'text-saving')}>{eur(lang, c.e.per, 2, true)}</b>)} />
               <Tr label={fill(t.compareNet, { h: H })} cells={cols.map((c) => <span key={c.id} className="num">{eur(lang, c.e.netH, 0, true)}</span>)} />
-              <Tr label={fill(t.compareCo2, { h: H })} cells={cols.map((c) => <span key={c.id} className="num">{num(lang, c.e.co2tH, 1)} t</span>)} />
+              <Tr label={fill(t.compareCo2, { h: H })} cells={cols.map((c) => <span key={c.id} className="num">{num(lang, c.e.co2tH * 1000)} kg</span>)} />
               <Tr label={t.strengths} cells={cols.map((c) => <List key={c.id} lang={lang} r={c.r} keys={c.r.strengths} none={t.none} />)} />
               <Tr label={t.weaknesses} cells={cols.map((c) => <List key={c.id} lang={lang} r={c.r} keys={c.r.weaknesses} none={t.none} />)} />
             </tbody>

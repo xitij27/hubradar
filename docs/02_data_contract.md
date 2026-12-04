@@ -67,7 +67,7 @@ FeatureCollection of `Point` features. `properties`:
 | `feeder_min` | drive time from the nearest motorway junction | min | lower better | A3 |
 | `feeder_sensitive_m` | feeder route metres on residential/living/pedestrian streets or within 100 m of schools/nurseries | m | lower better | A3 |
 | `truck_route_m` | drive distance from the nearest signed truck route (Stadt Hamm LKW-Routenplan, 06/2013) to the site, on the feeder network (without `truck_restriction` edges); 0 = on a route | m | lower better | A3 (`pipeline/trucks.py`) |
-| `depot_km` | drive distance to the nearest carrier depot or MultiHub point (fallback: motorway junction) | km | lower better | A3 |
+| `depot_km` | drive distance to the nearest carrier depot or MultiHub point (fallback: motorway junction) | km | info only (not scored since v1.2) | A3 |
 | `manoeuvre` | truck can stop and turn on site: 1 yes, 0.5 partly, 0 no | 0–1 | higher better | CSV |
 | `rent_m2` | rent per month (0 if the city provides it free) | €/m² | lower better | CSV |
 | `conv_eur` | conversion estimate: lot → 302,000; building/garage → 300 × clamp(area, 100, 300), null if area unknown; others → null | € | lower better | export |
@@ -138,3 +138,4 @@ Array, one entry per k:
 
 - v1 (4 Dec 2026, 16:45): initial contract. `meta.json`, `tour.assumptions` and `status: idea` added on top of the version on the team brief page.
 - v1.1 (4 Dec 2026, 20:30): LKW-Routenplan. `m.truck_route_m` (feeder criterion); context layer `truck_restriction` with `kind`, `value`; `truck_route` defined as the digitised plan; plan added to `meta.sources`.
+- v1.2 (4 Dec 2026, 21:50): `m.depot_km` is info only; the scoring no longer uses it (reason: `03_scoring.md`, Fraunhofer IML Herne 2022 p. 15). Data shape unchanged; mocks and schema unchanged.

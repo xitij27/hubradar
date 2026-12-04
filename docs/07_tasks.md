@@ -56,7 +56,7 @@ Accept when:
 Read: `docs/05_pipeline.md` (03 feeder, 04, 05), `docs/02_data_contract.md`, `web/src/lib/model.js` (do not re-implement).
 
 Do:
-- Feeder part of `03_access.py`: `feeder_min`, `feeder_sensitive_m`, `truck_route_m`, `depot_km`, on the feeder graph without `trucks.blocked` edges (`pipeline/trucks.py` has the helpers).
+- Feeder part of `03_access.py`: `feeder_min`, `feeder_sensitive_m`, `truck_route_m`, `depot_km` (info only, lowest priority), on the feeder graph without `trucks.blocked` edges (`pipeline/trucks.py` has the helpers).
 - `04_network_tour.py`: maximal covering location for k = 1–3; synthetic example tour, bike vs van.
 - `05_export.py`: write all contract files, compute `conv_eur` and `units`, validate.
 
