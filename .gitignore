@@ -13,3 +13,17 @@ node_modules/
 materials/
 *.zip
 *:Zone.Identifier
+
+# web (Vite) build output, logs, editor files
+web/dist/
+web/dist-ssr/
+*.local
+*.log
+web/.vscode/*
+!web/.vscode/extensions.json
+.idea
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
