@@ -12,8 +12,10 @@ import { Segmented } from '@/components/ui/toggle-group'
 import { RankMark } from '@/components/RankMark'
 import { Explain } from '@/components/Explain'
 import { TRAFFIC_HIT, TrafficLayers, TrafficLegend, TrafficMarkers, TrafficTip, trafficFeatures } from '@/components/TrafficLayer'
+import { NATURE_HIT, NatureLayers, NatureTip, type NatureHit } from '@/components/NatureLayer'
 import { CRITERIA } from '@/lib/scoring.js'
 import { scoreSurface } from '@/lib/suitability.js'
+import { STRICT, natureFeatures, rankHits } from '@/lib/nature.js'
 import { formatHexCriterion } from '@/criteria'
 import { HATCH_ID, ROADS_BELOW, hatchImage, offlineStyle, useBasemap } from '@/basemap'
 import { fill, type Dict, type Lang } from '@/i18n'
@@ -70,8 +72,8 @@ function surfaceImage(sf: ReturnType<typeof scoreSurface>) {
 const C = { ink: '#1a1a1a', boundary: '#8c8c8c', ochre: '#b8890f', green: '#2f7d3a', cost: '#b3261e', paper: '#fdfdfb', truck: '#e2401a' }
 
 export type HexLayer = 'off' | 'hex' | 'heat' | 'demand'
-export type MapLayers = { catchments: boolean; hexes: HexLayer; context: boolean; trucks: boolean; traffic: boolean; tour: boolean; network: 0 | 1 | 2 | 3 }
-type ToggleKey = 'catchments' | 'context' | 'trucks' | 'traffic' | 'tour'
+export type MapLayers = { catchments: boolean; hexes: HexLayer; context: boolean; nature: boolean; trucks: boolean; traffic: boolean; tour: boolean; network: 0 | 1 | 2 | 3 }
+type ToggleKey = 'catchments' | 'context' | 'nature' | 'trucks' | 'traffic' | 'tour'
 const POI_LAYERS = ['multihub', 'depot', 'junction']
 const vis = (on: boolean): 'visible' | 'none' => (on ? 'visible' : 'none')
 
@@ -124,6 +126,18 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
   const showTraffic = layers.traffic && hasTraffic
   const [trafficTip, setTrafficTip] = useState<{ id: string; x: number; y: number } | null>(null)
   const tipSection = showTraffic && trafficTip ? traffic.sections.find((f) => f.properties.id === trafficTip.id) : undefined
+  // Nature & forest (OSM protected areas, the city's own forest): present only once pipeline/nature.py has run; the
+  // mock rectangle stays with the city context. Hover or tap an area for what it means for a hub.
+  const nature = useMemo(() => natureFeatures(data.context), [data.context])
+  const hasNature = nature.reserves.length > 0 || nature.forests.length > 0
+  const showNature = layers.nature && hasNature
+  const natureKinds = useMemo(() => ({
+    strict: nature.reserves.some((f: { properties: { protect?: string } }) => STRICT.includes(f.properties.protect ?? '')),
+    lsg: nature.reserves.some((f: { properties: { protect?: string } }) => f.properties.protect === 'lsg'),
+  }), [nature])
+  const [natureTip, setNatureTip] = useState<{ hits: NatureHit[]; x: number; y: number } | null>(null)
+  const natureHits = (features: { layer: { id: string }; properties: unknown }[] | undefined) =>
+    rankHits((features ?? []).filter((f) => f.layer.id === NATURE_HIT).map((f) => f.properties)) as NatureHit[]
 
   // The Gewerbe hatch is drawn in code; hand it to MapLibre the first time a layer asks for it.
   const attach = useCallback((r: MapRef | null) => {
@@ -216,6 +230,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
     setSides(next)
   }
   const ctx = (name: string): ExpressionSpecification => ['==', ['get', 'layer'], name]
+  const mockProtected: ExpressionSpecification = ['all', ctx('protected'), ['!', ['has', 'protect']]]
   const set = (patch: Partial<MapLayers>) => onLayers({ ...layers, ...patch })
 
   return (
@@ -233,7 +248,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
             ]}
           />
         </span>
-        {([['catchments', t.layerCatchments], ['context', t.layerContext], ['trucks', t.layerTrucks], ...(hasTraffic ? [['traffic', t.layerTraffic]] : []), ['tour', t.layerTour]] as [ToggleKey, string][]).map(([k, label]) => (
+        {([['catchments', t.layerCatchments], ['context', t.layerContext], ...(hasNature ? [['nature', t.layerNature]] : []), ['trucks', t.layerTrucks], ...(hasTraffic ? [['traffic', t.layerTraffic]] : []), ['tour', t.layerTour]] as [ToggleKey, string][]).map(([k, label]) => (
           <label key={k} className="flex cursor-pointer items-center gap-1.5 py-0.5">
             <input type="checkbox" className="size-4 accent-ink" checked={layers[k]} onChange={(ev) => set({ [k]: ev.target.checked })} />
             {label}
@@ -249,7 +264,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
         </span>
       </div>
 
-      <div className="relative min-h-[50vh] flex-1 lg:min-h-[300px]" onMouseLeave={() => { setHexHover(null); setTrafficTip(null) }}>
+      <div className="relative min-h-[50vh] flex-1 lg:min-h-[300px]" onMouseLeave={() => { setHexHover(null); setTrafficTip(null); setNatureTip(null) }}>
         {mapStyle && (
           <MapGL
             ref={attach}
@@ -264,24 +279,28 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
             onLoad={(e) => measure(e.target)}
             onMoveEnd={(e) => measure(e.target)}
             onResize={(e) => { measure(e.target); keepInView() }}
-            interactiveLayerIds={[...(showSuit ? ['suit-fill'] : []), ...(showTraffic ? [TRAFFIC_HIT] : [])]}
+            interactiveLayerIds={[...(showSuit ? ['suit-fill'] : []), ...(showNature ? [NATURE_HIT] : []), ...(showTraffic ? [TRAFFIC_HIT] : [])]}
             onMouseMove={(e) => {
-              // a traffic band wins over the hex beneath it, so only one tag shows at a time
+              // a traffic band wins over a nature area, and both over the hex beneath, so only one tag shows at a time
               const tf = e.features?.find((f) => f.layer.id === TRAFFIC_HIT)
-              const id = tf ? null : ((e.features?.find((f) => f.layer.id === 'suit-fill')?.properties?.h3 as string | undefined) ?? null)
+              const nh = tf ? [] : natureHits(e.features)
+              const id = tf || nh.length ? null : ((e.features?.find((f) => f.layer.id === 'suit-fill')?.properties?.h3 as string | undefined) ?? null)
               setHexHover((h) => (h === id ? h : id))
               setTrafficTip(tf ? { id: String(tf.properties?.id), x: e.point.x, y: e.point.y } : null)
+              setNatureTip(nh.length ? { hits: nh, x: e.point.x, y: e.point.y } : null)
             }}
-            onMouseLeave={() => { setHexHover(null); setTrafficTip(null) }}
+            onMouseLeave={() => { setHexHover(null); setTrafficTip(null); setNatureTip(null) }}
             onClick={(e) => {
-              // a tap on a traffic band or a hex shows its tag (touch has no hover); a click where neither is drawn closes
-              // the site entry; clicks on site symbols, bottleneck diamonds and map controls are theirs
+              // a tap on a traffic band, a nature area or a hex shows its tag (touch has no hover); a click where no hex is
+              // drawn closes the site entry; clicks on site symbols, bottleneck diamonds and map controls are theirs
               if ((e.originalEvent.target as Element | null)?.closest('button, .maplibregl-marker, .maplibregl-ctrl')) return
               const tf = e.features?.find((f) => f.layer.id === TRAFFIC_HIT)
-              if (tf) { setTrafficTip({ id: String(tf.properties?.id), x: e.point.x, y: e.point.y }); return }
+              if (tf) { setTrafficTip({ id: String(tf.properties?.id), x: e.point.x, y: e.point.y }); setNatureTip(null); return }
               setTrafficTip(null)
+              const nh = natureHits(e.features)
+              setNatureTip(nh.length ? { hits: nh, x: e.point.x, y: e.point.y } : null)
               const h3 = (e.features?.find((f) => f.layer.id === 'suit-fill')?.properties?.h3 as string | undefined) ?? null
-              setHexHover(h3)
+              setHexHover(nh.length ? null : h3)
               if (!h3) onSelect(null)
             }}
           >
@@ -315,12 +334,15 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
               </Source>
             )}
 
-            {/* Context, traffic and truck layers stay mounted and switch `visibility`: a layer mounted later lands on top,
-                so toggling would otherwise reorder them. Fixed order: context < traffic < truck routes. */}
+            {/* Nature, context, traffic and truck layers stay mounted and switch `visibility`: a layer mounted later lands
+                on top, so toggling would otherwise reorder them. Fixed order: nature < context < traffic < truck routes. */}
+            {data.context && hasNature && <NatureLayers data={data.context} visible={showNature} />}
+
             {data.context && (
               <Source id="context" type="geojson" data={data.context}>
-                <Layer id="ctx-protected" type="fill" filter={ctx('protected')} layout={{ visibility: vis(layers.context) }} paint={{ 'fill-color': C.green, 'fill-opacity': 0.1 }} />
-                <Layer id="ctx-protected-line" type="line" filter={ctx('protected')} layout={{ visibility: vis(layers.context) }} paint={{ 'line-color': C.green, 'line-width': 1.25, 'line-dasharray': [3, 2] }} />
+                {/* only the mock rectangle: classified protected areas (pipeline/nature.py) are drawn by the nature layer */}
+                <Layer id="ctx-protected" type="fill" filter={mockProtected} layout={{ visibility: vis(layers.context) }} paint={{ 'fill-color': C.green, 'fill-opacity': 0.1 }} />
+                <Layer id="ctx-protected-line" type="line" filter={mockProtected} layout={{ visibility: vis(layers.context) }} paint={{ 'line-color': C.green, 'line-width': 1.25, 'line-dasharray': [3, 2] }} />
                 <Layer id="ctx-pedestrian" type="fill" filter={ctx('pedestrian_zone')} layout={{ visibility: vis(layers.context) }} paint={{ 'fill-color': C.ochre, 'fill-opacity': 0.16 }} />
                 <Layer id="ctx-pedestrian-line" type="line" filter={ctx('pedestrian_zone')} layout={{ visibility: vis(layers.context) }} paint={{ 'line-color': C.ochre, 'line-width': 1.5 }} />
                 <Layer id="ctx-quarter" type="line" filter={ctx('model_quarter')} paint={{ 'line-color': C.ink, 'line-width': 1.25, 'line-dasharray': [0.5, 2.5] }} layout={{ visibility: vis(layers.context), 'line-cap': 'round' }} />
@@ -416,6 +438,9 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
         {tipSection && trafficTip && (
           <TrafficTip p={tipSection.properties} x={trafficTip.x} y={trafficTip.y} width={map.current?.getContainer().clientWidth ?? 800} lang={lang} t={t} />
         )}
+        {showNature && natureTip && (
+          <NatureTip hits={natureTip.hits} x={natureTip.x} y={natureTip.y} width={map.current?.getContainer().clientWidth ?? 800} lang={lang} t={t} />
+        )}
         {offline && (
           <p role="status" className="absolute bottom-3 left-3 z-10 border border-ink bg-paper px-2.5 py-1 text-sm">{t.offlineMap}</p>
         )}
@@ -469,9 +494,19 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
                   <Key sym={<span className="block h-3 w-6 border-[1.5px] border-ochre bg-ochre/15" />}>{t.lgPedestrian}</Key>
                   <Key sym={<span className="block h-0 w-6 border-t-2 border-green" />}>{t.lgBike}</Key>
                   <Key sym={<span className="block h-3 w-6 border-[1.5px] border-dotted border-ink" />}>{t.lgQuarter}</Key>
-                  <Key sym={<span className="block h-3 w-6 border border-dashed border-green bg-green/10" />}>{t.lgProtected}</Key>
+                  {!hasNature && <Key sym={<span className="block h-3 w-6 border border-dashed border-green bg-green/10" />}>{t.lgProtected}</Key>}
                   <Key sym={<span className="block size-2.5 border-[1.5px] border-ink" />}>{t.lgPoi}</Key>
                 </li>
+              )}
+              {showNature && (
+                <>
+                  <li className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    {natureKinds.strict && <Key sym={<span className="block h-3 w-6 border-[1.5px] border-dashed border-green bg-green/10" />}>{t.lgReserve}</Key>}
+                    {natureKinds.lsg && <Key sym={<span className="block h-3 w-6 border-[1.5px] border-dotted border-green" />}>{t.lgLandscape}</Key>}
+                    {nature.forests.length > 0 && <Key sym={<span className="block h-3 w-6 border border-green bg-green/30" />}>{t.lgCityForest}</Key>}
+                  </li>
+                  <li className="text-ink-2">{t.lgNatureCaption}</li>
+                </>
               )}
               {layers.trucks && (
                 <li className="flex flex-wrap items-center gap-x-4 gap-y-1">

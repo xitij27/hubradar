@@ -63,8 +63,41 @@
                   "depot",
                   "junction",
                   "traffic",
-                  "bottleneck"
+                  "bottleneck",
+                  "forest"
                 ]
+              },
+              "protect": {
+                "enum": [
+                  "nsg",
+                  "natura2000",
+                  "lsg"
+                ]
+              },
+              "wald_nr": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "schutz": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "leitziel": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "area_m2": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
               },
               "name": {
                 "type": [
@@ -221,6 +254,24 @@
                     "issue",
                     "page",
                     "verified"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "layer": {
+                      "const": "forest"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "id",
+                    "wald_nr",
+                    "schutz",
+                    "leitziel",
+                    "area_m2"
                   ]
                 }
               }

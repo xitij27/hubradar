@@ -38,6 +38,17 @@ TRAFFIC_SECTIONS = RAW / "traffic_sections.csv"   # street sections: vehicles/da
 BOTTLENECKS = RAW / "bottlenecks.csv"             # places the report names as overloaded or disruptive, with a locating rule
 TRAFFIC_NETWORK = RAW / "traffic_2018.geojson"    # output of traffic.py, committed like TRUCK_NETWORK
 TRAFFIC_SPAN_M = 400                              # default length of an `at:` section, centred on the cross street
+# Nature layer (pipeline/nature.py): protected areas from OSM and the city's own forest from Stadt Hamm open data
+# (hamm.opendata.ruhr, licence dl-de/by-2-0). Both are fetched by 01_fetch.py; nature.py classifies and clips them.
+HAMM_WFS = "https://www.hamm.de/wmsserver/qgisserver/qgis_mapserv.fcgi.exe"   # the city's QGIS server (WMS and WFS)
+STADTWALD_MAP = "C:/qgis_server_daten/od_natur_umwelt.qgs"     # dataset "Wald der Stadt Hamm": city-owned and planned forest
+STADTWALD_TYPE = "Stadtwald"                                    # its WFS feature type (GetCapabilities, checked 4 Dec 2026)
+MOBILFUNK_MAP = "C:/qgis_server_daten/od_digitale_infrastruktur.qgs"   # dataset "Mobilfunkabdeckung 4G und 5G in der Stadt Hamm"
+HAMM_WFS_TIMEOUT_S = 120                                        # the digital-infrastructure project answered 504 after 60 s (4 Dec 2026)
+NATURE_NETWORK = RAW / "nature.geojson"         # output of nature.py, committed like TRUCK_NETWORK
+NATURE_CLIP_M = 1000                            # keep protected areas within the city boundary + 1 km (map edge)
+NATURE_SIMPLIFY_M = 5                           # geometry simplification, metres (keeps the file small)
+NATURE_MIN_AREA_M2 = 500                        # drop slivers left by clipping
 SENSITIVE_HIGHWAYS = {"residential", "living_street", "pedestrian"}
 SCHOOL_BUFFER_M = 100
 PRESSURE_BUFFER_M = 300

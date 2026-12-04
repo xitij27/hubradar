@@ -56,8 +56,11 @@ test('hexSites: stand-in sites with contract metric keys; plot-specific criteria
     assert.ok(f.properties.m.truck_route_m >= 0, 'truck_route_m');
     assert.equal(f.properties.m.depot_km, undefined, 'depot_km is not scored, so not computed');
   }
-  // The mock protected area knocks out the hexes whose centre lies inside it.
-  assert.ok(features.some((f) => f.properties.ko.allowed === false));
+  // The mock protected area knocks out the hexes whose centre lies inside it. Once pipeline/nature.py's real layer
+  // replaces it, whether a demand hex lies in a reserve depends on the data; nature.test.mjs tests the rule itself.
+  if (context.features.some((f) => f.properties.layer === 'protected' && f.properties.protect == null)) {
+    assert.ok(features.some((f) => f.properties.ko.allowed === false));
+  }
 });
 
 test('scoreHexes: same result as scoreSites over the hexes inside the data, quintiles, knocked-out hexes unclassed', () => {

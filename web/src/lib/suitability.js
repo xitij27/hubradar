@@ -14,6 +14,7 @@
 // Min-max normalisation is invariant to any increasing affine transform, so a straight-line proxy that is a
 // + b × (network value) ranks hexes exactly as the network value would. That is the assumption behind the proxies.
 import { scoreSites } from './scoring.js';
+import { excludes } from './nature.js';
 
 /** Bike radius of the catchment the site metric demand_2km uses (docs/02_data_contract.md, IML tour radius). */
 export const NETWORK_RADIUS_M = 2000;
@@ -78,6 +79,13 @@ const distToLines = (p, lines) => {
   return d;
 };
 const distToPoly = (p, poly) => (inPoly(p, poly) ? 0 : distToLines(p, poly));
+/** Polygons with their bounding box, so a point test can skip the far ones (real reserves have many vertices). */
+const boxed = (polys) => polys.map((q) => {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of q[0]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  return { q, x0, y0, x1, y1 };
+});
+const inBoxed = (p, list) => list.some((b) => p[0] >= b.x0 && p[0] <= b.x1 && p[1] >= b.y0 && p[1] <= b.y1 && inPoly(p, b.q));
 const nearest = (p, pts) => pts.reduce((d, q) => Math.min(d, Math.hypot(p[0] - q[0], p[1] - q[1])), Infinity);
 
 /** Shoelace area of a projected ring, m². */
@@ -170,7 +178,8 @@ export function servedCatchments(network, catchments, k) {
 /**
  * One stand-in site per hex, in the shape scoreSites() reads: { type, geometry, properties: { id, h3, ko, m } },
  * plus centre ([lon, lat]) and edge (true: catchment runs off the data, so the hex is not scored).
- * Knock-outs from data: inside a protected area → allowed false; inside a water polygon → space false;
+ * Knock-outs from data: centre inside a nature reserve, a Natura 2000 site or the city's forest → allowed false
+ * (lib/nature.js excludes(); a landscape protection area is not a knock-out); inside a water polygon → space false;
  * no demand within reach → reach false. The rest is unknown for an area (null, "to verify").
  * served (from servedCatchments): demand inside those hubs' catchments is already reached and does not count, so the
  * map shows where one more hub adds the most (IML Herne 2022 p. 20: a second search area once the first is set).
@@ -184,7 +193,8 @@ export function hexSites(demand, context, sites, served = null) {
 
   const ped = shapes(context, proj, ['pedestrian_zone']).polys;
   const quarter = shapes(context, proj, ['model_quarter']).polys;
-  const protectedP = shapes(context, proj, ['protected']).polys;
+  const blocked = boxed(shapes({ features: ((context && context.features) || []).filter((f) => excludes(f.properties)) },
+    proj, ['protected', 'forest']).polys);
   const water = shapes(context, proj, ['water']).polys;
   const bike = shapes(context, proj, ['bike_main_route']).lines;
   const junctions = shapes(context, proj, ['junction']).points;
@@ -229,7 +239,7 @@ export function hexSites(demand, context, sites, served = null) {
       space: water.some((q) => inPoly(c.xy, q)) ? false : null,
       feeder: null, building: null, power: null,
       reach: dAll > 0, // all demand: a hex whose parcels are already served is weak, not knocked out
-      allowed: protectedP.some((q) => inPoly(c.xy, q)) ? false : null,
+      allowed: inBoxed(c.xy, blocked) ? false : null,
     };
     const edge = outsideShare(distToLines(c.xy, hullEdge), radius.r) > MAX_OUTSIDE;
     return { type: 'Feature', geometry: c.feature.geometry, properties: { id: c.id, h3: c.id, ko, m, centre: c.ll, edge } };
