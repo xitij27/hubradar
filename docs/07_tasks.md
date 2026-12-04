@@ -92,4 +92,5 @@ Accept when:
 - Ask the mentors the open questions (see the team brief page) and fill the hand fields: `available`, `planning`, `funding`, `synergy`, `manoeuvre`, `rent_m2`, knock-outs.
 - Draw `data/raw/mitte.geojson` if OSM has no Hamm-Mitte polygon, and `data/raw/model_quarters.geojson` (Hammer Westen, southern city centre) from the Masterplan maps.
 - Add carrier depots and the MultiHub Westfalen to `data/raw/points.csv` once known.
+- **Traffic layer (Verkehrsbericht 2018), on the machine with the cache:** `python pipeline/01_fetch.py --only boundary,drive,junctions`, then `python pipeline/traffic.py`. For each row it reports as needing `where`, pick the ends from the printed cross streets and the report map page in `hint` (`between:<street A>|<street B>`, or `at:<cross street>`), then `python pipeline/traffic.py --force`. Regenerate `web/public/data/` (`make_mock.py` now, `05_export.py` later) and run `validate_contract.py`. Then compare every drawn section and bottleneck on the map with the report's maps (pp. 39–46) and set `verified` to `true` only for those that match; rerun.
 - Slides and pitch (see `docs/08_demo.md`).

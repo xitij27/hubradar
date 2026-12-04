@@ -2,6 +2,7 @@
 
 Spec: docs/05_pipeline.md (05_export) and docs/02_data_contract.md. Must end with validate_contract.main() == 0.
 meta.json must say "mock": false.
+context.geojson also gets data/raw/truck_network.geojson and, when it exists, data/raw/traffic_2018.geojson (pipeline/traffic.py).
 """
 import argparse
 

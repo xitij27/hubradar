@@ -61,7 +61,9 @@
                   "streets",
                   "multihub",
                   "depot",
-                  "junction"
+                  "junction",
+                  "traffic",
+                  "bottleneck"
                 ]
               },
               "name": {
@@ -82,8 +84,147 @@
                   "number",
                   "null"
                 ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "tier": {
+                "enum": [
+                  "centre",
+                  "corridor"
+                ]
+              },
+              "kfz": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "lkw": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              },
+              "through": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              },
+              "kfz_2030": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "lkw_2030": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              },
+              "page": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              },
+              "page_through": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              },
+              "page_2030": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              },
+              "verified": {
+                "type": "boolean"
+              },
+              "issue": {
+                "enum": [
+                  "capacity",
+                  "crossing",
+                  "bridge"
+                ]
+              },
+              "note_en": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "note_de": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "quote": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
-            }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "layer": {
+                      "const": "traffic"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "id",
+                    "name",
+                    "kfz",
+                    "page",
+                    "verified"
+                  ],
+                  "properties": {
+                    "kfz": {
+                      "type": "number"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "layer": {
+                      "const": "bottleneck"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "id",
+                    "name",
+                    "issue",
+                    "page",
+                    "verified"
+                  ]
+                }
+              }
+            ]
           }
         }
       }

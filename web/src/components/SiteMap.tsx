@@ -11,6 +11,7 @@ import { ChevronDown } from 'lucide-react'
 import { Segmented } from '@/components/ui/toggle-group'
 import { RankMark } from '@/components/RankMark'
 import { Explain } from '@/components/Explain'
+import { TRAFFIC_HIT, TrafficLayers, TrafficLegend, TrafficMarkers, TrafficTip, trafficFeatures } from '@/components/TrafficLayer'
 import { CRITERIA } from '@/lib/scoring.js'
 import { formatHexCriterion } from '@/criteria'
 import { HATCH_ID, ROADS_BELOW, hatchImage, offlineStyle, useBasemap } from '@/basemap'
@@ -35,7 +36,10 @@ const SUIT_COLOR: ExpressionSpecification = ['match', ['get', 'cls'], 0, SUIT_RA
 const C = { ink: '#1a1a1a', boundary: '#8c8c8c', ochre: '#b8890f', green: '#2f7d3a', cost: '#b3261e', paper: '#fdfdfb', truck: '#e2401a' }
 
 export type HexLayer = 'off' | 'suit' | 'demand'
-export type MapLayers = { catchments: boolean; hexes: HexLayer; context: boolean; trucks: boolean; tour: boolean; network: 0 | 1 | 2 | 3 }
+export type MapLayers = { catchments: boolean; hexes: HexLayer; context: boolean; trucks: boolean; traffic: boolean; tour: boolean; network: 0 | 1 | 2 | 3 }
+type ToggleKey = 'catchments' | 'context' | 'trucks' | 'traffic' | 'tour'
+const POI_LAYERS = ['multihub', 'depot', 'junction']
+const vis = (on: boolean): 'visible' | 'none' => (on ? 'visible' : 'none')
 
 type Props = {
   lang: Lang; t: Dict; meta: Meta | null; sites: Site[]; data: Layers
@@ -75,6 +79,12 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
   const hoverId = showSuit ? hexHover : null
   const hoverAt = hoverId ? suit?.centres.get(hoverId) : undefined
   const setLegendOpen = (v: boolean) => setLegendChoice(v)
+  // Traffic 2018 (Verkehrsbericht): present only once pipeline/traffic.py has run; hover or tap a band for its figures.
+  const traffic = useMemo(() => trafficFeatures(data.context), [data.context])
+  const hasTraffic = traffic.sections.length > 0 || traffic.bottlenecks.length > 0
+  const showTraffic = layers.traffic && hasTraffic
+  const [trafficTip, setTrafficTip] = useState<{ id: string; x: number; y: number } | null>(null)
+  const tipSection = showTraffic && trafficTip ? traffic.sections.find((f) => f.properties.id === trafficTip.id) : undefined
 
   // The Gewerbe hatch is drawn in code; hand it to MapLibre the first time a layer asks for it.
   const attach = useCallback((r: MapRef | null) => {
@@ -181,7 +191,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
             options={[{ value: 'off', label: t.hexOff }, { value: 'suit', label: t.hexSuit }, { value: 'demand', label: t.hexDemand }]}
           />
         </span>
-        {([['catchments', t.layerCatchments], ['context', t.layerContext], ['trucks', t.layerTrucks], ['tour', t.layerTour]] as const).map(([k, label]) => (
+        {([['catchments', t.layerCatchments], ['context', t.layerContext], ['trucks', t.layerTrucks], ...(hasTraffic ? [['traffic', t.layerTraffic]] : []), ['tour', t.layerTour]] as [ToggleKey, string][]).map(([k, label]) => (
           <label key={k} className="flex cursor-pointer items-center gap-1.5 py-0.5">
             <input type="checkbox" className="size-4 accent-ink" checked={layers[k]} onChange={(ev) => set({ [k]: ev.target.checked })} />
             {label}
@@ -197,7 +207,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
         </span>
       </div>
 
-      <div className="relative min-h-[50vh] flex-1 lg:min-h-[300px]" onMouseLeave={() => setHexHover(null)}>
+      <div className="relative min-h-[50vh] flex-1 lg:min-h-[300px]" onMouseLeave={() => { setHexHover(null); setTrafficTip(null) }}>
         {mapStyle && (
           <MapGL
             ref={attach}
@@ -212,14 +222,23 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
             onLoad={(e) => measure(e.target)}
             onMoveEnd={(e) => measure(e.target)}
             onResize={(e) => { measure(e.target); keepInView() }}
-            interactiveLayerIds={showSuit ? ['suit-fill'] : []}
-            onMouseMove={(e) => { const id = (e.features?.[0]?.properties?.h3 as string | undefined) ?? null; setHexHover((h) => (h === id ? h : id)) }}
-            onMouseLeave={() => setHexHover(null)}
+            interactiveLayerIds={[...(showSuit ? ['suit-fill'] : []), ...(showTraffic ? [TRAFFIC_HIT] : [])]}
+            onMouseMove={(e) => {
+              // a traffic band wins over the hex beneath it, so only one tag shows at a time
+              const tf = e.features?.find((f) => f.layer.id === TRAFFIC_HIT)
+              const id = tf ? null : ((e.features?.find((f) => f.layer.id === 'suit-fill')?.properties?.h3 as string | undefined) ?? null)
+              setHexHover((h) => (h === id ? h : id))
+              setTrafficTip(tf ? { id: String(tf.properties?.id), x: e.point.x, y: e.point.y } : null)
+            }}
+            onMouseLeave={() => { setHexHover(null); setTrafficTip(null) }}
             onClick={(e) => {
-              // a tap on a hex shows its tag (touch has no hover); a click where no hex is drawn closes the site entry;
-              // clicks on site symbols and map controls are theirs
+              // a tap on a traffic band or a hex shows its tag (touch has no hover); a click where neither is drawn closes
+              // the site entry; clicks on site symbols, bottleneck diamonds and map controls are theirs
               if ((e.originalEvent.target as Element | null)?.closest('button, .maplibregl-marker, .maplibregl-ctrl')) return
-              const h3 = (e.features?.[0]?.properties?.h3 as string | undefined) ?? null
+              const tf = e.features?.find((f) => f.layer.id === TRAFFIC_HIT)
+              if (tf) { setTrafficTip({ id: String(tf.properties?.id), x: e.point.x, y: e.point.y }); return }
+              setTrafficTip(null)
+              const h3 = (e.features?.find((f) => f.layer.id === 'suit-fill')?.properties?.h3 as string | undefined) ?? null
               setHexHover(h3)
               if (!h3) onSelect(null)
             }}
@@ -243,25 +262,29 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
               </Source>
             )}
 
-            {layers.context && data.context && (
+            {/* Context, traffic and truck layers stay mounted and switch `visibility`: a layer mounted later lands on top,
+                so toggling would otherwise reorder them. Fixed order: context < traffic < truck routes. */}
+            {data.context && (
               <Source id="context" type="geojson" data={data.context}>
-                <Layer id="ctx-protected" type="fill" filter={ctx('protected')} paint={{ 'fill-color': C.green, 'fill-opacity': 0.1 }} />
-                <Layer id="ctx-protected-line" type="line" filter={ctx('protected')} paint={{ 'line-color': C.green, 'line-width': 1.25, 'line-dasharray': [3, 2] }} />
-                <Layer id="ctx-pedestrian" type="fill" filter={ctx('pedestrian_zone')} paint={{ 'fill-color': C.ochre, 'fill-opacity': 0.16 }} />
-                <Layer id="ctx-pedestrian-line" type="line" filter={ctx('pedestrian_zone')} paint={{ 'line-color': C.ochre, 'line-width': 1.5 }} />
-                <Layer id="ctx-quarter" type="line" filter={ctx('model_quarter')} paint={{ 'line-color': C.ink, 'line-width': 1.25, 'line-dasharray': [0.5, 2.5] }} layout={{ 'line-cap': 'round' }} />
-                <Layer id="ctx-bike" type="line" filter={ctx('bike_main_route')} paint={{ 'line-color': C.green, 'line-width': 2 }} layout={{ 'line-cap': 'round', 'line-join': 'round' }} />
+                <Layer id="ctx-protected" type="fill" filter={ctx('protected')} layout={{ visibility: vis(layers.context) }} paint={{ 'fill-color': C.green, 'fill-opacity': 0.1 }} />
+                <Layer id="ctx-protected-line" type="line" filter={ctx('protected')} layout={{ visibility: vis(layers.context) }} paint={{ 'line-color': C.green, 'line-width': 1.25, 'line-dasharray': [3, 2] }} />
+                <Layer id="ctx-pedestrian" type="fill" filter={ctx('pedestrian_zone')} layout={{ visibility: vis(layers.context) }} paint={{ 'fill-color': C.ochre, 'fill-opacity': 0.16 }} />
+                <Layer id="ctx-pedestrian-line" type="line" filter={ctx('pedestrian_zone')} layout={{ visibility: vis(layers.context) }} paint={{ 'line-color': C.ochre, 'line-width': 1.5 }} />
+                <Layer id="ctx-quarter" type="line" filter={ctx('model_quarter')} paint={{ 'line-color': C.ink, 'line-width': 1.25, 'line-dasharray': [0.5, 2.5] }} layout={{ visibility: vis(layers.context), 'line-cap': 'round' }} />
+                <Layer id="ctx-bike" type="line" filter={ctx('bike_main_route')} paint={{ 'line-color': C.green, 'line-width': 2 }} layout={{ visibility: vis(layers.context), 'line-cap': 'round', 'line-join': 'round' }} />
               </Source>
             )}
 
+            {data.context && hasTraffic && <TrafficLayers data={data.context} visible={showTraffic} hoverId={tipSection ? trafficTip!.id : null} />}
+
             {/* LKW-Routenplan: the city's signed truck routes, and the OSM limits a 7.5 t feeder must route around */}
-            {layers.trucks && data.context && (
+            {data.context && (
               <Source id="trucks" type="geojson" data={data.context}>
                 {/* drawn as the city's plan draws them: solid orange-red, thicker as you zoom in */}
-                <Layer id="truck-route" type="line" filter={ctx('truck_route')} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+                <Layer id="truck-route" type="line" filter={ctx('truck_route')} layout={{ visibility: vis(layers.trucks), 'line-cap': 'round', 'line-join': 'round' }}
                   paint={{ 'line-color': C.truck, 'line-opacity': 0.9, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2, 15, 4] }} />
                 {/* restrictions only from street zoom, so the overview shows the network itself */}
-                <Layer id="truck-restriction" type="circle" minzoom={13} filter={ctx('truck_restriction')}
+                <Layer id="truck-restriction" type="circle" minzoom={13} filter={ctx('truck_restriction')} layout={{ visibility: vis(layers.trucks) }}
                   paint={{ 'circle-radius': 4, 'circle-color': ['match', ['get', 'kind'], 'ban', C.cost, C.paper], 'circle-stroke-color': C.cost, 'circle-stroke-width': 1.75 }} />
               </Source>
             )}
@@ -296,7 +319,8 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
               </>
             )}
 
-            {layers.context && (data.context?.features ?? []).filter((f) => f.geometry.type === 'Point').map((f, i) => {
+            {/* labelled point symbols for the context layer's places only (not the truck restrictions or bottlenecks) */}
+            {layers.context && (data.context?.features ?? []).filter((f) => f.geometry.type === 'Point' && POI_LAYERS.includes(String(f.properties?.layer))).map((f, i) => {
               const [lon, lat] = (f.geometry as { coordinates: number[] }).coordinates
               return (
                 <Marker key={i} longitude={lon} latitude={lat} anchor="left">
@@ -306,6 +330,8 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
                 </Marker>
               )
             })}
+
+            {showTraffic && <TrafficMarkers sections={traffic.sections} bottlenecks={traffic.bottlenecks} zoom={view.zoom} lang={lang} t={t} />}
 
             {hoverId && hoverAt && suit?.results.get(hoverId) && (
               <Marker longitude={hoverAt[0]} latitude={hoverAt[1]} anchor="left" offset={[20, 0]} style={{ zIndex: 4, pointerEvents: 'none' }}>
@@ -334,6 +360,9 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
           </MapGL>
         )}
         <NorthArrow label={t.north} />
+        {tipSection && trafficTip && (
+          <TrafficTip p={tipSection.properties} x={trafficTip.x} y={trafficTip.y} width={map.current?.getContainer().clientWidth ?? 800} lang={lang} t={t} />
+        )}
         {offline && (
           <p role="status" className="absolute bottom-3 left-3 z-10 border border-ink bg-paper px-2.5 py-1 text-sm">{t.offlineMap}</p>
         )}
@@ -393,6 +422,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
                   <Key sym={<span className="block size-2.5 rounded-full border-[1.75px] border-cost bg-paper" />}>{t.lgTruckLimit}</Key>
                 </li>
               )}
+              {showTraffic && <TrafficLegend sections={traffic.sections} bottlenecks={traffic.bottlenecks} zoom={view.zoom} lang={lang} t={t} />}
               {layers.tour && data.tour && (
                 <li className="flex flex-wrap items-center gap-x-4 gap-y-1">
                   <span className="text-ink-2">{fill(t.tourCaption, { site: tourSite ? siteName(lang, tourSite.properties) : data.tour.site_id, n: data.tour.stops.length })}</span>
