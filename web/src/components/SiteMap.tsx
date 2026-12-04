@@ -10,12 +10,15 @@ import type { Feature, FeatureCollection, Polygon } from 'geojson'
 import { ChevronDown } from 'lucide-react'
 import { Segmented } from '@/components/ui/toggle-group'
 import { RankMark } from '@/components/RankMark'
-import { HATCH_ID, PLAN, ROADS_BELOW, hatchImage, offlineStyle, useBasemap } from '@/basemap'
+import { Explain } from '@/components/Explain'
+import { CRITERIA } from '@/lib/scoring.js'
+import { formatHexCriterion } from '@/criteria'
+import { HATCH_ID, ROADS_BELOW, hatchImage, offlineStyle, useBasemap } from '@/basemap'
 import { fill, type Dict, type Lang } from '@/i18n'
 import { date, duration, eur, num, pct, scaleDenominator } from '@/format'
 import { lineFeature, type Layers, type Meta, type Site } from '@/data'
 import { siteName } from '@/siteNames'
-import type { Econ, Result } from '@/plan'
+import type { Econ, HexResult, Result, Suitability } from '@/plan'
 import { cn } from '@/lib/utils'
 
 // The bundled build cannot find the worker next to its own chunk, so point it there (as in Do.move).
@@ -23,12 +26,21 @@ setWorkerUrl(workerUrl)
 
 // Parcel demand: PlanZV Wohnbaufläche rose, five classes, validated as an ordinal ramp on paper.
 const DEMAND_RAMP = ['#e09c9c', '#d07d82', '#bc5d68', '#9f3f4e', '#7c2637']
+// Location suitability: diverging red (weakest quintile) → neutral grey (middle) → green (strongest quintile).
+// The green arm leans blue-green so the two poles stay apart for red-green colour vision deficiency: each arm passes
+// the ordinal checks (one hue, monotone lightness, step gaps), and every pair of the five stays ≥ 9 ΔE (OKLab ×100)
+// apart under simulated deuteranopia and protanopia (dataviz palette validator, 4 Dec 2026).
+const SUIT_RAMP = ['#a50f15', '#e0745e', '#e4e1da', '#5fae9e', '#0b6e5f']
+const SUIT_COLOR: ExpressionSpecification = ['match', ['get', 'cls'], 0, SUIT_RAMP[0], 1, SUIT_RAMP[1], 2, SUIT_RAMP[2], 3, SUIT_RAMP[3], 4, SUIT_RAMP[4], '#8c8c8c']
 const C = { ink: '#1a1a1a', boundary: '#8c8c8c', ochre: '#b8890f', green: '#2f7d3a', cost: '#b3261e', paper: '#fdfdfb', truck: '#e2401a' }
 
-export type MapLayers = { catchments: boolean; demand: boolean; context: boolean; trucks: boolean; tour: boolean; network: 0 | 1 | 2 | 3 }
+export type HexLayer = 'off' | 'suit' | 'demand'
+export type MapLayers = { catchments: boolean; hexes: HexLayer; context: boolean; trucks: boolean; tour: boolean; network: 0 | 1 | 2 | 3 }
 
 type Props = {
   lang: Lang; t: Dict; meta: Meta | null; sites: Site[]; data: Layers
+  /** location heat map, scored under the current weighting */
+  suit: Suitability | null
   results: Map<string, Result>; econ: Map<string, Econ>; weightingLabel: string
   /** null clears the selection: a click on the empty map or on the selected symbol again */
   selected: string | null; onSelect: (id: string | null) => void
@@ -47,16 +59,21 @@ const SIDE_CLASS: Record<Side, string> = {
   above: 'bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2',
 }
 
-export function SiteMap({ lang, t, meta, sites, data, results, econ, weightingLabel, selected, onSelect, layers, onLayers, focus, trayOpen }: Props) {
+export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weightingLabel, selected, onSelect, layers, onLayers, focus, trayOpen }: Props) {
   const basemap = useBasemap()
   const offline = basemap === 'offline'
   const mapStyle = useMemo(() => (basemap === 'offline' ? offlineStyle(data.context) : basemap), [basemap, data.context])
   const map = useRef<MapRef | null>(null)
   const [view, setView] = useState({ zoom: 14, lat: 51.68 })
   const [sides, setSides] = useState<Record<string, Side>>({})
-  const wide = window.matchMedia('(min-width: 1024px)').matches
-  const [legendChoice, setLegendChoice] = useState<boolean | null>(null) // null: open on desktop unless the compare tray needs the room
-  const legendOpen = legendChoice ?? (wide && !trayOpen)
+  // The legend starts folded to one line (the active hex key and the title block); it folds again while the compare
+  // tray needs the height.
+  const [legendChoice, setLegendChoice] = useState(false)
+  const legendOpen = legendChoice && !trayOpen
+  const [hexHover, setHexHover] = useState<string | null>(null)
+  const showSuit = layers.hexes === 'suit' && !!suit
+  const hoverId = showSuit ? hexHover : null
+  const hoverAt = hoverId ? suit?.centres.get(hoverId) : undefined
   const setLegendOpen = (v: boolean) => setLegendChoice(v)
 
   // The Gewerbe hatch is drawn in code; hand it to MapLibre the first time a layer asks for it.
@@ -112,13 +129,14 @@ export function SiteMap({ lang, t, meta, sites, data, results, econ, weightingLa
     if (s) map.current?.flyTo({ center: s.geometry.coordinates as [number, number], zoom: Math.max(15, map.current.getZoom()), duration: 900 })
   }, [focus, sites])
 
-  // Keep the selected site in view while stepping through the ranking with the keyboard, and after the field
-  // narrows because the site entry column opened.
-  const keepInView = () => {
+  // Keep the selected site in view while stepping through the ranking with the keyboard, and when the field narrows
+  // because the site entry column opens beside it.
+  const keepInView = useCallback(() => {
     const m = map.current, s = sites.find((x) => x.properties.id === selected)
-    if (m && s && !m.getBounds().contains(s.geometry.coordinates as [number, number])) m.easeTo({ center: s.geometry.coordinates as [number, number], duration: 600 })
-  }
-  useEffect(keepInView, [selected, sites])
+    if (!m || !s) return
+    if (!m.getBounds().contains(s.geometry.coordinates as [number, number])) m.easeTo({ center: s.geometry.coordinates as [number, number], duration: 600 })
+  }, [selected, sites])
+  useEffect(keepInView, [keepInView])
 
   // After every move: the scale for the title block, and for each site the side where its tag covers no other
   // symbol and no map control (right, left, below, above, in that preference), else the side that covers least.
@@ -155,7 +173,15 @@ export function SiteMap({ lang, t, meta, sites, data, results, econ, weightingLa
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Layer toolbar: standard controls in one ruled row above the field they scope */}
       <div role="group" aria-label={t.layersHead} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-ink px-3 py-1.5 text-sm">
-        {([['catchments', t.layerCatchments], ['demand', t.layerDemand], ['context', t.layerContext], ['trucks', t.layerTrucks], ['tour', t.layerTour]] as const).map(([k, label]) => (
+        <span className="flex items-center gap-2">
+          <span className="font-semibold">{t.hexLabel}</span>
+          <Segmented
+            size="sm" fit className="w-auto min-w-[220px]" label={t.hexLabel} value={layers.hexes}
+            onChange={(v) => set({ hexes: v as HexLayer })}
+            options={[{ value: 'off', label: t.hexOff }, { value: 'suit', label: t.hexSuit }, { value: 'demand', label: t.hexDemand }]}
+          />
+        </span>
+        {([['catchments', t.layerCatchments], ['context', t.layerContext], ['trucks', t.layerTrucks], ['tour', t.layerTour]] as const).map(([k, label]) => (
           <label key={k} className="flex cursor-pointer items-center gap-1.5 py-0.5">
             <input type="checkbox" className="size-4 accent-ink" checked={layers[k]} onChange={(ev) => set({ [k]: ev.target.checked })} />
             {label}
@@ -171,7 +197,7 @@ export function SiteMap({ lang, t, meta, sites, data, results, econ, weightingLa
         </span>
       </div>
 
-      <div className="relative min-h-[50vh] flex-1 lg:min-h-[300px]">
+      <div className="relative min-h-[50vh] flex-1 lg:min-h-[300px]" onMouseLeave={() => setHexHover(null)}>
         {mapStyle && (
           <MapGL
             ref={attach}
@@ -183,18 +209,37 @@ export function SiteMap({ lang, t, meta, sites, data, results, econ, weightingLa
             pitchWithRotate={false}
             touchPitch={false}
             maxPitch={0}
-            onClick={(e) => { if (!(e.originalEvent.target as Element).closest('.maplibregl-marker, .maplibregl-ctrl')) onSelect(null) }}
             onLoad={(e) => measure(e.target)}
             onMoveEnd={(e) => measure(e.target)}
             onResize={(e) => { measure(e.target); keepInView() }}
+            interactiveLayerIds={showSuit ? ['suit-fill'] : []}
+            onMouseMove={(e) => { const id = (e.features?.[0]?.properties?.h3 as string | undefined) ?? null; setHexHover((h) => (h === id ? h : id)) }}
+            onMouseLeave={() => setHexHover(null)}
+            onClick={(e) => {
+              // a tap on a hex shows its tag (touch has no hover); a click where no hex is drawn closes the site entry;
+              // clicks on site symbols and map controls are theirs
+              if ((e.originalEvent.target as Element | null)?.closest('button, .maplibregl-marker, .maplibregl-ctrl')) return
+              const h3 = (e.features?.[0]?.properties?.h3 as string | undefined) ?? null
+              setHexHover(h3)
+              if (!h3) onSelect(null)
+            }}
           >
             <NavigationControl position="top-right" showCompass={false} />
             <AttributionControl position="bottom-right" compact />
 
-            {layers.demand && data.demand && demandColor && (
+            {layers.hexes === 'demand' && data.demand && demandColor && (
               <Source id="demand" type="geojson" data={data.demand}>
                 <Layer id="demand-fill" type="fill" beforeId={offline ? 'base-streets' : ROADS_BELOW}
                   paint={{ 'fill-color': demandColor, 'fill-opacity': 0.55, 'fill-outline-color': 'rgba(253,253,251,0.7)' }} />
+              </Source>
+            )}
+
+            {showSuit && (
+              <Source id="suit" type="geojson" data={suit.fc}>
+                {/* knocked-out hexes (protected area, water) recede in faint ink; the rest carry their quintile colour */}
+                <Layer id="suit-fill" type="fill" beforeId={offline ? 'base-streets' : ROADS_BELOW}
+                  paint={{ 'fill-color': SUIT_COLOR, 'fill-opacity': ['case', ['<', ['get', 'cls'], 0], 0.22, 0.62], 'fill-outline-color': 'rgba(253,253,251,0.7)' }} />
+                <Layer id="suit-hover" type="line" filter={['==', ['get', 'h3'], hoverId ?? '']} paint={{ 'line-color': C.ink, 'line-width': 2 }} />
               </Source>
             )}
 
@@ -262,6 +307,12 @@ export function SiteMap({ lang, t, meta, sites, data, results, econ, weightingLa
               )
             })}
 
+            {hoverId && hoverAt && suit?.results.get(hoverId) && (
+              <Marker longitude={hoverAt[0]} latitude={hoverAt[1]} anchor="left" offset={[20, 0]} style={{ zIndex: 4, pointerEvents: 'none' }}>
+                <HexTag r={suit.results.get(hoverId)!} lang={lang} t={t} />
+              </Marker>
+            )}
+
             {sites.map((s) => {
               const r = results.get(s.properties.id), e = econ.get(s.properties.id)
               if (!r) return null
@@ -291,57 +342,64 @@ export function SiteMap({ lang, t, meta, sites, data, results, econ, weightingLa
       {/* Below the drawing field, as on a plan sheet: the legend beside the title block */}
       <div className="flex max-h-[26vh] shrink-0 border-t border-ink text-[0.8125rem] max-lg:max-h-none max-sm:flex-col">
         <section aria-labelledby="legend-head" className="min-w-0 flex-1 overflow-y-auto px-3 py-1.5">
-          <button type="button" id="legend-head" aria-expanded={legendOpen} aria-controls="legend-list" onClick={() => setLegendOpen(!legendOpen)}
-            className="flex items-center gap-1 hover:underline">
-            <ChevronDown aria-hidden className={cn('size-4 transition-transform duration-150', legendOpen && 'rotate-180')} />
-            <span className="caps">{t.legendHead}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <button type="button" id="legend-head" aria-expanded={legendOpen} aria-controls="legend-list" onClick={() => setLegendOpen(!legendOpen)}
+              className="flex items-center gap-1 hover:underline">
+              <ChevronDown aria-hidden className={cn('size-4 transition-transform duration-150', legendOpen && 'rotate-180')} />
+              <span className="caps">{t.legendHead}</span>
+            </button>
+            {/* folded: only the key needed to read the hex colours */}
+            {!legendOpen && showSuit && <Ramp colors={SUIT_RAMP} low={t.lgSuitLow} high={t.lgSuitHigh} />}
+            {!legendOpen && layers.hexes === 'demand' && demandBreaks && (
+              <span className="flex items-center gap-1.5">{t.hexDemand} <Ramp colors={DEMAND_RAMP} low={`< ${demandBreaks[0]}`} high={`≥ ${demandBreaks[3]}`} /></span>
+            )}
+          </div>
           {legendOpen && (
-            <ul id="legend-list" className="mt-1.5 grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-x-4 gap-y-1">
-              <Lg sym={<RankMark rank={1} size={18} />}>{t.lgSite}</Lg>
-              <Lg sym={<RankMark rank={1} size={18} selected />}>{t.lgSelected}</Lg>
-              <Lg sym={<RankMark rank={null} size={18} failed />}>{t.lgKo}</Lg>
-              {layers.catchments && <Lg sym={<span className="block h-0 w-6 border-t-[5px] border-dashed border-boundary" />}>{t.lgBoundary}</Lg>}
-              {layers.catchments && <Lg sym={<span className="block h-0 w-6 border-t-[1.5px] border-dashed border-ink" />}>{t.lgRings}</Lg>}
-              {!offline && <>
-                <Lg sym={<Swatch color={PLAN.residential} />}>{t.lgResidential}</Lg>
-                <Lg sym={<span className="block h-3 w-6 border border-[#aaa69d] bg-[repeating-linear-gradient(45deg,#efeeea_0_3px,#aaa69d_3px_4px)]" />}>{t.lgCommercial}</Lg>
-                <Lg sym={<Swatch color={PLAN.green} />}>{t.lgGreen}</Lg>
-                <Lg sym={<Swatch color={PLAN.water} />}>{t.lgWater}</Lg>
-              </>}
-              {network && (
-                <Lg sym={<RankMark rank={1} size={14} network />}>
-                  {t.lgNetwork}: {fill(t.networkCaption, { k: network.k, hubs: network.k === 1 ? t.hubOne : t.hubMany, p: pct(lang, network.share) })}
-                  <span className="text-ink-2"> ({num(lang, network.covered_pd)} {lang === 'de' ? 'Pakete/Tag' : 'parcels/day'})</span>
-                </Lg>
-              )}
-              {layers.demand && demandBreaks && (
-                <li className="col-span-full">
+            <ul id="legend-list" className="mt-1 flex flex-col gap-1.5">
+              <li className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <Key sym={<RankMark rank={1} size={18} />}>{t.lgSite}</Key>
+                <Key sym={<RankMark rank={1} size={18} selected />}>{t.lgSelected}</Key>
+                <Key sym={<RankMark rank={null} size={18} failed />}>{t.lgKo}</Key>
+                {layers.catchments && selected && <>
+                  <Key sym={<span className="block h-0 w-6 border-t-[5px] border-dashed border-boundary" />}>{t.lgBoundary}</Key>
+                  <Key sym={<span className="block h-0 w-6 border-t-[1.5px] border-dashed border-ink" />}>{t.lgRings}</Key>
+                </>}
+                {network && (
+                  <Key sym={<RankMark rank={1} size={14} network />}>
+                    {fill(t.networkCaption, { k: network.k, hubs: network.k === 1 ? t.hubOne : t.hubMany, p: pct(lang, network.share) })}
+                  </Key>
+                )}
+              </li>
+              {showSuit && suit.breaks && <SuitLegend suit={suit} lang={lang} t={t} />}
+              {layers.hexes === 'demand' && demandBreaks && (
+                <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span>{t.lgDemand}</span>
-                  <span className="mt-0.5 grid max-w-[340px] grid-cols-5 gap-0.5">{DEMAND_RAMP.map((c) => <span key={c} className="h-2.5" style={{ background: c }} />)}</span>
-                  <span className="num mt-0.5 grid max-w-[340px] grid-cols-5 text-[0.6875rem] text-ink-2">
-                    <span>&lt; {demandBreaks[0]}</span>
-                    {demandBreaks.map((b) => <span key={b}>≥ {b}</span>)}
-                  </span>
+                  <Ramp colors={DEMAND_RAMP} labels={[`< ${demandBreaks[0]}`, ...demandBreaks.map((b) => `≥ ${b}`)]} />
                 </li>
               )}
-              {layers.context && <>
-                <Lg sym={<span className="block h-3 w-6 border-[1.5px] border-ochre bg-ochre/15" />}>{t.lgPedestrian}</Lg>
-                <Lg sym={<span className="block h-0 w-6 border-t-2 border-green" />}>{t.lgBike}</Lg>
-                <Lg sym={<span className="block h-3 w-6 border-[1.5px] border-dotted border-ink" />}>{t.lgQuarter}</Lg>
-                <Lg sym={<span className="block h-3 w-6 border border-dashed border-green bg-green/10" />}>{t.lgProtected}</Lg>
-                <Lg sym={<span className="block size-2.5 border-[1.5px] border-ink" />}>{t.lgPoi}</Lg>
-              </>}
-              {layers.trucks && <>
-                <Lg sym={<span className="block h-0 w-6 border-t-[3px]" style={{ borderColor: C.truck }} />}>{t.lgTruck}</Lg>
-                <Lg sym={<span className="block size-2.5 rounded-full border-[1.75px] border-cost bg-cost" />}>{t.lgTruckBan}</Lg>
-                <Lg sym={<span className="block size-2.5 rounded-full border-[1.75px] border-cost bg-paper" />}>{t.lgTruckLimit}</Lg>
-              </>}
-              {layers.tour && data.tour && <>
-                <li className="col-span-full text-ink-2">{fill(t.tourCaption, { site: tourSite ? siteName(lang, tourSite.properties) : data.tour.site_id, n: data.tour.stops.length })}</li>
-                <Lg sym={<LineKey solid />}>{t.tourBike}: <span className="num">{fill(t.tourStats, { km: num(lang, data.tour.bike.km, 1), time: duration(lang, data.tour.bike.min) })}</span></Lg>
-                <Lg sym={<LineKey />}>{t.tourVan}: <span className="num">{fill(t.tourStats, { km: num(lang, data.tour.van.km, 1), time: duration(lang, data.tour.van.min) })}</span></Lg>
-              </>}
+              {layers.context && (
+                <li className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <Key sym={<span className="block h-3 w-6 border-[1.5px] border-ochre bg-ochre/15" />}>{t.lgPedestrian}</Key>
+                  <Key sym={<span className="block h-0 w-6 border-t-2 border-green" />}>{t.lgBike}</Key>
+                  <Key sym={<span className="block h-3 w-6 border-[1.5px] border-dotted border-ink" />}>{t.lgQuarter}</Key>
+                  <Key sym={<span className="block h-3 w-6 border border-dashed border-green bg-green/10" />}>{t.lgProtected}</Key>
+                  <Key sym={<span className="block size-2.5 border-[1.5px] border-ink" />}>{t.lgPoi}</Key>
+                </li>
+              )}
+              {layers.trucks && (
+                <li className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <Key sym={<span className="block h-0 w-6 border-t-[3px]" style={{ borderColor: C.truck }} />}>{t.lgTruck}</Key>
+                  <Key sym={<span className="block size-2.5 rounded-full border-[1.75px] border-cost bg-cost" />}>{t.lgTruckBan}</Key>
+                  <Key sym={<span className="block size-2.5 rounded-full border-[1.75px] border-cost bg-paper" />}>{t.lgTruckLimit}</Key>
+                </li>
+              )}
+              {layers.tour && data.tour && (
+                <li className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <span className="text-ink-2">{fill(t.tourCaption, { site: tourSite ? siteName(lang, tourSite.properties) : data.tour.site_id, n: data.tour.stops.length })}</span>
+                  <Key sym={<LineKey solid />}>{t.tourBike} <span className="num">{fill(t.tourStats, { km: num(lang, data.tour.bike.km, 1), time: duration(lang, data.tour.bike.min) })}</span></Key>
+                  <Key sym={<LineKey />}>{t.tourVan} <span className="num">{fill(t.tourStats, { km: num(lang, data.tour.van.km, 1), time: duration(lang, data.tour.van.min) })}</span></Key>
+                </li>
+              )}
             </ul>
           )}
         </section>
@@ -388,6 +446,100 @@ function Schablone({ name, rank, score, per, lang, t, className }: { name: strin
   )
 }
 
+const criterionLabel = (lang: Lang, key: string) => CRITERIA.find((c) => c.key === key)?.label[lang] ?? key
+
+/** A hex's tag, ruled like the Nutzungsschablone: points and percentile, then its two best and two worst criteria. */
+function HexTag({ r, lang, t }: { r: HexResult; lang: Lang; t: Dict }) {
+  const row = (key: string, sign: '+' | '−') => {
+    const c = r.contributions.find((x) => x.key === key)
+    const v = c ? formatHexCriterion(lang, t, key, c.value) : null
+    return (
+      <span key={key} className="flex gap-1.5 px-2 py-0.5">
+        <b className={cn('w-2 shrink-0', sign === '+' ? 'text-ink' : 'text-cost')} aria-hidden>{sign}</b>
+        <span>{criterionLabel(lang, key)}{v && <span className="text-ink-2">: {v}</span>}</span>
+      </span>
+    )
+  }
+  return (
+    <span className="flex w-max max-w-[260px] flex-col border border-ink bg-paper text-left text-[0.8125rem] leading-tight text-ink">
+      <span className="border-b border-ink px-2 py-1 font-semibold">{t.hexTag}</span>
+      {r.score === null ? (
+        <span className="px-2 py-1 text-cost">{t.lgSuitExcluded}</span>
+      ) : (
+        <>
+          <span className="grid grid-cols-[auto_1fr]">
+            <span className="border-r border-ink px-2 py-1"><b className="num">{num(lang, r.score)}</b> {t.points}</span>
+            <span className="px-2 py-1 text-ink-2">{r.pct !== null && fill(t.hexBetterThan, { p: pct(lang, r.pct) })}</span>
+          </span>
+          {(r.strengths.length > 0 || r.weaknesses.length > 0) && (
+            <span className="flex flex-col border-t border-ink py-0.5">
+              {r.strengths.slice(0, 2).map((k) => row(k, '+'))}
+              {r.weaknesses.slice(0, 2).map((k) => row(k, '−'))}
+            </span>
+          )}
+        </>
+      )}
+    </span>
+  )
+}
+
+/** Legend for the suitability hexes: the five classes, what separates green from red, and why the hexes are this size. */
+function SuitLegend({ suit, lang, t }: { suit: Suitability; lang: Lang; t: Dict }) {
+  const b = suit.breaks!, rc = suit.check, rad = suit.radius
+  const anyFail = [...suit.results.values()].some((r) => r.cls < 0)
+  const radius = rad.calibrated && rad.err !== null
+    ? fill(t.lgSuitRadius, { r: num(lang, rad.r / 1000, 2), n: rad.n, err: num(lang, rad.err * 100, 1) })
+    : fill(t.lgSuitRadiusDefault, { r: num(lang, rad.r / 1000, 1) })
+  const across = rc ? num(lang, Math.round(rc.across_m / 10) * 10) : null
+  return (
+    <>
+      <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Explain working={<>{t.lgSuitNote} {radius}</>}>{t.lgSuit}</Explain>
+        <Ramp colors={SUIT_RAMP} low={t.lgSuitLow} high={t.lgSuitHigh} labels={[`< ${num(lang, b[0])}`, ...b.map((x) => `≥ ${num(lang, x)}`)]} />
+        {anyFail && <Key sym={<span className="block h-3 w-4 border border-ink-3 bg-ink-3/25" />}>{t.lgSuitExcluded}</Key>}
+        {rc && (
+          <Explain working={
+            <span className="flex flex-col gap-1">
+              <span className="font-semibold">{fill(t.lgHexSize, { res: rc.res, across: across!, area: num(lang, rc.area_m2 / 1e6, 2) })}</span>
+              <span>{fill(rc.finer_too_fine ? t.explainHexFiner : t.explainHexFinerOk, { cells: num(lang, rc.census_cells, 1), finer: num(lang, rc.finer_census_cells, 1) })}</span>
+              {rc.neighbour_step !== null && <span>{fill(t.explainHexSame, { step: num(lang, rc.neighbour_step, 1), width: num(lang, rc.class_width ?? 0, 1) })}</span>}
+              {rc.coarser_mixed !== null && (
+                <span>{fill(rc.coarser_blurs ? t.explainHexCoarserBlurs : t.explainHexCoarserOk, {
+                  coarse: num(lang, rc.coarser_area_m2 / 1e6, 2), mixed: pct(lang, rc.coarser_mixed), spread: num(lang, rc.coarser_spread ?? 0, 1),
+                })}</span>
+              )}
+            </span>
+          }>
+            {fill(t.lgHexShort, { across: across! })}
+          </Explain>
+        )}
+      </li>
+      {suit.drivers.length > 0 && (
+        <li className="text-ink-2">
+          {t.lgSuitWhy}:{' '}
+          {suit.drivers.map((d, i) => (
+            <span key={d.key}>{i > 0 && ' · '}<span className="text-ink">{criterionLabel(lang, d.key)}</span> <span className="num">{d.diff > 0 ? '+' : '−'}{num(lang, Math.abs(d.diff))}</span></span>
+          ))}{' '}{t.ptsUnit}
+        </li>
+      )}
+    </>
+  )
+}
+
+/** A colour ramp as five touching cells, with optional end words and class labels under the cells. */
+function Ramp({ colors, low, high, labels }: { colors: string[]; low?: string; high?: string; labels?: string[] }) {
+  return (
+    <span className="flex items-start gap-1.5">
+      {low && <span className="leading-[0.875rem] text-ink-2">{low}</span>}
+      <span className="inline-grid grid-cols-5 gap-x-px">
+        {colors.map((c) => <span key={c} className="mt-0.5 h-2.5 w-9" style={{ background: c }} />)}
+        {labels?.map((l, i) => <span key={i} className="num text-[0.6875rem] leading-tight text-ink-2">{l}</span>)}
+      </span>
+      {high && <span className="leading-[0.875rem] text-ink-2">{high}</span>}
+    </span>
+  )
+}
+
 /** Maßstabsleiste: alternating ink and paper segments over a round distance. */
 function ScaleBar({ zoom, lat, lang }: { zoom: number; lat: number; lang: Lang }) {
   const mpp = (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** zoom)
@@ -403,12 +555,9 @@ function ScaleBar({ zoom, lat, lang }: { zoom: number; lat: number; lang: Lang }
   )
 }
 
-function Lg({ sym, children }: { sym: React.ReactNode; children: React.ReactNode }) {
-  return <li className="grid grid-cols-[28px_1fr] items-center gap-2 leading-snug"><span className="grid place-items-center">{sym}</span><span>{children}</span></li>
-}
-
-function Swatch({ color }: { color: string }) {
-  return <span className="block h-3 w-6 border border-ink-3" style={{ background: color }} />
+/** One legend key inline: its symbol drawn in the layer's own style, then a short label. */
+function Key({ sym, children }: { sym: React.ReactNode; children: React.ReactNode }) {
+  return <span className="flex items-center gap-1.5 leading-snug"><span className="grid min-w-6 place-items-center">{sym}</span><span>{children}</span></span>
 }
 
 function LineKey({ solid = false }: { solid?: boolean }) {

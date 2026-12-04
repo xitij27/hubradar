@@ -23,6 +23,11 @@ colors:
   demand-3: "#bc5d68"
   demand-4: "#9f3f4e"
   demand-5: "#7c2637"
+  suit-1: "#a50f15"
+  suit-2: "#e0745e"
+  suit-3: "#e4e1da"
+  suit-4: "#5fae9e"
+  suit-5: "#0b6e5f"
   plan-residential: "#f4dedc"
   plan-green: "#d9eacb"
   plan-wood: "#cfe3be"
@@ -216,6 +221,7 @@ Ink and paper carry the whole interface. The few hues are borrowed from the Plan
 - **Rose Wash** (rose-wash): The single selection highlight: the selected ranking row, the selected compare-tray column and a pressed outline button.
 - **Demand Ramp** (demand-1 to demand-5): Five ordinal classes of parcel demand on the map hex layer (fill opacity 0.55, cell edges in paper at 70%), and the legend strip beneath it. The fill sits beneath the road layers, so streets stay readable over it. Classes break at the data's own quintiles. The ramp was checked as an ordinal sequence on paper.
 
+- **Suitability Ramp** (suit-1 to suit-5): The location heat map on the hex layer: a diverging ramp from red (the weakest quintile of hexes) through a warm neutral grey (the middle quintile) to blue-green (the strongest quintile). It uses fill opacity 0.62, cell edges in paper at 70 %, and sits beneath the road layers. Knocked-out hexes (protected land, water) recede in ink-3 at 0.22. The green pole leans blue so the two poles stay apart under red-green colour vision deficiency. Each arm passes the ordinal checks, and all pairs keep ≥ 9 ΔE under simulated deutan and protan vision. Its red is a map fill for "unfavourable location", not money, and it never sets text. The hex layer shows either suitability or demand, never both.
 ### Tertiary
 - **Extra-Cost Red** (cost): Extra cost per parcel, knock-out failures, the cost side of the break-even curve, the load-error frame. It reaches 6.4:1 on paper.
 - **Saving Blue** (saving): A saving per parcel and the saving side of the break-even curve. It reaches 7.6:1 on paper.
@@ -267,9 +273,9 @@ Ink and paper carry the whole interface. The few hues are borrowed from the Plan
 
 ## Layout
 
-The viewport holds one sheet. On screens 1024 px and wider, the sheet is fixed 9 px inside the viewport and nothing scrolls outside it. A header strip sits across the top. Below it are three columns: 380 px on the left (weighting and scenario controls above the ranking table), a fluid centre, and 400 px on the right (the site entry, with its action bar sticky at its foot and the compare tray beneath). The right column exists only while a site is selected; with nothing selected the centre takes its width. Each column scrolls on its own. Ink rules separate the columns. There are no gaps.
+The viewport holds one sheet. On screens 1024 px and wider, the sheet is fixed 9 px inside the viewport and nothing scrolls outside it. A header strip sits across the top. Below it are three columns: 380 px on the left (weighting and scenario controls above the ranking table), a fluid centre, and 400 px on the right (the site entry, with its action bar sticky at its foot and the compare tray beneath). The right column exists only while a site is open; with no site open, the map takes its width, and there is no placeholder text. Each column scrolls on its own. Ink rules separate the columns. There are no gaps.
 
-The centre column is built like the drawing area of a plan: a ruled layer toolbar row, then the drawing field, then the sheet band. The drawing field keeps at least 300 px of height at desktop widths (half the viewport height when stacked). The sheet band holds the Planzeichenerklärung beside the Schriftfeld. It is capped at 26% of the viewport height and scrolls inside itself, and it is open by default at 1024 px and wider. When the legend is closed, or while the compare tray shows its table (two or more pinned sites), the band folds to one line: the legend head and an inline Schriftfeld (weighting · data date · 1 : n with the Maßstabsleiste). An explicit open or close by the user overrides the automatic fold.
+The centre column is built like the drawing area of a plan: a ruled layer toolbar row, then the drawing field, then the sheet band. The drawing field keeps at least 300 px of height at desktop widths (half the viewport height when stacked). The sheet band holds the Planzeichenerklärung beside the Schriftfeld. It is capped at 26% of the viewport height and scrolls inside itself. It starts folded to one line: the legend head, the colour key of the active hex layer, and an inline Schriftfeld (weighting · data date · 1 : n with the Maßstabsleiste). It folds again while the compare tray shows its table. Opened, the legend is kept short: one row of site symbols (with catchment keys only while a site is open), one row per active layer, and no keys for the basemap fills. Longer explanations sit behind Explain figures.
 
 The site entry reads top to bottom as a plan entry: the Nutzungsschablone (points with rank, and the € per parcel hero), the scenario line, the four dimension meters, strengths and weaknesses, a disclosure holding every criterion, the Festsetzungen grid, the economics key-value table, "what it would take" with the break-even curve and the Monte Carlo line, and the note.
 

@@ -20,18 +20,12 @@ const sum = (rows: Contribution[], k: 'points' | 'max') => rows.reduce((a, c) =>
 type Props = {
   lang: Lang; t: Dict; site: Site | undefined; result: Result | undefined; detail: Detail | null
   scored: number; robust: Robust; scenario: Scenario
-  pinned: boolean; compareFull: boolean; onPin: () => void; onZoom: () => void
+  pinned: boolean; compareFull: boolean; onPin: () => void; onZoom: () => void; onClose: () => void
 }
 
 /** The open site's entry: its Nutzungsschablone, why it ranks, its binding requirements, then the money in detail. */
-export function SiteEntry({ lang, t, site, result, detail, scored, robust, scenario, pinned, compareFull, onPin, onZoom }: Props) {
-  if (!site || !result || !detail) {
-    return (
-      <aside className="flex min-h-0 flex-col border-ink lg:border-l">
-        <p className="m-6 max-w-[34ch] text-[0.9375rem] text-ink-2">{t.entryEmpty}</p>
-      </aside>
-    )
-  }
+export function SiteEntry({ lang, t, site, result, detail, scored, robust, scenario, pinned, compareFull, onPin, onZoom, onClose }: Props) {
+  if (!site || !result || !detail) return null // App renders the entry column only while a site is open
   const p = site.properties
   const e = detail.econ
   const failed = result.ko === 'fail'
@@ -46,7 +40,12 @@ export function SiteEntry({ lang, t, site, result, detail, scored, robust, scena
     <aside aria-labelledby="entry-head" className="flex min-h-0 flex-col border-ink lg:border-l">
       <div className="min-h-0 flex-1 overflow-y-auto">
         <header className="border-b border-ink px-4 pt-3 pb-2.5">
-          <h2 id="entry-head" className="text-[1.375rem] leading-tight font-bold [text-wrap:balance]">{siteName(lang, p)}</h2>
+          <div className="flex items-start justify-between gap-2">
+            <h2 id="entry-head" className="text-[1.375rem] leading-tight font-bold [text-wrap:balance]">{siteName(lang, p)}</h2>
+            <Button variant="ghost" size="icon" className="-mr-2 shrink-0" aria-label={t.closeEntry} title={t.closeEntry} onClick={onClose}>
+              <X aria-hidden className="size-4" />
+            </Button>
+          </div>
           <p className="mt-0.5 text-sm text-ink-2">{meta.join(' · ')}</p>
           <ul className="mt-1.5 flex flex-wrap gap-1.5 text-xs font-semibold tracking-[0.04em]">
             {robust[p.id]?.robust && <li className="border border-ink px-1.5 py-0.5">{t.badgeRobust}</li>}

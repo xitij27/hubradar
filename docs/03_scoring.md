@@ -78,9 +78,33 @@ Metric definitions and units: `02_data_contract.md`.
 - **What they have that we lack:** real carrier shipment data and carrier commitment. Pitch line: the tool produces the shortlist (the robust top 3); carriers still choose on a joint site visit, as in Herne.
 - **Do not add an "IML" weight profile:** the report gives no weights, so any numbers would be ours, not theirs.
 
+## Location heat map (hex layer "Suitability")
+
+Implemented in `web/src/lib/suitability.js` (tested in `web/tests/suitability.test.mjs`); it calls `scoreSites()` unchanged. Every demand hex from `demand.geojson` (H3 resolution 9) is scored as a stand-in site, under the weighting the user has chosen, so the map answers "where would a hub score well?" for the whole area, not just for the candidates.
+
+| Criterion | Per hex | Data |
+|---|---|---|
+| `demand_2km` | parcels/day of hexes whose centre lies within r* straight-line | `demand.geojson` |
+| `pressure` | share of that demand in hexes within 300 m of a pedestrian zone or inside a model quarter | `context.geojson` |
+| `stem_km` | straight-line km to the demand-weighted centre of that catchment | `demand.geojson` |
+| `bike_route_m` | distance to the nearest main bike route | `context.geojson` |
+| `feeder_min` | proxy: straight-line km to the nearest motorway junction | `context.geojson` |
+| `neighbours_50m` | hex residents ÷ hex area × π·50² | `demand.geojson` |
+| all others | plot-specific (rent, conversion, units, funding, availability, planning, synergy, manoeuvring) or route-specific (barriers, sensitive feeder metres, distance from the truck route network): `null`, so neutral at half points | – |
+
+- **Why straight-line proxies are allowed:** min-max normalisation is unchanged by any increasing affine transform. If a network value is roughly a + b × the straight-line value, the hexes rank the same.
+- **r\* is calibrated, not assumed:** it is the radius at which straight-line demand around the candidate sites best matches their pipeline `demand_2km`, which is measured along the bike network (least squares on the log ratio, 1–3 km in 50 m steps). With ≥ 3 sites it is calibrated; otherwise it is 2 km. On the mock data it comes out at exactly 2.00 km, because the mock is straight-line.
+- **Knock-outs per hex:** a centre inside a `protected` polygon fails `allowed`, and a centre inside a `water` polygon fails `space`. These hexes are drawn faint and not scored. All other knock-outs are `null` ("to verify").
+- **Colour classes** are the quintiles of the hex scores: red is the weakest 40 %, grey the middle 20 %, green the strongest 40 %. Hex scores are min-max over hexes, a different pool from the sites, so compare hex with hex.
+- **"Why green":** the legend lists the criteria with the largest mean-points gap between the top and the bottom quintile (`drivers()`).
+- **Hex size (`resolutionCheck()`):** H3 resolution 9 is kept when two things hold. First, one level finer would hold fewer than 2 Zensus 100 m cells per hex, so it would map census noise. Second, one level coarser (7 hexes merged) would mix colour classes in ≥ 25 % of cells, so it would blur the pattern. On the mock data: 9.2 census cells per hex (1.3 one level finer); neighbours differ by a median of 1.6 points against a class width of 5.7; one level coarser mixes classes in 60 % of cells. The legend recomputes and shows these figures for whatever data is loaded.
+
+`suitability.js` still computes `depot_km` per hex; `scoreSites()` ignores it since it is no longer scored.
+
 ## Known limitations (say them in the pitch if asked)
 
 - `truck_route_m` uses the 2013 plan, the latest the city published; routes signed or removed since then are not in it. Its overlap with `feeder_sensitive_m` (both keep trucks off residential streets) is why the two share 40% of the feeder dimension instead of 30% for sensitive streets alone.
 
 - Min-max over ~10–20 sites is relative: a score of 80 means "best of these candidates", not "good in absolute terms". The economics in the site card give the absolute view.
+- The heat map scores location only: plot-specific criteria are neutral, so a green hex means "a good place to look for a plot", not "a good plot".
 - Hand-entered 0/0.5/1 fields (`available`, `planning`, `funding`, `synergy`, `manoeuvre`) are judgements; the card shows their source.

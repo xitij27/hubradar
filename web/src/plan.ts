@@ -2,6 +2,8 @@
 import { useMemo } from 'react'
 import { PROFILES, robustness, scoreSites } from '@/lib/scoring.js'
 import { EVIDENCE, PARTICIPATION, breakEvenCurve, monteCarlo, run, siteScenario, whatItTakes } from '@/lib/model.js'
+import { hexGrid, hexSites, resolutionCheck, scoreHexes } from '@/lib/suitability.js'
+import type { FeatureCollection } from 'geojson'
 import type { Site } from '@/data'
 
 export type Dim = 'demand' | 'feeder' | 'cost' | 'city'
@@ -41,4 +43,36 @@ export function useSiteEconomics(site: Site | undefined, scenario: Scenario) {
     const q = siteScenario(site, scenarioInput(scenario))
     return { q, econ: run(q), takes: whatItTakes(q), curve: breakEvenCurve(q), chance: monteCarlo(q, 1000, 7) }
   }, [site, scenario])
+}
+
+export type HexResult = Result & { cls: number; pct: number | null }
+export type Suitability = {
+  fc: FeatureCollection
+  results: Map<string, HexResult>
+  breaks: number[] | null
+  drivers: { key: string; diff: number }[]
+  radius: { r: number; n: number; calibrated: boolean; err: number | null }
+  check: ReturnType<typeof resolutionCheck>
+  centres: Map<string, [number, number]>
+}
+
+/**
+ * Location heat map (lib/suitability.js): every demand hex scored by scoreSites() under the current weights.
+ * Hex metrics and the grid are computed once per data load; only the scoring follows the sliders.
+ */
+export function useSuitability(demand: FeatureCollection | null, context: FeatureCollection | null, sites: Site[] | null, weights: Weights) {
+  const base = useMemo(() => {
+    if (!demand || !sites) return null
+    const hs = hexSites(demand, context, sites)
+    if (!hs.features.length) return null
+    return { ...hs, grid: hexGrid(hs.cells), centres: new Map<string, [number, number]>(hs.cells.map((c: { id: string; ll: [number, number] }) => [c.id, c.ll])) }
+  }, [demand, context, sites])
+  return useMemo<Suitability | null>(() => {
+    if (!base) return null
+    const s = scoreHexes(base.features, weights)
+    return {
+      fc: s.fc as FeatureCollection, results: s.results as Map<string, HexResult>, breaks: s.breaks, drivers: s.drivers,
+      radius: base.radius, check: resolutionCheck(base.grid, s.results, s.breaks), centres: base.centres,
+    }
+  }, [base, weights])
 }

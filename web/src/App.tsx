@@ -7,9 +7,9 @@ import { SiteMap, type MapLayers } from '@/components/SiteMap'
 import { SiteEntry } from '@/components/SiteEntry'
 import { CompareTray } from '@/components/CompareTray'
 import { STRINGS, fill, type Lang } from '@/i18n'
-import { usePlanData } from '@/data'
 import { cn } from '@/lib/utils'
-import { DEFAULT_SCENARIO, usePlan, useSiteEconomics, type Dim, type ProfileId, type Scenario, type Weights } from '@/plan'
+import { usePlanData } from '@/data'
+import { DEFAULT_SCENARIO, usePlan, useSiteEconomics, useSuitability, type Dim, type ProfileId, type Scenario, type Weights } from '@/plan'
 
 const LANG_KEY = 'hh-lang'
 const storedLang = (): Lang => (localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'de') // German unless English was chosen
@@ -26,13 +26,16 @@ export default function App() {
   const [compare, setCompare] = useState<string[]>([])
   // City context starts off while the data is mock: its shapes are synthetic placeholders, not Hamm.
   // The truck layers are real even in the mock (the city's LKW-Routenplan, digitised), so they start on.
-  const [layerChoice, setMapLayers] = useState<Omit<MapLayers, 'context'> & { context: boolean | null }>({ catchments: true, demand: false, context: null, trucks: true, tour: false, network: 0 })
+  const [layerChoice, setMapLayers] = useState<Omit<MapLayers, 'context'> & { context: boolean | null }>({ catchments: true, hexes: 'suit', context: null, trucks: true, tour: false, network: 0 })
   const mapLayers: MapLayers = { ...layerChoice, context: layerChoice.context ?? meta?.mock === false }
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null)
 
   const plan = usePlan(sites, weights, scenario)
-  // Nothing is open until the user picks a site (demo step 0:00 is the map alone; docs/08_demo.md).
+  const suit = useSuitability(data.demand, data.context, sites, weights)
+  // Nothing is open until the user picks a site; picking it again (or the entry's close button) closes it,
+  // so the map can show the whole area without a catchment and a tag drawn over it.
   const selected = picked
+  const toggleSite = (id: string) => setSelected((s) => (s === id ? null : id))
   const site = selected ? plan.byId.get(selected) : undefined
   const detail = useSiteEconomics(site, scenario)
 
@@ -62,15 +65,15 @@ export default function App() {
           <p role="status" className="m-6 text-ink-2">{t.loading}</p>
         ) : (
           // Desktop: controls over the ranking | map | entry. Phone: map, ranking, entry, controls.
-          // The entry column exists only while a site is selected; otherwise the map takes its width.
-          <main className={cn('grid min-h-0 flex-1 grid-cols-1 lg:grid-rows-[auto_minmax(0,1fr)]', selected ? 'lg:grid-cols-[380px_minmax(0,1fr)_400px]' : 'lg:grid-cols-[380px_minmax(0,1fr)]')}>
+          // The entry column exists only while a site is open; otherwise the map takes its width.
+          <main className={cn('grid min-h-0 flex-1 grid-cols-1 lg:grid-rows-[auto_minmax(0,1fr)]', site ? 'lg:grid-cols-[380px_minmax(0,1fr)_400px]' : 'lg:grid-cols-[380px_minmax(0,1fr)]')}>
             <div className="order-4 border-t border-ink lg:order-none lg:col-start-1 lg:row-start-1 lg:border-t-0 lg:border-r">
               <Controls
                 lang={lang} t={t}
                 profile={profile} weights={weights} onProfile={chooseProfile} onWeight={moveWeight}
                 scenario={scenario} onScenario={setScenario}
                 results={plan.results} scored={plan.scored} byId={plan.byId} econ={plan.econ} robust={plan.robust}
-                selected={selected} onSelect={setSelected} compare={compare}
+                selected={selected} onSelect={setSelected} onToggle={toggleSite} compare={compare}
               />
             </div>
             <div className="order-2 min-h-0 overflow-y-auto border-t border-ink lg:order-none lg:col-start-1 lg:row-start-2 lg:border-t-0 lg:border-r">
@@ -79,12 +82,12 @@ export default function App() {
                 profile={profile} weights={weights} onProfile={chooseProfile} onWeight={moveWeight}
                 scenario={scenario} onScenario={setScenario}
                 results={plan.results} scored={plan.scored} byId={plan.byId} econ={plan.econ} robust={plan.robust}
-                selected={selected} onSelect={setSelected} compare={compare}
+                selected={selected} onSelect={setSelected} onToggle={toggleSite} compare={compare}
               />
             </div>
             <div className="order-1 flex min-h-0 flex-col lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1">
               <SiteMap
-                lang={lang} t={t} meta={meta} sites={sites} data={data}
+                lang={lang} t={t} meta={meta} sites={sites} data={data} suit={suit}
                 results={plan.resultById} econ={plan.econ} weightingLabel={weightingLabel}
                 selected={selected} onSelect={setSelected}
                 layers={mapLayers} onLayers={setMapLayers} focus={focus} trayOpen={compare.length >= 2}
@@ -94,15 +97,18 @@ export default function App() {
                 selected={selected} onSelect={setSelected} onRemove={togglePin} onClear={() => setCompare([])}
               />
             </div>
-            {selected && <div className="order-3 flex min-h-0 flex-col border-t border-ink lg:order-none lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:border-t-0">
+            {site && (
+            <div className="order-3 flex min-h-0 flex-col border-t border-ink lg:order-none lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:border-t-0">
               <SiteEntry
                 lang={lang} t={t} site={site} result={selected ? plan.resultById.get(selected) : undefined} detail={detail}
                 scored={plan.scored} robust={plan.robust} scenario={scenario}
                 pinned={!!selected && compare.includes(selected)} compareFull={compare.length >= 4}
                 onPin={() => selected && togglePin(selected)}
+                onClose={() => setSelected(null)}
                 onZoom={() => selected && setFocus({ id: selected, n: Date.now() })}
               />
-            </div>}
+            </div>
+            )}
           </main>
         )}
       </div>

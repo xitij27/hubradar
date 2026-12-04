@@ -18,7 +18,7 @@ The first version of the whole screen is built (4 Dec 2026). The visual world is
 
 **Ideas from Do.move** ([xitij27/domove](https://github.com/xitij27/domove), `dashboard/src/ui/MapView.tsx`), take them if time allows:
 
-- **Heat view toggle:** a `heatmap` layer of demand (weight `pd_total`) as an alternative to the hexes; reads well on a projector.
+- **Heat view toggle:** done as the hex layer "Suitability" (location score per hex, not demand density).
 - **Animated tour:** draw the bike route from depot to hub with `line-gradient` + `['step', ['line-progress'], colour, t, transparent]`, animated over ~1.2 s (skip under `prefers-reduced-motion`); the van route stays static and dashed for contrast.
 - **Fit to a selection:** "Zoom to" in the card and picking a network k should `fitBounds` the sites involved.
 - **Ranked numbers on the map match the list:** the same numbers everywhere so the pitch can say "site 1, site 2".
@@ -43,7 +43,7 @@ On any change: `results = scoreSites(sites.features, state.weights)`; recolour t
 
 ## Layout
 
-Desktop (≥ 1024 px): top bar · left panel 360 px · map · right card 400 px (only while a site is selected; the map takes its width otherwise) · compare tray at the bottom when ≥ 2 sites are pinned.
+Desktop (≥ 1024 px): top bar · left panel 360 px · map · right card 400 px (only while a site is selected; otherwise the map takes the width) · compare tray at the bottom when ≥ 2 sites are pinned.
 Below 1024 px: map 55 vh on top, panels below, card as a bottom sheet.
 
 **Top bar:** "Hamm Hub", data badge (Mock data / data date from `meta.generated_at`), EN | DE switch.
@@ -60,13 +60,13 @@ Below 1024 px: map 55 vh on top, panels below, card as a bottom sheet.
 |---|---|
 | sites | circles, radius 7–14 by `demand_2km`; colour by score on a sequential blue ramp; grey if knock-out fails; dashed outline if "verify"; label = name |
 | selected catchments | 1/2/3 km polygons of the selected site, fill opacity 0.18 / 0.12 / 0.06 |
-| demand (toggle) | hexes coloured by `pd_total` |
+| hexes (segmented: off · Suitability · Demand; default Suitability) | Suitability: every hex scored by `scoreSites()` under the current weighting (`lib/suitability.js`, see `03_scoring.md`), five quintile classes red → grey → green; hover or tap a hex for its points, percentile, two strengths and two weaknesses; the legend names what separates green from red and explains the hex size. Demand: hexes coloured by `pd_total` |
 | context | pedestrian zone (red, 15% fill), model quarters (outline), main bike routes, water, protected areas (hatched or light), MultiHub / depots / junctions (small labelled circles) |
 | trucks (own toggle "LKW-Routenplan") | signed truck routes of the city's LKW-Routenplan 2013 (solid orange-red, as on the city's plan), OSM truck restrictions from zoom 13 (cost-red dot: ban; ring: height or weight limit). Real even in the mock data (`data/raw/truck_network.geojson`), so it starts on. |
 | network (toggle k = 1–3) | chosen sites enlarged with a ring; caption "covers X% of bike-suitable parcels" |
 | tour (toggle) | bike route solid, van route dashed, stops as dots, caption "Synthetic example tour" + km and minutes for both |
 
-Click a site → select. Hover → tooltip with name, rank, score. Recolour by changing the layer `paint` expression or feature state; keep the sites `<Source>` data stable on slider moves.
+Click a site → select; click it again (map or ranking) or use the × in the site entry → deselect. Nothing is selected on load, so the first view is the whole area with the heat map. Hover → tooltip with name, rank, score. Recolour by changing the layer `paint` expression or feature state; keep the sites `<Source>` data stable on slider moves.
 
 ## Site card ("Steckbrief")
 
