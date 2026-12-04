@@ -35,6 +35,6 @@ export const formatCriterion = (lang: Lang, key: string, v: number | null) =>
   v === null ? null : (CRITERION_FORMAT[key] ?? ((l: Lang, x: number) => num(l, x, 1)))(lang, v)
 
 /** Hex values (lib/suitability.js): distances there are straight-line proxies, so they read as km straight-line. */
-const STRAIGHT_LINE = new Set(['stem_km', 'feeder_min', 'depot_km'])
+const STRAIGHT_LINE = new Set(['stem_km', 'feeder_min'])
 export const formatHexCriterion = (lang: Lang, t: Dict, key: string, v: number | null) =>
   v === null ? null : STRAIGHT_LINE.has(key) ? fill(t.hexStraight, { v: num(lang, v, 1) }) : formatCriterion(lang, key, v)

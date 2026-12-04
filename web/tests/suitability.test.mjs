@@ -4,11 +4,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PROFILES, scoreSites } from '../src/lib/scoring.js';
 import {
-  CLASSES, calibrateRadius, classOf, drivers, h3Parent, hexCells, hexGrid, hexSites, quantileBreaks, resolutionCheck, scoreHexes,
+  CLASSES, MAX_OUTSIDE, calibrateRadius, classOf, convexHull, drivers, h3Parent, hexCells, hexGrid, hexSites, outsideShare, projector,
+  quantileBreaks, resolutionCheck, scoreHexes, scoreSurface, servedCatchments,
 } from '../src/lib/suitability.js';
 
 const data = (f) => JSON.parse(readFileSync(new URL(`../public/data/${f}`, import.meta.url)));
 const demand = data('demand.geojson'), context = data('context.geojson'), sites = data('sites.geojson').features;
+const network = data('network.json'), catchments = data('catchments.geojson');
 
 test('h3Parent: res-9 ids map to res-8 parents of at most 7 children that sit together', () => {
   assert.equal(h3Parent('891f1211547ffff', 8), '881f121155fffff');
@@ -50,15 +52,19 @@ test('hexSites: stand-in sites with contract metric keys; plot-specific criteria
     }
     const p = f.properties.m.pressure;
     assert.ok(p === null || (p >= 0 && p <= 1));
+    // the city's truck routes are real even in the mock, so every hex gets a distance to them
+    assert.ok(f.properties.m.truck_route_m >= 0, 'truck_route_m');
+    assert.equal(f.properties.m.depot_km, undefined, 'depot_km is not scored, so not computed');
   }
   // The mock protected area knocks out the hexes whose centre lies inside it.
   assert.ok(features.some((f) => f.properties.ko.allowed === false));
 });
 
-test('scoreHexes: same result as scoreSites, quintile classes, knocked-out hexes unclassed', () => {
+test('scoreHexes: same result as scoreSites over the hexes inside the data, quintiles, knocked-out hexes unclassed', () => {
   const { features } = hexSites(demand, context, sites);
   const s = scoreHexes(features, PROFILES.bal);
-  const ref = scoreSites(features, PROFILES.bal);
+  const inData = features.filter((f) => !f.properties.edge);
+  const ref = scoreSites(inData, PROFILES.bal);
   for (const r of ref) assert.equal(s.results.get(r.id).score, r.score);
   assert.equal(s.breaks.length, CLASSES - 1);
   const counts = Array(CLASSES).fill(0);
@@ -68,7 +74,68 @@ test('scoreHexes: same result as scoreSites, quintile classes, knocked-out hexes
   }
   const n = counts.reduce((a, b) => a + b, 0);
   for (const c of counts) assert.ok(Math.abs(c / n - 1 / CLASSES) < 0.05, `class share ${c / n}`);
-  assert.equal(s.fc.features.length, features.length);
+  // edge hexes are neither drawn nor scored; the colour v runs 0..1 from the weakest to the strongest scored hex
+  assert.equal(s.fc.features.length, inData.length);
+  const v = s.fc.features.map((f) => f.properties.v).filter((x) => x !== null);
+  assert.equal(Math.min(...v), 0);
+  assert.equal(Math.max(...v), 1);
+  assert.equal(s.pts.features.length, v.length, 'one heat-map point per scored hex');
+});
+
+test('outsideShare and convexHull: the share of a catchment disk beyond a straight data edge', () => {
+  assert.equal(outsideShare(2000, 2000), 0);
+  assert.ok(Math.abs(outsideShare(0, 2000) - 0.5) < 1e-12, 'centre on the edge: half the disk outside');
+  assert.ok(outsideShare(500, 2000) > outsideShare(1000, 2000));
+  const hull = convexHull([[0, 0], [2, 0], [2, 2], [0, 2], [1, 1], [1, 0]]);
+  assert.deepEqual(hull.map((q) => q.join()).sort(), ['0,0', '0,2', '2,0', '2,2']);
+});
+
+test('edge hexes: no hex is scored whose catchment runs off the data by more than MAX_OUTSIDE', () => {
+  const { features, cells, radius } = hexSites(demand, context, sites);
+  const hull = convexHull(cells.flatMap((c) => c.corners));
+  const edge = features.filter((f) => f.properties.edge);
+  assert.ok(edge.length > 0 && edge.length < features.length);
+  for (const f of features) {
+    const c = cells.find((x) => x.id === f.properties.id);
+    const ring = [...hull, hull[0]];
+    let d = Infinity;
+    for (let i = 1; i < ring.length; i++) {
+      const [a, b] = [ring[i - 1], ring[i]], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+      const t = Math.max(0, Math.min(1, ((c.xy[0] - a[0]) * dx + (c.xy[1] - a[1]) * dy) / L));
+      d = Math.min(d, Math.hypot(c.xy[0] - a[0] - t * dx, c.xy[1] - a[1] - t * dy));
+    }
+    assert.equal(f.properties.edge, outsideShare(d, radius.r) > MAX_OUTSIDE, f.properties.id);
+  }
+});
+
+test('servedCatchments and hexSites(served): demand the shown hubs already reach does not count again', () => {
+  assert.equal(servedCatchments(network, catchments, 0), null);
+  assert.equal(servedCatchments(network, catchments, 9), null);
+  const served = servedCatchments(network, catchments, 1);
+  assert.deepEqual(served.site_ids, network.find((e) => e.k === 1).site_ids);
+  assert.ok(served.features.every((f) => f.properties.r_km === 2));
+  const all = hexSites(demand, context, sites), next = hexSites(demand, context, sites, served);
+  let lower = 0;
+  for (let i = 0; i < all.features.length; i++) {
+    const a = all.features[i].properties, b = next.features[i].properties;
+    assert.ok(b.m.demand_2km <= a.m.demand_2km + 1e-9);
+    if (b.m.demand_2km < a.m.demand_2km) lower++;
+    assert.equal(b.ko.reach, a.ko.reach, 'served parcels make a hex weak, not knocked out');
+  }
+  assert.ok(lower > 0);
+  // the best hex for one more hub lies outside the served catchment
+  const best = (fs) => [...scoreHexes(fs, PROFILES.bal).results.values()].filter((r) => r.score !== null).sort((x, y) => y.score - x.score)[0].id;
+  const { cells } = hexCells(demand);
+  const p = projector(cells[0].ll[1]);
+  const top = cells.find((c) => c.id === best(next.features));
+  const ring = served.features[0].geometry.coordinates[0].map(p);
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if (yi > top.xy[1] !== yj > top.xy[1] && top.xy[0] < ((xj - xi) * (top.xy[1] - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  assert.equal(inside, false);
+  assert.notEqual(best(next.features), best(all.features));
 });
 
 test('quantileBreaks and classOf', () => {
@@ -97,4 +164,37 @@ test('resolutionCheck: res 9 sits between census-cell noise and blurring the cla
   assert.ok(rc.neighbour_step < rc.class_width, 'adjacent hexes differ by less than one colour class');
   assert.equal(rc.coarser_blurs, true);
   assert.equal(resolutionCheck(null, s.results, s.breaks), null);
+});
+
+// A triangular lattice of hex centres, spacing s metres, around 7.8 E / 51.68 N, with v from a function of x (metres).
+const lattice = (s, vOf) => {
+  const lat0 = 51.68, ky = (6371008.8 * Math.PI) / 180, kx = ky * Math.cos((lat0 * Math.PI) / 180), pts = [];
+  for (let r = -6; r <= 6; r++) for (let q = -6; q <= 6; q++) {
+    const x = (q + (r % 2) / 2) * s, y = (r * s * Math.sqrt(3)) / 2;
+    pts.push({ ll: [7.8 + x / kx, lat0 + y / ky], v: vOf(x) });
+  }
+  return pts;
+};
+
+test('scoreSurface: the colour is the local score; the edge of the data fades out instead of turning red', () => {
+  const sf = scoreSurface(lattice(300, () => 0.3), 300);
+  const [[w, n], , [e, so]] = sf.corners;
+  assert.ok(w < 7.8 && e > 7.8 && so < 51.68 && n > 51.68, 'corners: west-north … east-south around the data');
+  const mid = Math.floor(sf.height / 2) * sf.width + Math.floor(sf.width / 2);
+  assert.ok(Math.abs(sf.v[mid] - 0.3) < 1e-6 && sf.a[mid] > 0.99, `inside: v ${sf.v[mid]}, a ${sf.a[mid]}`);
+  // every pixel that shows at all shows 0.3: the fall-off at the edge is transparency, not lower values
+  let shown = 0;
+  for (let k = 0; k < sf.v.length; k++) if (sf.a[k] > 0) { shown++; assert.ok(Math.abs(sf.v[k] - 0.3) < 1e-6); }
+  assert.ok(shown > 0 && shown < sf.v.length);
+  assert.equal(sf.a[0], 0, 'the corner of the image lies outside the data');
+});
+
+test('scoreSurface: a west-east rise in the hexes stays a rise in the surface', () => {
+  const sf = scoreSurface(lattice(300, (x) => (x + 1800) / 3600), 300);
+  const row = Math.floor(sf.height / 2) * sf.width;
+  const inside = [];
+  for (let i = 0; i < sf.width; i++) if (sf.a[row + i] > 0.99) inside.push(sf.v[row + i]);
+  assert.ok(inside.length > 10);
+  for (let i = 1; i < inside.length; i++) assert.ok(inside[i] >= inside[i - 1] - 1e-9, 'monotone west to east');
+  assert.equal(scoreSurface([], 300).width, 0);
 });

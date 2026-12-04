@@ -6,9 +6,11 @@
 //
 // What a hex can know and a plot cannot (and the reverse):
 //   computed here from contract data, straight-line instead of network distance:
-//     demand_2km, pressure, stem_km, bike_route_m, feeder_min (proxy), depot_km, neighbours_50m
+//     demand_2km, pressure, stem_km, bike_route_m, feeder_min (proxy), truck_route_m, neighbours_50m
 //   plot-specific, unknown for an area, so null = neutral (half points) in scoreSites():
 //     barriers, feeder_sensitive_m, manoeuvre, rent_m2, conv_eur, units, funding, available, planning, synergy
+// Two corrections keep the map from drawing the data instead of the city: hexes whose catchment runs off the data are
+// not scored (MAX_OUTSIDE), and with a hub network shown, demand those hubs already reach does not count again.
 // Min-max normalisation is invariant to any increasing affine transform, so a straight-line proxy that is a
 // + b × (network value) ranks hexes exactly as the network value would. That is the assumption behind the proxies.
 import { scoreSites } from './scoring.js';
@@ -23,8 +25,14 @@ export const ZENSUS_CELL_M2 = 100 * 100;
 export const H3_APERTURE = 7;
 /** Contract hex resolution (docs/02_data_contract.md, demand.geojson). */
 export const H3_RES = 9;
-/** Number of colour classes on the map (quintiles of the hex scores). */
+/** Fifths of the hex scores: the pattern checks (drivers, resolutionCheck) compare them. The map colour is continuous. */
 export const CLASSES = 5;
+/**
+ * A hex is scored only when at most this share of its catchment disk lies outside the data. Beyond that its parcel
+ * count falls because the data ends, not because the place is worse: that drew a red rim around the first heat map.
+ * 10 % is our judgement, not a source.
+ */
+export const MAX_OUTSIDE = 0.1;
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const R_EARTH = 6371008.8;
@@ -50,10 +58,10 @@ const inRing = (p, ring) => {
 };
 
 /** Context geometry projected once: polygons as rings, lines as point lists. */
-function shapes(context, proj, layers) {
+function shapes(context, proj, layers = null) {
   const polys = [], lines = [], points = [];
   for (const f of (context && context.features) || []) {
-    if (!layers.includes(f.properties && f.properties.layer) || !f.geometry) continue;
+    if ((layers && !layers.includes(f.properties && f.properties.layer)) || !f.geometry) continue;
     const g = f.geometry;
     if (g.type === 'Polygon') polys.push(g.coordinates.map((r) => r.map(proj)));
     else if (g.type === 'MultiPolygon') g.coordinates.forEach((p) => polys.push(p.map((r) => r.map(proj))));
@@ -96,7 +104,7 @@ export function hexCells(demand) {
     const xy = [pr.reduce((a, p) => a + p[0], 0) / pr.length, pr.reduce((a, p) => a + p[1], 0) / pr.length];
     const ll = [open.reduce((a, q) => a + q[0], 0) / open.length, open.reduce((a, q) => a + q[1], 0) / open.length];
     const p = f.properties || {};
-    return { id: String(p.h3), xy, ll, area: ringArea(pr), pd: isNum(p.pd_total) ? p.pd_total : 0, people: isNum(p.people) ? p.people : null, feature: f };
+    return { id: String(p.h3), xy, ll, corners: pr, area: ringArea(pr), pd: isNum(p.pd_total) ? p.pd_total : 0, people: isNum(p.people) ? p.people : null, feature: f };
   });
   return { cells, proj };
 }
@@ -130,12 +138,45 @@ export function calibrateRadius(cells, sites, proj) {
   return { r: best.r, n: pts.length, calibrated: true, err: Math.exp(Math.sqrt(best.e / pts.length)) - 1 };
 }
 
+/** Convex hull (Andrew's monotone chain), counter-clockwise, without a repeated end point. */
+export function convexHull(points) {
+  const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (p.length < 3) return p;
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (pts) => {
+    const h = [];
+    for (const q of pts) { while (h.length >= 2 && cross(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop(); h.push(q); }
+    return h.slice(0, -1);
+  };
+  return half(p).concat(half(p.reverse()));
+}
+
+/** Share of a disk of radius r, centred d inside a straight data edge, that lies beyond the edge (a circular segment). */
+export function outsideShare(d, r) {
+  if (d >= r) return 0;
+  const th = 2 * Math.acos(Math.max(-1, d / r));
+  return (th - Math.sin(th)) / (2 * Math.PI);
+}
+
+/** The 2 km catchments (catchments.geojson) of the hubs in the k-hub set of network.json; null when k is 0 or unknown. */
+export function servedCatchments(network, catchments, k) {
+  const entry = k > 0 ? (network || []).find((e) => e.k === k) : null;
+  if (!entry || !catchments) return null;
+  const ids = new Set(entry.site_ids);
+  const feats = catchments.features.filter((f) => f.properties && ids.has(f.properties.site_id) && f.properties.r_km === 2);
+  return feats.length ? { k, site_ids: entry.site_ids, features: feats } : null;
+}
+
 /**
- * One stand-in site per hex, in the shape scoreSites() reads: { type, geometry, properties: { id, h3, ko, m } }.
+ * One stand-in site per hex, in the shape scoreSites() reads: { type, geometry, properties: { id, h3, ko, m } },
+ * plus centre ([lon, lat]) and edge (true: catchment runs off the data, so the hex is not scored).
  * Knock-outs from data: inside a protected area → allowed false; inside a water polygon → space false;
  * no demand within reach → reach false. The rest is unknown for an area (null, "to verify").
+ * served (from servedCatchments): demand inside those hubs' catchments is already reached and does not count, so the
+ * map shows where one more hub adds the most (IML Herne 2022 p. 20: a second search area once the first is set).
+ * @param {{ k: number, site_ids: string[], features: object[] } | null} [served]
  */
-export function hexSites(demand, context, sites) {
+export function hexSites(demand, context, sites, served = null) {
   const { cells, proj } = hexCells(demand);
   if (!cells.length) return { features: [], cells, radius: { r: NETWORK_RADIUS_M, n: 0, calibrated: false, err: null } };
   const radius = calibrateRadius(cells, sites, proj);
@@ -147,18 +188,23 @@ export function hexSites(demand, context, sites) {
   const water = shapes(context, proj, ['water']).polys;
   const bike = shapes(context, proj, ['bike_main_route']).lines;
   const junctions = shapes(context, proj, ['junction']).points;
-  const depots = shapes(context, proj, ['depot', 'multihub']).points;
-  const depotPts = depots.length ? depots : junctions; // contract fallback: motorway junction
+  const trucks = shapes(context, proj, ['truck_route']).lines; // the city's LKW-Routenplan: real even in the mock
+  const servedPolys = served ? shapes({ features: served.features }, proj).polys : [];
+  const open = cells.map((c) => !servedPolys.some((q) => inPoly(c.xy, q)));
+  const hull = convexHull(cells.flatMap((c) => c.corners));
+  const hullEdge = [hull.concat([hull[0]])];
 
   // Parking pressure flag per cell: centre inside a model quarter or within 300 m of a pedestrian zone.
   const pressured = cells.map((c) => quarter.some((q) => inPoly(c.xy, q)) || ped.some((q) => distToPoly(c.xy, q) <= PRESSURE_BUFFER_M));
   const hasPressureData = ped.length + quarter.length > 0;
 
   const features = cells.map((c) => {
-    let d = 0, dp = 0, sx = 0, sy = 0;
+    let d = 0, dAll = 0, dp = 0, sx = 0, sy = 0;
     for (let j = 0; j < cells.length; j++) {
       const o = cells[j], dx = o.xy[0] - c.xy[0], dy = o.xy[1] - c.xy[1];
       if (dx * dx + dy * dy > r2) continue;
+      dAll += o.pd;
+      if (!open[j]) continue;
       d += o.pd; sx += o.pd * o.xy[0]; sy += o.pd * o.xy[1];
       if (pressured[j]) dp += o.pd;
     }
@@ -172,7 +218,7 @@ export function hexSites(demand, context, sites) {
       bike_route_m: bike.length ? distToLines(c.xy, bike) : null,
       feeder_min: km(junctions), // proxy: straight-line km to the nearest junction (affine in drive time)
       feeder_sensitive_m: null,
-      depot_km: km(depotPts),
+      truck_route_m: trucks.length ? distToLines(c.xy, trucks) : null, // straight-line proxy of the drive distance
       manoeuvre: null, rent_m2: null, conv_eur: null, units: null, funding: null,
       available: null,
       // Residents within 50 m, from the hex's own density: people / area × π·50².
@@ -182,10 +228,11 @@ export function hexSites(demand, context, sites) {
     const ko = {
       space: water.some((q) => inPoly(c.xy, q)) ? false : null,
       feeder: null, building: null, power: null,
-      reach: d > 0 ? true : false,
+      reach: dAll > 0, // all demand: a hex whose parcels are already served is weak, not knocked out
       allowed: protectedP.some((q) => inPoly(c.xy, q)) ? false : null,
     };
-    return { type: 'Feature', geometry: c.feature.geometry, properties: { id: c.id, h3: c.id, ko, m } };
+    const edge = outsideShare(distToLines(c.xy, hullEdge), radius.r) > MAX_OUTSIDE;
+    return { type: 'Feature', geometry: c.feature.geometry, properties: { id: c.id, h3: c.id, ko, m, centre: c.ll, edge } };
   });
   return { features, cells, radius };
 }
@@ -199,27 +246,97 @@ export function quantileBreaks(scores, k = CLASSES) {
 export const classOf = (score, breaks) => (!isNum(score) || !breaks ? -1 : breaks.filter((b) => score >= b).length);
 
 /**
- * Score every hex with scoreSites() under the given weights and class it by quintile.
- * Returns { results: Map(h3 → scoreSites item + cls + pct), breaks, drivers, fc } where fc is the map source:
- * the hex polygons with properties { h3, score, cls } (cls −1 = knocked out).
+ * Score the hexes inside the data with scoreSites() under the given weights. Edge hexes (hexSites) are left out, so
+ * they neither get a colour nor stretch the min-max range of the others.
+ * Returns { results: Map(h3 → scoreSites item + cls + pct + v), breaks, range, drivers, fc, pts }:
+ *   v    0..1, the score's position between the lowest and the highest hex: the map colour (continuous, not classed)
+ *   cls  fifth of the scores (0..4) for drivers() and resolutionCheck(); −1 = knocked out
+ *   fc   hex polygons { h3, score, v, cls } for the hexagon view; pts hex centres { h3, v } for the heat map view
  */
 export function scoreHexes(features, weights) {
-  const scored = scoreSites(features, weights);
+  const inData = features.filter((f) => !f.properties.edge);
+  const scored = scoreSites(inData, weights);
   const breaks = quantileBreaks(scored.map((r) => r.score));
   const sorted = scored.map((r) => r.score).filter(isNum).sort((a, b) => a - b);
-  const below = (s) => { let lo = 0, hi = sorted.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (sorted[mid] < s) lo = mid + 1; else hi = mid; } return lo; };
+  const lo = sorted.length ? sorted[0] : null, hi = sorted.length ? sorted[sorted.length - 1] : null;
+  const vOf = (s) => (!isNum(s) ? null : hi > lo ? (s - lo) / (hi - lo) : 0.5);
+  const below = (s) => { let a = 0, b = sorted.length; while (a < b) { const mid = (a + b) >> 1; if (sorted[mid] < s) a = mid + 1; else b = mid; } return a; };
   const results = new Map();
   for (const r of scored) {
-    results.set(r.id, { ...r, cls: classOf(r.score, breaks), pct: isNum(r.score) && sorted.length ? below(r.score) / sorted.length : null });
+    results.set(r.id, { ...r, cls: classOf(r.score, breaks), pct: isNum(r.score) && sorted.length ? below(r.score) / sorted.length : null, v: vOf(r.score) });
   }
+  const round = (x, k) => (isNum(x) ? Math.round(x * k) / k : null);
   const fc = {
     type: 'FeatureCollection',
-    features: features.map((f) => {
+    features: inData.map((f) => {
       const r = results.get(f.properties.id);
-      return { type: 'Feature', geometry: f.geometry, properties: { h3: f.properties.id, score: r && isNum(r.score) ? Math.round(r.score * 10) / 10 : null, cls: r ? r.cls : -1 } };
+      return { type: 'Feature', geometry: f.geometry, properties: { h3: f.properties.id, score: round(r.score, 10), v: round(r.v, 1000), cls: r.cls } };
     }),
   };
-  return { results, breaks, drivers: drivers(results), fc };
+  const pts = {
+    type: 'FeatureCollection',
+    features: inData.filter((f) => isNum(results.get(f.properties.id).v)).map((f) => (
+      { type: 'Feature', geometry: { type: 'Point', coordinates: f.properties.centre }, properties: { h3: f.properties.id, v: round(results.get(f.properties.id).v, 1000) } }
+    )),
+  };
+  return { results, breaks, range: [lo, hi], drivers: drivers(results), fc, pts };
+}
+
+/**
+ * Smooth surface of the hex scores for the heat map view. The colour is a Gaussian-weighted average of the hex values v
+ * (Nadaraya-Watson), so it is the local score and never the kernel's fall-off: a summed density (MapLibre's heatmap layer)
+ * would fade through the low end of the ramp at the edge of the data and paint a red rim there. The edge fades through
+ * transparency instead: a = the kernel support at the pixel against a full field of hexes, eased from 0.25 to 0.6.
+ * σ = 2/3 of the hex spacing (cut off at 3σ); pixels of spacing / 8 on a Web Mercator grid, so the image lines up with the
+ * map; at most maxSide pixels a side.
+ * points: [{ ll: [lon, lat], v }]. Returns { width, height, v: Float32Array, a: Float32Array, corners } with corners in
+ * the order of a MapLibre image source: [[west, north], [east, north], [east, south], [west, south]].
+ */
+export function scoreSurface(points, spacing, maxSide = 1024) {
+  const pts = points.filter((p) => p && p.ll && isNum(p.v));
+  if (!pts.length || !(spacing > 0)) return { width: 0, height: 0, v: new Float32Array(0), a: new Float32Array(0), corners: null };
+  const sigma = (2 / 3) * spacing, cut = 3 * sigma;
+  const lat0 = pts.reduce((a, p) => a + p.ll[1], 0) / pts.length;
+  const proj = projector(lat0);
+  const xy = pts.map((p) => proj(p.ll));
+  // buckets of side `cut`, so a pixel only visits the 3 × 3 buckets around it
+  const key = (x, y) => `${Math.floor(x / cut)},${Math.floor(y / cut)}`;
+  const buckets = new Map();
+  xy.forEach((q, i) => { const k = key(q[0], q[1]); if (!buckets.has(k)) buckets.set(k, []); buckets.get(k).push(i); });
+  // extent: the hex centres plus the cut-off, in degrees
+  const ky = (R_EARTH * Math.PI) / 180, kx = ky * Math.cos((lat0 * Math.PI) / 180);
+  const west = Math.min(...pts.map((p) => p.ll[0])) - cut / kx, east = Math.max(...pts.map((p) => p.ll[0])) + cut / kx;
+  const south = Math.min(...pts.map((p) => p.ll[1])) - cut / ky, north = Math.max(...pts.map((p) => p.ll[1])) + cut / ky;
+  const merc = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+  const unmerc = (y) => (360 / Math.PI) * Math.atan(Math.exp(y)) - 90;
+  const px = Math.max(spacing / 8, Math.max((east - west) * kx, (north - south) * ky) / maxSide);
+  const width = Math.max(1, Math.ceil(((east - west) * kx) / px)), height = Math.max(1, Math.ceil(((north - south) * ky) / px));
+  const yN = merc(north), yS = merc(south);
+  // a full field of hexes (centres on a triangular lattice) sums to ≈ 2πσ² / (√3/2 · spacing²) kernels
+  const full = (2 * Math.PI * sigma * sigma) / ((Math.sqrt(3) / 2) * spacing * spacing);
+  const v = new Float32Array(width * height), a = new Float32Array(width * height);
+  const inv2s2 = 1 / (2 * sigma * sigma), cut2 = cut * cut;
+  for (let j = 0; j < height; j++) {
+    const lat = unmerc(yN - ((j + 0.5) / height) * (yN - yS));
+    for (let i = 0; i < width; i++) {
+      const [x, y] = proj([west + ((i + 0.5) / width) * (east - west), lat]);
+      const bx = Math.floor(x / cut), by = Math.floor(y / cut);
+      let sk = 0, skv = 0;
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+        for (const n of buckets.get(`${bx + dx},${by + dy}`) || []) {
+          const ex = xy[n][0] - x, ey = xy[n][1] - y, d2 = ex * ex + ey * ey;
+          if (d2 > cut2) continue;
+          const k = Math.exp(-d2 * inv2s2);
+          sk += k; skv += k * pts[n].v;
+        }
+      }
+      const at = j * width + i;
+      v[at] = sk > 0 ? skv / sk : NaN;
+      const t = Math.min(1, Math.max(0, (sk / full - 0.25) / 0.35));
+      a[at] = t * t * (3 - 2 * t); // smoothstep
+    }
+  }
+  return { width, height, v, a, corners: [[west, north], [east, north], [east, south], [west, south]] };
 }
 
 /**

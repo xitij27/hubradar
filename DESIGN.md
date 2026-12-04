@@ -23,11 +23,11 @@ colors:
   demand-3: "#bc5d68"
   demand-4: "#9f3f4e"
   demand-5: "#7c2637"
-  suit-1: "#a50f15"
-  suit-2: "#e0745e"
-  suit-3: "#e4e1da"
-  suit-4: "#5fae9e"
-  suit-5: "#0b6e5f"
+  suit-1: "#a51f1e"
+  suit-2: "#d95f19"
+  suit-3: "#f7cd3a"
+  suit-4: "#5fce8c"
+  suit-5: "#157365"
   plan-residential: "#f4dedc"
   plan-green: "#d9eacb"
   plan-wood: "#cfe3be"
@@ -221,7 +221,7 @@ Ink and paper carry the whole interface. The few hues are borrowed from the Plan
 - **Rose Wash** (rose-wash): The single selection highlight: the selected ranking row, the selected compare-tray column and a pressed outline button.
 - **Demand Ramp** (demand-1 to demand-5): Five ordinal classes of parcel demand on the map hex layer (fill opacity 0.55, cell edges in paper at 70%), and the legend strip beneath it. The fill sits beneath the road layers, so streets stay readable over it. Classes break at the data's own quintiles. The ramp was checked as an ordinal sequence on paper.
 
-- **Suitability Ramp** (suit-1 to suit-5): The location heat map on the hex layer: a diverging ramp from red (the weakest quintile of hexes) through a warm neutral grey (the middle quintile) to blue-green (the strongest quintile). It uses fill opacity 0.62, cell edges in paper at 70 %, and sits beneath the road layers. Knocked-out hexes (protected land, water) recede in ink-3 at 0.22. The green pole leans blue so the two poles stay apart under red-green colour vision deficiency. Each arm passes the ordinal checks, and all pairs keep ≥ 9 ΔE under simulated deutan and protan vision. Its red is a map fill for "unfavourable location", not money, and it never sets text. The hex layer shows either suitability or demand, never both.
+- **Suitability Ramp** (suit-1 to suit-5): The location heat map (hub potential), as hexagons or as a heat map: red (the weakest scored hex) through orange and a saturated yellow (the middle of the score range) to green and a deep blue-green (the strongest), interpolated continuously over the score, not in classes. The yellow replaces an earlier grey midpoint, which read as empty. Hexagons use fill opacity 0.62, cell edges in paper at 70 %; the heat map is a smoothed raster of the same colours at up to 0.62 alpha that fades to transparent at the edge of the data; the legend bar shows the colours at 0.62 over paper. Both sit beneath the road layers. Knocked-out hexes (protected land, water) recede in ink-3 at 0.22. The green end leans blue and red and green differ in lightness, so all five stops keep ≥ 9.7 ΔE under simulated deutan and protan vision and ≥ 16.8 for normal vision. Lightness rises from red to yellow and falls from yellow to green. Its red is a map fill for "weaker place for a hub", not money, and it never sets text; green does not mean "already served". The shading shows hub potential (hexagons or heat map) or demand, never both.
 ### Tertiary
 - **Extra-Cost Red** (cost): Extra cost per parcel, knock-out failures, the cost side of the break-even curve, the load-error frame. It reaches 6.4:1 on paper.
 - **Saving Blue** (saving): A saving per parcel and the saving side of the break-even curve. It reaches 7.6:1 on paper.

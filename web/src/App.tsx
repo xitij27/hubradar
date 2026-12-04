@@ -26,12 +26,12 @@ export default function App() {
   const [compare, setCompare] = useState<string[]>([])
   // City context starts off while the data is mock: its shapes are synthetic placeholders, not Hamm.
   // The truck layers are real even in the mock (the city's LKW-Routenplan, digitised), so they start on.
-  const [layerChoice, setMapLayers] = useState<Omit<MapLayers, 'context'> & { context: boolean | null }>({ catchments: true, hexes: 'suit', context: null, trucks: true, tour: false, network: 0 })
+  const [layerChoice, setMapLayers] = useState<Omit<MapLayers, 'context'> & { context: boolean | null }>({ catchments: true, hexes: 'hex', context: null, trucks: true, tour: false, network: 0 })
   const mapLayers: MapLayers = { ...layerChoice, context: layerChoice.context ?? meta?.mock === false }
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null)
 
   const plan = usePlan(sites, weights, scenario)
-  const suit = useSuitability(data.demand, data.context, sites, weights)
+  const suit = useSuitability(data.demand, data.context, sites, weights, data.network, data.catchments, mapLayers.network)
   // Nothing is open until the user picks a site; picking it again (or the entry's close button) closes it,
   // so the map can show the whole area without a catchment and a tag drawn over it.
   const selected = picked

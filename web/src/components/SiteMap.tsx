@@ -6,12 +6,13 @@ import MapGL, { AttributionControl, Layer, Marker, NavigationControl, Source, ty
 import { setWorkerUrl, type ExpressionSpecification, type Map as MapLibre } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import type { Feature, FeatureCollection, Polygon } from 'geojson'
+import type { Feature, FeatureCollection, Point, Polygon } from 'geojson'
 import { ChevronDown } from 'lucide-react'
 import { Segmented } from '@/components/ui/toggle-group'
 import { RankMark } from '@/components/RankMark'
 import { Explain } from '@/components/Explain'
 import { CRITERIA } from '@/lib/scoring.js'
+import { scoreSurface } from '@/lib/suitability.js'
 import { formatHexCriterion } from '@/criteria'
 import { HATCH_ID, ROADS_BELOW, hatchImage, offlineStyle, useBasemap } from '@/basemap'
 import { fill, type Dict, type Lang } from '@/i18n'
@@ -26,15 +27,48 @@ setWorkerUrl(workerUrl)
 
 // Parcel demand: PlanZV Wohnbaufläche rose, five classes, validated as an ordinal ramp on paper.
 const DEMAND_RAMP = ['#e09c9c', '#d07d82', '#bc5d68', '#9f3f4e', '#7c2637']
-// Location suitability: diverging red (weakest quintile) → neutral grey (middle) → green (strongest quintile).
-// The green arm leans blue-green so the two poles stay apart for red-green colour vision deficiency: each arm passes
-// the ordinal checks (one hue, monotone lightness, step gaps), and every pair of the five stays ≥ 9 ΔE (OKLab ×100)
-// apart under simulated deuteranopia and protanopia (dataviz palette validator, 4 Dec 2026).
-const SUIT_RAMP = ['#a50f15', '#e0745e', '#e4e1da', '#5fae9e', '#0b6e5f']
-const SUIT_COLOR: ExpressionSpecification = ['match', ['get', 'cls'], 0, SUIT_RAMP[0], 1, SUIT_RAMP[1], 2, SUIT_RAMP[2], 3, SUIT_RAMP[3], 4, SUIT_RAMP[4], '#8c8c8c']
+// Hub potential: red (weakest hex) → orange → yellow (middle of the score range) → green → deep blue-green (strongest),
+// interpolated continuously over the score, at one opacity. A saturated yellow sits in the middle because a grey midpoint
+// read as "empty" (team feedback, 4 Dec 2026). The green end leans blue and red and green differ in lightness, so all five
+// stops stay ≥ 9.7 ΔE (OKLab ×100) apart under simulated deuteranopia and protanopia and ≥ 16.8 for normal vision
+// (dataviz palette validator, 4 Dec 2026). Lightness rises from red to yellow and falls from yellow to green, so each half
+// reads in order. Red means "weaker place for a hub", green "stronger"; neither means "already served".
+const SUIT_RAMP = ['#a51f1e', '#d95f19', '#f7cd3a', '#5fce8c', '#157365']
+const SUIT_STOPS = [0, 0.25, 0.5, 0.75, 1]
+const SUIT_COLOR: ExpressionSpecification = ['interpolate', ['linear'], ['coalesce', ['get', 'v'], 0.5], ...SUIT_STOPS.flatMap((x, i) => [x, SUIT_RAMP[i]])] as ExpressionSpecification
+const SUIT_OPACITY = 0.62
+const rgbOf = (h: string) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16))
+/** Legend bar: the map's colours at the map's opacity, over paper. */
+const SUIT_GRADIENT = `linear-gradient(to right, ${SUIT_RAMP.map((c) => `rgba(${rgbOf(c).join(', ')}, ${SUIT_OPACITY})`).join(', ')})`
+
+/** The same colour as SUIT_COLOR (linear RGB interpolation, as MapLibre's 'interpolate') for the heat map raster. */
+const suitRgb = (v: number): [number, number, number] => {
+  const x = Math.min(1, Math.max(0, v)) * (SUIT_RAMP.length - 1), i = Math.min(SUIT_RAMP.length - 2, Math.floor(x)), f = x - i
+  const a = rgbOf(SUIT_RAMP[i]), b = rgbOf(SUIT_RAMP[i + 1])
+  return [0, 1, 2].map((k) => Math.round(a[k] + (b[k] - a[k]) * f)) as [number, number, number]
+}
+
+/** Heat map view: the smoothed score surface (lib/suitability.js scoreSurface) painted into a PNG for an image source. */
+type Corners = [[number, number], [number, number], [number, number], [number, number]]
+function surfaceImage(sf: ReturnType<typeof scoreSurface>) {
+  if (!sf.corners || !sf.width) return null
+  const canvas = document.createElement('canvas')
+  canvas.width = sf.width; canvas.height = sf.height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  const img = ctx.createImageData(sf.width, sf.height)
+  for (let k = 0; k < sf.v.length; k++) {
+    if (!(sf.a[k] > 0)) continue
+    const [r, g, b] = suitRgb(sf.v[k])
+    img.data.set([r, g, b, Math.round(255 * SUIT_OPACITY * sf.a[k])], 4 * k)
+  }
+  ctx.putImageData(img, 0, 0)
+  return { url: canvas.toDataURL('image/png'), coordinates: sf.corners as Corners }
+}
+
 const C = { ink: '#1a1a1a', boundary: '#8c8c8c', ochre: '#b8890f', green: '#2f7d3a', cost: '#b3261e', paper: '#fdfdfb', truck: '#e2401a' }
 
-export type HexLayer = 'off' | 'suit' | 'demand'
+export type HexLayer = 'off' | 'hex' | 'heat' | 'demand'
 export type MapLayers = { catchments: boolean; hexes: HexLayer; context: boolean; trucks: boolean; tour: boolean; network: 0 | 1 | 2 | 3 }
 
 type Props = {
@@ -71,8 +105,13 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
   const [legendChoice, setLegendChoice] = useState(false)
   const legendOpen = legendChoice && !trayOpen
   const [hexHover, setHexHover] = useState<string | null>(null)
-  const showSuit = layers.hexes === 'suit' && !!suit
+  const showSuit = (layers.hexes === 'hex' || layers.hexes === 'heat') && !!suit
   const hoverId = showSuit ? hexHover : null
+  const heatImage = useMemo(() => {
+    if (layers.hexes !== 'heat' || !suit || !suit.check) return null
+    const pts = suit.pts.features.map((f) => ({ ll: (f.geometry as Point).coordinates as [number, number], v: f.properties!.v as number }))
+    return surfaceImage(scoreSurface(pts, suit.check.across_m))
+  }, [layers.hexes, suit])
   const hoverAt = hoverId ? suit?.centres.get(hoverId) : undefined
   const setLegendOpen = (v: boolean) => setLegendChoice(v)
 
@@ -176,9 +215,12 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
         <span className="flex items-center gap-2">
           <span className="font-semibold">{t.hexLabel}</span>
           <Segmented
-            size="sm" fit className="w-auto min-w-[220px]" label={t.hexLabel} value={layers.hexes}
+            size="sm" fit className="w-auto min-w-[300px]" label={t.hexLabel} value={layers.hexes}
             onChange={(v) => set({ hexes: v as HexLayer })}
-            options={[{ value: 'off', label: t.hexOff }, { value: 'suit', label: t.hexSuit }, { value: 'demand', label: t.hexDemand }]}
+            options={[
+              { value: 'off', label: t.hexOff }, { value: 'hex', label: t.hexSuit, title: t.hexSuitTitle },
+              { value: 'heat', label: t.hexHeat, title: t.hexHeatTitle }, { value: 'demand', label: t.hexDemand },
+            ]}
           />
         </span>
         {([['catchments', t.layerCatchments], ['context', t.layerContext], ['trucks', t.layerTrucks], ['tour', t.layerTour]] as const).map(([k, label]) => (
@@ -236,10 +278,21 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
 
             {showSuit && (
               <Source id="suit" type="geojson" data={suit.fc}>
-                {/* knocked-out hexes (protected area, water) recede in faint ink; the rest carry their quintile colour */}
+                {/* Hexagons: continuous red → yellow → green by score; knocked-out hexes (protected area, water) recede in faint ink.
+                    Heat map: the hexes stay, invisible, so hover and tap still find the hex under the pointer. */}
                 <Layer id="suit-fill" type="fill" beforeId={offline ? 'base-streets' : ROADS_BELOW}
-                  paint={{ 'fill-color': SUIT_COLOR, 'fill-opacity': ['case', ['<', ['get', 'cls'], 0], 0.22, 0.62], 'fill-outline-color': 'rgba(253,253,251,0.7)' }} />
+                  paint={{
+                    'fill-color': ['case', ['<', ['get', 'cls'], 0], C.boundary, SUIT_COLOR],
+                    'fill-opacity': layers.hexes === 'heat' ? 0 : ['case', ['<', ['get', 'cls'], 0], 0.22, SUIT_OPACITY],
+                    'fill-outline-color': layers.hexes === 'heat' ? 'rgba(0,0,0,0)' : 'rgba(253,253,251,0.7)',
+                  }} />
                 <Layer id="suit-hover" type="line" filter={['==', ['get', 'h3'], hoverId ?? '']} paint={{ 'line-color': C.ink, 'line-width': 2 }} />
+              </Source>
+            )}
+            {heatImage && (
+              <Source id="suit-heat" type="image" url={heatImage.url} coordinates={heatImage.coordinates}>
+                <Layer id="suit-heat" type="raster" beforeId={offline ? 'base-streets' : ROADS_BELOW}
+                  paint={{ 'raster-opacity': 1, 'raster-resampling': 'linear', 'raster-fade-duration': 0 }} />
               </Source>
             )}
 
@@ -309,7 +362,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
 
             {hoverId && hoverAt && suit?.results.get(hoverId) && (
               <Marker longitude={hoverAt[0]} latitude={hoverAt[1]} anchor="left" offset={[20, 0]} style={{ zIndex: 4, pointerEvents: 'none' }}>
-                <HexTag r={suit.results.get(hoverId)!} lang={lang} t={t} />
+                <HexTag r={suit.results.get(hoverId)!} lang={lang} t={t} served={!!suit.served} />
               </Marker>
             )}
 
@@ -349,7 +402,12 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
               <span className="caps">{t.legendHead}</span>
             </button>
             {/* folded: only the key needed to read the hex colours */}
-            {!legendOpen && showSuit && <Ramp colors={SUIT_RAMP} low={t.lgSuitLow} high={t.lgSuitHigh} />}
+            {!legendOpen && showSuit && (
+              <span className="flex items-center gap-1.5">
+                {suit.served ? fill(t.lgSuitServedShort, { k: suit.served.k }) : t.lgSuit}
+                <Ramp colors={SUIT_RAMP} continuous={SUIT_GRADIENT} low={t.lgSuitLow} high={t.lgSuitHigh} />
+              </span>
+            )}
             {!legendOpen && layers.hexes === 'demand' && demandBreaks && (
               <span className="flex items-center gap-1.5">{t.hexDemand} <Ramp colors={DEMAND_RAMP} low={`< ${demandBreaks[0]}`} high={`≥ ${demandBreaks[3]}`} /></span>
             )}
@@ -370,7 +428,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, econ, weigh
                   </Key>
                 )}
               </li>
-              {showSuit && suit.breaks && <SuitLegend suit={suit} lang={lang} t={t} />}
+              {showSuit && suit.breaks && <SuitLegend suit={suit} sites={sites} lang={lang} t={t} />}
               {layers.hexes === 'demand' && demandBreaks && (
                 <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span>{t.lgDemand}</span>
@@ -449,14 +507,14 @@ function Schablone({ name, rank, score, per, lang, t, className }: { name: strin
 const criterionLabel = (lang: Lang, key: string) => CRITERIA.find((c) => c.key === key)?.label[lang] ?? key
 
 /** A hex's tag, ruled like the Nutzungsschablone: points and percentile, then its two best and two worst criteria. */
-function HexTag({ r, lang, t }: { r: HexResult; lang: Lang; t: Dict }) {
+function HexTag({ r, lang, t, served }: { r: HexResult; lang: Lang; t: Dict; served: boolean }) {
   const row = (key: string, sign: '+' | '−') => {
     const c = r.contributions.find((x) => x.key === key)
     const v = c ? formatHexCriterion(lang, t, key, c.value) : null
     return (
       <span key={key} className="flex gap-1.5 px-2 py-0.5">
         <b className={cn('w-2 shrink-0', sign === '+' ? 'text-ink' : 'text-cost')} aria-hidden>{sign}</b>
-        <span>{criterionLabel(lang, key)}{v && <span className="text-ink-2">: {v}</span>}</span>
+        <span>{served && key === 'demand_2km' ? t.hexUnserved : criterionLabel(lang, key)}{v && <span className="text-ink-2">: {v}</span>}</span>
       </span>
     )
   }
@@ -483,9 +541,10 @@ function HexTag({ r, lang, t }: { r: HexResult; lang: Lang; t: Dict }) {
   )
 }
 
-/** Legend for the suitability hexes: the five classes, what separates green from red, and why the hexes are this size. */
-function SuitLegend({ suit, lang, t }: { suit: Suitability; lang: Lang; t: Dict }) {
-  const b = suit.breaks!, rc = suit.check, rad = suit.radius
+/** Legend for hub potential: the ramp with its end scores, served hubs, what separates high from low, and the hex size. */
+function SuitLegend({ suit, sites, lang, t }: { suit: Suitability; sites: Site[]; lang: Lang; t: Dict }) {
+  const rc = suit.check, rad = suit.radius, [lo, hi] = suit.range
+  const names = suit.served?.site_ids.map((id) => { const s = sites.find((x) => x.properties.id === id); return s ? siteName(lang, s.properties) : id }).join(', ')
   const anyFail = [...suit.results.values()].some((r) => r.cls < 0)
   const radius = rad.calibrated && rad.err !== null
     ? fill(t.lgSuitRadius, { r: num(lang, rad.r / 1000, 2), n: rad.n, err: num(lang, rad.err * 100, 1) })
@@ -495,7 +554,8 @@ function SuitLegend({ suit, lang, t }: { suit: Suitability; lang: Lang; t: Dict 
     <>
       <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Explain working={<>{t.lgSuitNote} {radius}</>}>{t.lgSuit}</Explain>
-        <Ramp colors={SUIT_RAMP} low={t.lgSuitLow} high={t.lgSuitHigh} labels={[`< ${num(lang, b[0])}`, ...b.map((x) => `≥ ${num(lang, x)}`)]} />
+        <Ramp colors={SUIT_RAMP} continuous={SUIT_GRADIENT} low={t.lgSuitLow} high={t.lgSuitHigh}
+          labels={lo !== null && hi !== null ? [`${num(lang, lo)} ${t.ptsUnit}`, '', '', '', `${num(lang, hi)} ${t.ptsUnit}`] : undefined} />
         {anyFail && <Key sym={<span className="block h-3 w-4 border border-ink-3 bg-ink-3/25" />}>{t.lgSuitExcluded}</Key>}
         {rc && (
           <Explain working={
@@ -514,11 +574,12 @@ function SuitLegend({ suit, lang, t }: { suit: Suitability; lang: Lang; t: Dict 
           </Explain>
         )}
       </li>
+      {suit.served && <li className="text-ink-2">{fill(t.lgSuitServed, { k: suit.served.k, names: names! })}</li>}
       {suit.drivers.length > 0 && (
         <li className="text-ink-2">
           {t.lgSuitWhy}:{' '}
           {suit.drivers.map((d, i) => (
-            <span key={d.key}>{i > 0 && ' · '}<span className="text-ink">{criterionLabel(lang, d.key)}</span> <span className="num">{d.diff > 0 ? '+' : '−'}{num(lang, Math.abs(d.diff))}</span></span>
+            <span key={d.key}>{i > 0 && ' · '}<span className="text-ink">{suit.served && d.key === 'demand_2km' ? t.hexUnserved : criterionLabel(lang, d.key)}</span> <span className="num">{d.diff > 0 ? '+' : '−'}{num(lang, Math.abs(d.diff))}</span></span>
           ))}{' '}{t.ptsUnit}
         </li>
       )}
@@ -526,14 +587,16 @@ function SuitLegend({ suit, lang, t }: { suit: Suitability; lang: Lang; t: Dict 
   )
 }
 
-/** A colour ramp as five touching cells, with optional end words and class labels under the cells. */
-function Ramp({ colors, low, high, labels }: { colors: string[]; low?: string; high?: string; labels?: string[] }) {
+/** A colour ramp as five touching cells, or one continuous bar (a CSS background), with optional end words and labels. */
+function Ramp({ colors, low, high, labels, continuous }: { colors: string[]; low?: string; high?: string; labels?: string[]; continuous?: string }) {
   return (
     <span className="flex items-start gap-1.5">
       {low && <span className="leading-[0.875rem] text-ink-2">{low}</span>}
       <span className="inline-grid grid-cols-5 gap-x-px">
-        {colors.map((c) => <span key={c} className="mt-0.5 h-2.5 w-9" style={{ background: c }} />)}
-        {labels?.map((l, i) => <span key={i} className="num text-[0.6875rem] leading-tight text-ink-2">{l}</span>)}
+        {continuous
+          ? <span className="col-span-5 mt-0.5 h-2.5 w-[184px]" style={{ background: continuous }} />
+          : colors.map((c) => <span key={c} className="mt-0.5 h-2.5 w-9" style={{ background: c }} />)}
+        {labels?.map((l, i) => <span key={i} className={cn('num text-[0.6875rem] leading-tight text-ink-2', i === labels.length - 1 && 'text-right')}>{l}</span>)}
       </span>
       {high && <span className="leading-[0.875rem] text-ink-2">{high}</span>}
     </span>
