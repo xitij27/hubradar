@@ -1,0 +1,94 @@
+id,kfz,map_class,street,ref,px,py,lon,lat,match_m,check,page,verified
+t24_01,2200,K,Römerstraße,K 7,312.1,99.3,7.743077,51.719583,215,,28,false
+t24_02,8200,L,Lipperandstraße,L 518,373.0,86.0,7.7677,51.723197,244,label position read by hand (about 5 px),28,false
+t24_03,10000,L,Lipperandstraße,L 518,305.2,138.8,7.740553,51.709597,237,,28,false
+t24_04,7000,K,Römerstraße,K 7,372.1,149.4,7.767769,51.707213,120,,28,false
+t24_05,12400,L,Lipperandstraße,L 518,238.8,164.0,7.713794,51.702953,210,,28,false
+t24_06,3200,K,Horster Straße,K 12,306.7,169.9,7.74138,51.701765,205,,28,false
+t24_07,2200,K,Horster Straße,K 12,255.8,178.6,7.720794,51.699349,145,,28,false
+t24_08,5600,L,Hammer Straße,L 844,297.1,193.9,7.737654,51.695673,247,,28,false
+t24_09,13600,K,Römerstraße,K 7,399.3,209.4,7.779212,51.692205,103,,28,false
+t24_10,4000,L,Tarnowitzer Straße,L 881,265.3,210.7,7.724875,51.691299,107,,28,false
+t24_11,4600,L,Janssenstraße,L 881,265.9,239.8,7.725324,51.683967,254,,28,false
+t24_12,10000,B,Münsterstraße,B 63,445.2,130.6,7.797301,51.712259,199,,28,false
+t24_13,4000,K,Vogelsang,K 5,476.1,145.3,7.809937,51.708681,139,,28,false
+t24_14,9400,B,Münsterstraße,B 63,458.0,164.4,7.80272,51.703792,166,,28,false
+t24_15,9400,L,Ahlener Straße,L 811,557.0,109.0,7.842527,51.718159,44,label position read by hand (about 5 px),28,false
+t24_16,9600,L,Ahlener Straße,L 811,518.5,171.8,7.827312,51.702175,200,,28,false
+t24_17,8600,L,Dolberger Straße,L 507,612.6,158.0,7.865399,51.706028,245,,28,false
+t24_18,12200,K,Warendorfer Straße,K 12,425.1,176.6,7.789455,51.70058,254,,28,false
+t24_19,7600,L,Lippestraße,L 736,627.6,189.9,7.871685,51.698046,191,,28,false
+t24_20,11200,L,Bockumer Weg,L 507,456.6,213.1,7.802476,51.691511,231,,28,false
+t24_21,18000,,Ostenallee,L 736,572.5,213.8,7.849487,51.691804,173,line colour unclear (purple or pink),28,false
+t24_22,11200,,Alter Uentroper Weg,K 2,641.9,214.1,7.877637,51.692001,176,line colour unclear (purple or pink),28,false
+t24_23,10400,L,Lippestraße,L 736,697.0,180.0,7.899777,51.700808,135,label position read by hand (about 5 px),28,false
+t24_24,8600,L,Lippestraße,L 736,776.0,183.0,7.931843,51.700348,123,label position read by hand (about 5 px),28,false
+t24_25,3600,K,Alter Uentroper Weg,K 2,684.3,212.9,7.894827,51.692467,170,,28,false
+t24_26,2800,K,Alter Uentroper Weg,K 2,762.0,209.8,7.926323,51.69354,229,,28,false
+t24_27,2800,L,Lippestraße,L 736,844.8,211.1,7.959915,51.693515,296,also near L 822 Dolberger Straße (414 m),28,false
+t24_28,9000,L,Wittekindstraße,L 507,292.1,236.1,7.735922,51.685015,219,,28,false
+t24_29,23000,K,Radbodstraße,K 7,388.4,246.3,7.775042,51.682857,174,,28,false
+t24_30,9600,K,Hafenstraße,K 17,364.2,267.6,7.765375,51.677386,220,,28,false
+t24_31,10000,K,Johannes-Rau-Straße,K 17,314.8,277.7,7.745417,51.674628,108,,28,false
+t24_32,7200,K,Dortmunder Straße,K 7,392.1,288.1,7.776826,51.672337,199,,28,false
+t24_33,,L,Am Lausbach,L 881,269.0,280.0,7.726865,51.673848,131,unreadable: covered by the city boundary line (9800 or 6800); label position read by hand (about 5 px),28,false
+t24_34,7000,K,Johannes-Rau-Straße,K 17,265.4,310.0,7.725618,51.666271,272,no road parallel to the label nearby,28,false
+t24_35,6400,L,Zum Torksfeld,L 881,297.9,306.5,7.738767,51.667295,176,,28,false
+t24_36,9000,L,Dortmunder Straße,L 736,284.8,324.3,7.733582,51.662751,260,,28,false
+t24_37,16200,L,Dortmunder Straße,L 736,339.0,317.0,7.755499,51.664826,266,label position read by hand (about 5 px),28,false
+t24_38,13400,L,Dortmunder Straße,L 736,234.0,324.0,7.71299,51.662603,262,label position read by hand (about 5 px),28,false
+t24_39,,K,Am Tibaum,K 4,200.0,309.0,7.699102,51.666232,247,unreadable: covered by the city boundary line (4200 or 6200); label position read by hand (about 5 px),28,false
+t24_40,16000,L,Dortmunder Straße,L 736,181.0,341.4,7.691636,51.65798,178,,28,false
+t24_41,3600,K,Sandbochumer Straße,K 4,225.4,352.3,7.709707,51.655432,199,,28,false
+t24_42,8600,L,Fangstraße,L 881,328.7,355.2,7.751589,51.655153,186,,28,false
+t24_43,17400,L,Kamener Straße,L 664,376.3,350.1,7.770844,51.656642,142,,28,false
+t24_44,5800,K,Weetfelder Straße,K 35,385.1,378.3,7.774602,51.649571,177,,28,false
+t24_45,4600,K,Sandbochumer Straße,K 4,267.6,393.1,7.727097,51.645334,201,,28,false
+t24_46,12600,,Hafenstraße,K 17,416.8,259.8,7.786649,51.679574,235,line colour unclear (purple or pink),28,false
+t24_47,18000,L,Hafenstraße,L 664,456.4,248.8,7.802632,51.682512,171,,28,false
+t24_48,7400,K,Caldenhofer Weg,K 1,548.5,270.8,7.840121,51.677341,173,,28,false
+t24_49,11800,L,Ahornallee,L 670,604.0,287.0,7.862726,51.673477,194,label position read by hand (about 5 px),28,false
+t24_50,7000,K,Ostwennemarstraße,K 10,629.7,275.4,7.873072,51.676502,147,,28,false
+t24_51,8800,L,Soester Straße,L 670,647.9,299.6,7.880602,51.670472,239,,28,false
+t24_52,4600,K,Östingstraße,K 44,465.4,317.5,7.806737,51.665232,117,,28,false
+t24_53,7800,K,Günterstraße,K 11,442.1,342.0,7.797456,51.65896,156,,28,false
+t24_54,20200,B,Werler Straße,B 63,546.4,331.0,7.839657,51.662158,232,,28,false
+t24_55,8800,K,Caldenhofer Weg,K 1,585.8,310.5,7.855496,51.667482,237,also near K 8 Dr.-Loeb-Caldenhof-Straße (379 m),28,false
+t24_56,4200,K,Caldenhofer Weg,K 1,605.2,331.7,7.863494,51.662214,154,,28,false
+t24_57,2000,K,Caldenhofer Weg,K 1,637.3,354.4,7.876646,51.656618,251,no road parallel to the label nearby,28,false
+t24_58,3000,K,Hellweg,K 3,510.3,353.6,7.825172,51.656316,188,,28,false
+t24_59,2200,L,Frielinghauser Straße,L 667,796.1,259.3,7.940446,51.681188,209,,28,false
+t24_60,6000,L,Soester Straße,L 670,729.4,327.3,7.913809,51.6638,185,,28,false
+t24_61,4600,K,Grönebergstraße,K 10,671.4,330.4,7.890319,51.662799,188,,28,false
+t24_62,4400,K,Grönebergstraße,K 10,662.7,363.3,7.886995,51.654472,218,,28,false
+t24_63,1400,L,Frielinghauser Straße,L 667,787.5,329.6,7.937373,51.663436,200,,28,false
+t24_64,5600,L,Soester Straße,L 670,771.3,368.1,7.931035,51.653671,290,also near L 667 Frielinghauser Straße (348 m),28,false
+t24_65,73600,A,,A 2,731.1,379.7,7.914814,51.650598,220,,28,false
+t24_66,5200,L,Soester Straße,L 667,796.0,390.0,7.941174,51.648241,201,label position read by hand (about 5 px),28,false
+t24_67,1600,K,Caldenhofer Weg,K 1,697.4,396.4,7.90126,51.646261,187,,28,false
+t24_68,17000,L,Kamener Straße,L 664,323.1,399.8,7.749629,51.643887,340,,28,false
+t24_69,5000,K,Große Werlstraße,K 9,354.2,409.3,7.762294,51.641626,239,,28,false
+t24_70,6400,K,Wiescherhöfener Straße,K 9,388.6,417.7,7.776288,51.639655,264,,28,false
+t24_71,78000,A,,A 1,172.4,440.0,7.688868,51.633088,198,,28,false
+t24_72,3600,L,Alte Landwehrstraße,L 664,217.1,434.6,7.706934,51.63465,242,,28,false
+t24_73,6400,L,Kamener Straße,L 654,288.1,433.1,7.735683,51.635341,192,,28,false
+t24_74,10200,L,Bönener Straße,L 665,311.5,452.3,7.745295,51.630604,191,,28,false
+t24_75,5800,L,Kamener Straße,L 654,249.3,459.9,7.720157,51.628416,199,,28,false
+t24_76,1800,K,Provinzialstraße,K 13,389.8,448.1,7.77698,51.631997,254,,28,false
+t24_77,4800,L,Kamener Straße,L 654,194.5,495.2,7.698217,51.619274,216,,28,false
+t24_78,2600,K,Martinstraße,K 11,458.2,398.0,7.804353,51.644911,204,,28,false
+t24_79,3600,K,Hellweg,K 3,491.7,391.7,7.817884,51.646636,183,,28,false
+t24_80,5400,K,Wiescherhöfener Straße,K 9,433.1,416.9,7.79431,51.640043,236,,28,false
+t24_81,4400,K,Auf der Becke,K 9,470.4,420.1,7.809442,51.63939,255,,28,false
+t24_82,1600,K,Hellweg,K 3,485.7,441.4,7.81578,51.634084,172,,28,false
+t24_83,1800,K,Weetfelder Straße,K 35,420.4,448.6,7.789378,51.631999,184,,28,false
+t24_84,1800,K,Osterbönener Weg,K 35,423.8,485.8,7.791004,51.622637,253,,28,false
+t24_85,83400,A,,A 2,479.5,478.7,7.813514,51.624656,211,,28,false
+t24_86,8400,L,Unnaer Straße,L 667,536.5,465.8,7.836514,51.628139,116,,28,false
+t24_87,21000,B,Werler Straße,B 63,566.5,432.6,7.848453,51.636628,228,,28,false
+t24_88,8600,L,Oberster Kamp,L 667,582.0,484.0,7.855058,51.623733,232,,28,false
+t24_89,18400,B,Werler Straße,B 63,575.8,514.4,7.852741,51.616045,209,,28,false
+t24_90,3000,K,An der Lohschule,K 10,617.9,419.6,7.869193,51.640107,215,,28,false
+t24_91,2600,L,Im Zengerott,L 667,696.5,435.9,7.901136,51.636301,189,,28,false
+t24_92,6400,L,Caldenhofer Weg,L 667,766.0,439.0,7.929308,51.635779,102,label position read by hand (about 5 px),28,false
+t24_93,600,K,Illinger Straße,K 14,732.0,462.7,7.915678,51.629679,212,,28,false
