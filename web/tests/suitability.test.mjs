@@ -258,6 +258,8 @@ test('streetNear: the nearest named street within the limit, else null', () => {
   const ctx = { type: 'FeatureCollection', features: [line(51.68, 'Near'), line(51.69, 'Far'), line(51.6809, null)] };
   assert.equal(streetNear(ctx, [7.81, 51.681]), 'Near'); // ~111 m; the closer unnamed line does not count
   assert.equal(streetNear(ctx, [7.81, 51.685]), null); // ~556 m from both
+  assert.equal(streetNear(ctx, [7.81, 51.6845], 600, new Set(['Far'])), 'Near'); // Far is nearer (~556 vs ~500 m) but taken
+  assert.equal(streetNear(ctx, [7.81, 51.681], 400, new Set(['Near'])), null); // no other name within the limit
 });
 
 test('space: a hex has room when a plot lies within PLOT_RADIUS_M of its centre; in water it never has; no plot layer: unknown', () => {

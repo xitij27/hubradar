@@ -29,10 +29,12 @@ export const PICKS = 5
 
 type Pick = { id: string; result: Result; feature: { properties: { id: string; centre: [number, number]; ko: Site['properties']['ko']; m: Site['properties']['m'] } }; xy: number[] }
 
-/** A hex as a site in the shape the entry, map and compare tray read: named after the nearest major street, with the plots
- *  around it. Plot fields (area, owner, notes) are unknown for a hex and stay empty. */
-function hexSite(p: Pick, context: FeatureCollection | null, t: Dict): Site {
-  const ll = p.feature.properties.centre, street = streetNear(context, ll)
+/** A hex as a site in the shape the entry, map and compare tray read: named after the nearest major street not yet in
+ *  `taken` (so two areas in the list never share a name; none left within reach: its coordinates), with the plots around
+ *  it. Adds its street to `taken`. Plot fields (area, owner, notes) are unknown for a hex and stay empty. */
+function hexSite(p: Pick, context: FeatureCollection | null, t: Dict, taken: Set<string>): Site {
+  const ll = p.feature.properties.centre, street = streetNear(context, ll, undefined, taken)
+  if (street) taken.add(street)
   return {
     type: 'Feature', geometry: { type: 'Point', coordinates: ll },
     properties: {
@@ -66,8 +68,10 @@ export function usePicks(suit: Suitability | null, context: FeatureCollection | 
       return !taken.has(id) && result && feature ? [{ id, result, feature, xy: proj(feature.properties.centre) }] : []
     })
   }, [suit, picks, extraKey])
-  const sites = useMemo<Site[]>(() => picks.map((p) => hexSite(p, context, t)), [picks, context, t])
-  const otherSites = useMemo<Site[]>(() => others.map((p) => hexSite(p, context, t)), [others, context, t])
+  // names in rank order, then the extra hexes, so a higher-ranked area keeps the nearest street
+  const named = useMemo(() => { const taken = new Set<string>(); return { sites: picks.map((p) => hexSite(p, context, t, taken)), taken } }, [picks, context, t])
+  const sites = named.sites
+  const otherSites = useMemo<Site[]>(() => { const taken = new Set(named.taken); return others.map((p) => hexSite(p, context, t, taken)) }, [others, context, t, named])
   const results = useMemo<Result[]>(() => picks.map((p, i) => ({ ...p.result, rank: i + 1 })), [picks])
   const otherResults = useMemo<Result[]>(() => others.map((p) => ({ ...p.result, rank: null })), [others])
   const econ = useMemo(() => {

@@ -71,7 +71,7 @@ Click a site → select; click it again (map or ranking) or use the × in the si
 
 ## Site card ("Steckbrief")
 
-1. Name ("Area <nearest named major street>", else the hex's coordinates), type "hex area"; badges (verify location, to verify). Distances read as straight-line km (`formatHexCriterion`), and `feeder_min` is named "Distance to motorway exit", since for a hex it is not a drive time (`hexCriterionLabel`); a note says the hex is an area, not a plot. Below the knock-outs: the plots within 300 m (type, OSM name, m², distance; `plotsNear`), with the note that OSM does not know whether a plot is free.
+1. Name ("Area <nearest named major street>" not already used by a higher-ranked area or, for a hex opened from the map, by the list; else the hex's coordinates), type "hex area"; badges (verify location, to verify). Distances read as straight-line km (`formatHexCriterion`), and `feeder_min` is named "Distance to motorway exit", since for a hex it is not a drive time (`hexCriterionLabel`); a note says the hex is an area, not a plot. Below the knock-outs: the plots within 300 m (type, OSM name, m², distance; `plotsNear`), with the note that OSM does not know whether a plot is free.
 2. Score (big) and rank; "why" bars per criterion grouped by dimension: points vs max (missing values marked).
 3. Strengths (top 3) and weaknesses (top 3) as plain sentences using criterion labels and values.
 4. Knock-out checklist with ✓ / ✗ / ? per `KO_LABELS`.

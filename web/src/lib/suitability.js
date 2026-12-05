@@ -540,13 +540,17 @@ export function pickHexes(results, features, spacing, n = 5) {
   return picks;
 }
 
-/** Name of the nearest named `streets` line in context.geojson within maxM metres of ll ([lon, lat]), else null. */
-export function streetNear(context, ll, maxM = 400) {
+/** Name of the nearest named `streets` line in context.geojson within maxM metres of ll ([lon, lat]), else null.
+ *  Names in `skip` do not count, so a list can give each area its own name.
+ * @param {number} [maxM]
+ * @param {Set<string> | null} [skip]
+ */
+export function streetNear(context, ll, maxM = 400, skip = null) {
   const proj = projector(ll[1]), p = proj(ll);
   let best = null, d = maxM;
   for (const f of (context && context.features) || []) {
     const pr = f.properties || {}, g = f.geometry;
-    if (pr.layer !== 'streets' || !pr.name || !g) continue;
+    if (pr.layer !== 'streets' || !pr.name || !g || (skip && skip.has(pr.name))) continue;
     const lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
     const dd = distToLines(p, lines.map((l) => l.map(proj)));
     if (dd < d) { d = dd; best = pr.name; }

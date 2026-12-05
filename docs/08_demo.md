@@ -12,12 +12,12 @@ The pitch is 5 minutes; the live demo gets 90 seconds (1:10–2:40). Since contr
 
 Numbers as of the real export of 5 Dec 2026, after rest areas were dropped from the motorway exits (H3 level 10, reach radius 1.6 km, default scenario IML 2022), computed with the app's own functions (`lib/suitability.js`, `lib/model.js`):
 
-- Balanced top 5: Theodor-Heuss-Platz 67, Dortmunder Straße 62, Münsterstraße 60, Dortmunder Straße 60, Werler Straße 60 points (two different areas along Dortmunder Straße). 1,780 of 4,321 hexes have no plot within 300 m and are excluded.
+- Balanced top 5: Theodor-Heuss-Platz 67, Dortmunder Straße 62, Münsterstraße 60, Zum Torksfeld 60, Werler Straße 60 points. 1,780 of 4,321 hexes have no plot within 300 m and are excluded.
 - #1: the area named after Theodor-Heuss-Platz; strengths `demand_2km` 4,136 parcels/day, `stem_km` 0.0 km, parking pressure 83 %; weakness: 6.1 km straight-line to the nearest motorway exit.
 - Economics of #1, DPD alone → all carriers: +€0.71 → +€0.32 per parcel (extra cost, not a saving); what it would take, all carriers: 168 parcels per bike, or vans 27 % slower in the centre; no participation level alone is enough.
 - Hubs placed in turn on each new #1: +4,136, +2,741, +1,956 parcels/day; together 20 %, 34 %, 44 % of all parcels in Hamm. The second #1 is the area at Hammer Straße, the third the area at Hafenstraße. A click a few metres off the hex centre changes these figures slightly, so say "about".
 - Plots of #1 within 300 m (OpenStreetMap): a 4,665 m² car park at 100 m, an 831 m² parking garage at 120 m, a 1,754 m² car park at 150 m. OSM knows type and size, not whether a plot is free.
-- An area's name is the nearest named main road, not an address. Distances in the entry are straight-line.
+- An area's name is the nearest named main road, not an address; when a higher-ranked area already has that name, the next nearest (so #4, nearest to Dortmunder Straße like #2, is named after Zum Torksfeld, 91 m away). Distances in the entry are straight-line.
 
 Backup: a recorded video of exactly this path (record Sat 10:00), plus screenshots in the slides. If the projector laptop is offline, the fallback basemap must still show streets and water.
 
