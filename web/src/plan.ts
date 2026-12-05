@@ -28,12 +28,22 @@ export const scenarioInput = (s: Scenario) => ({ ...EVIDENCE.bench, c: PARTICIPA
 export const PICKS = 5
 
 /**
- * When the ranking stops: a hex is listed only if a new hub there keeps at least one cargo bike busy in the scenario,
- * i.e. its unserved parcels within reach × bike-suitable share × participation fill one rider's day (lib/model.js
- * run(): fte = bike parcels ÷ parcels per bike ≥ 1). Below that a rider is paid for a part-empty bike. The score cannot
- * be the stop: it is min-max over the hexes left, so some hex always scores high (docs/03_scoring.md, When to stop).
+ * When the ranking stops (docs/03_scoring.md, When to stop). The network is planned for a shared hub, the concept of
+ * this tool (docs/01_context.md), whatever "Who uses the hub" says; that setting changes the € figures only. A hex is
+ * listed only if a new hub there would fill the smallest hub: Fraunhofer IML Herne 2022 p. 16 asks for ≥ 100 m² indoors
+ * at about 20 m² per cargo bike, and with 15 m² for staff (IHK) that holds 4 bikes (lib/model.js: area = max(100,
+ * 20 × bikes + 15)). In riders: run() fte ≥ 4 with all carriers and the IML 2022 figures, i.e. at least
+ * 4 × 120 ÷ 0.30 = 1,600 unserved parcels a day within reach. Below that the hub pays for empty floor. The score cannot
+ * be the stop: it is min-max over the hexes left, so some hex always scores high.
  */
-export const keepsBikeBusy = (f: { properties: { m: Site['properties']['m'] } }, q: ReturnType<typeof scenarioInput>) => run(siteScenario(f, q)).fte >= 1
+export const SHARED_HUB = { ...EVIDENCE.bench, c: PARTICIPATION.all, lam: 0 }
+export const HUB_MIN_BIKES = 4
+/** Parcels a day within reach that fill the smallest hub: bikes × parcels per bike ÷ bike-suitable share (1,600). */
+export const HUB_MIN_PARCELS = (HUB_MIN_BIKES * SHARED_HUB.pb) / SHARED_HUB.s
+type HexSite = { properties: { m: Site['properties']['m'] } }
+/** Riders (full bikes) a shared hub here would keep busy. */
+export const hubBikes = (f: HexSite) => run(siteScenario(f, SHARED_HUB)).fte
+export const fillsSmallestHub = (f: HexSite) => hubBikes(f) >= HUB_MIN_BIKES
 
 type Pick = { id: string; result: Result; feature: { properties: { id: string; centre: [number, number]; ko: Site['properties']['ko']; m: Site['properties']['m'] } }; xy: number[] }
 
@@ -64,11 +74,13 @@ function hexSite(p: Pick, context: FeatureCollection | null, t: Dict, taken: Set
  */
 export function usePicks(suit: Suitability | null, context: FeatureCollection | null, scenario: Scenario, t: Dict, extra: string[] = []) {
   const spacing = suit?.radius.r ?? 0
-  const picks = useMemo<Pick[]>(() => {
-    if (!suit) return []
-    const q = scenarioInput(scenario)
-    return pickHexes(suit.results, suit.features, spacing, PICKS, (f: Pick['feature']) => keepsBikeBusy(f, q))
-  }, [suit, spacing, scenario])
+  const picks = useMemo<Pick[]>(() => (suit ? pickHexes(suit.results, suit.features, spacing, PICKS, fillsSmallestHub) : []), [suit, spacing])
+  // when the list runs short: the most bikes a new shared hub could fill anywhere left (the end note names it)
+  const bestLeft = useMemo(() => {
+    if (!suit || picks.length === PICKS) return null
+    const open = suit.features.filter((f) => { const r = suit.results.get(f.properties.id); return r && r.score !== null && r.ko !== 'fail' })
+    return open.reduce((best, f) => Math.max(best, hubBikes(f)), 0)
+  }, [suit, picks])
   // the extra hexes in pickHexes' shape; keyed by the ids' text, so a new array with the same ids changes nothing
   const extraKey = extra.join(' ')
   const others = useMemo<Pick[]>(() => {
@@ -92,7 +104,7 @@ export function usePicks(suit: Suitability | null, context: FeatureCollection | 
   }, [sites, otherSites, scenario])
   const byId = useMemo(() => new Map([...sites, ...otherSites].map((f) => [f.properties.id, f])), [sites, otherSites])
   const resultById = useMemo(() => new Map([...results, ...otherResults].map((r) => [r.id, r])), [results, otherResults])
-  return { sites, results, econ, byId, resultById, scored: results.length }
+  return { sites, results, econ, byId, resultById, scored: results.length, bestLeft }
 }
 
 /** Detail for the open site: break-even conditions, curve and chance, in the current scenario. */

@@ -289,18 +289,22 @@ test('pickHexes(keep): hexes that fail the test are skipped, the next one takes 
   assert.deepEqual(pickHexes(results, features, radius.r, 5, () => false), []);
 });
 
-test('when to stop: with DPD alone (IML 2022 figures) the hubs stop at 3, where no area left keeps a cargo bike busy', () => {
-  // plan.ts keepsBikeBusy: a new hub's bike parcels (lib/model.js run()) fill at least one rider's day
-  const q = { ...EVIDENCE.bench, c: PARTICIPATION.dpd, lam: 0 };
-  const keep = (f) => run(siteScenario(f, q)).fte >= 1;
+test('when to stop: hubs go on until no area left would fill the smallest shared hub (4 cargo bikes): 5 hubs', () => {
+  // plan.ts fillsSmallestHub: a shared hub (all carriers, IML 2022 figures) keeps >= 4 riders busy (lib/model.js run());
+  // 4 bikes fill the 100 m² minimum: model.js area = max(100, 20 × bikes + 15)
+  const q = { ...EVIDENCE.bench, c: PARTICIPATION.all, lam: 0 };
+  assert.equal(Math.max(100, 20 * 4 + 15), 100);
+  assert.ok(Math.max(100, 20 * 5 + 15) > 100);
+  const keep = (f) => run(siteScenario(f, q)).fte >= 4;
   const base = hexBase(demand, context, reach), placed = [];
   for (;;) {
     const hs = hexSites(demand, context, reach, placed, base);
     const top = pickHexes(scoreHexes(hs.features, PROFILES.bal).results, hs.features, hs.radius.r, 1, keep)[0];
     if (!top || placed.length > 10) break;
+    assert.ok(top.feature.properties.m.demand_2km >= 1600 - 1e-6, 'at least 4 × 120 ÷ 0.30 parcels a day within reach');
     placed.push(top.feature.properties.centre);
   }
-  assert.equal(placed.length, 3);
+  assert.equal(placed.length, 5);
 });
 
 test('pressure: a hex near a counted street over 3 million vehicles a year is pressured; a quieter or farther street is not', () => {

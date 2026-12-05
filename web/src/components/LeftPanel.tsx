@@ -8,7 +8,7 @@ import { Slider } from '@/components/ui/slider'
 import { RankMark } from '@/components/RankMark'
 import { fill, type Dict, type Lang } from '@/i18n'
 import { num, pct } from '@/format'
-import { PICKS, type Dim, type Econ, type Result, type Scenario, type Weights } from '@/plan'
+import { HUB_MIN_BIKES, HUB_MIN_PARCELS, PICKS, type Dim, type Econ, type Result, type Scenario, type Weights } from '@/plan'
 import type { Site } from '@/data'
 import { cn } from '@/lib/utils'
 
@@ -22,6 +22,8 @@ type Props = {
   onToggle: (id: string) => void
   /** sets a new hub at [lon, lat]: the ranking's rank circle does it on hover, as "+" */
   onPlace?: (ll: [number, number]) => void
+  /** when the ranking runs short: the most bikes a new shared hub could fill anywhere left (plan.ts usePicks) */
+  bestLeft?: number | null
 }
 
 /** Whose priorities count and which scenario the € figures use. */
@@ -131,7 +133,7 @@ function useTravellingRows(order: string) {
   return (id: string) => (el: HTMLElement | null) => { if (el) rows.current.set(id, el); else rows.current.delete(id) }
 }
 
-export function Ranking({ lang, t, results, scored, byId, selected, onSelect, onToggle, compare, onPlace, scenario }: Props) {
+export function Ranking({ lang, t, results, scored, byId, selected, onSelect, onToggle, compare, onPlace, bestLeft }: Props) {
   // With a mouse, a rank circle turns into "+" on hover and places a hub there; a touch screen cannot hover, so a tap on
   // it opens the site like the rest of the row.
   const canHover = useMemo(() => window.matchMedia('(hover: hover)').matches, [])
@@ -203,10 +205,11 @@ export function Ranking({ lang, t, results, scored, byId, selected, onSelect, on
           })}
         </tbody>
       </table>
-      {/* fewer than PICKS: the ranking ends where a new hub would no longer keep a cargo bike busy (plan.ts keepsBikeBusy) */}
+      {/* fewer than PICKS: the ranking ends where a new shared hub would not fill the smallest hub (plan.ts fillsSmallestHub) */}
       {results.length < PICKS && (
         <p role="status" className="mt-2 border-l-2 border-ink pl-2 text-[0.8125rem]">
-          {fill(results.length ? t.rankingEnd : t.rankingNone, { pb: scenario.pb, who: t[`part_${scenario.part}` as keyof Dict] })}
+          {!results.length && <b className="block">{t.rankingDone}</b>}
+          {fill(results.length ? t.rankingEnd : t.rankingNone, { b: HUB_MIN_BIKES, d: num(lang, HUB_MIN_PARCELS), x: num(lang, bestLeft ?? 0, 1) })}
         </p>
       )}
       {results.length > 0 && <p className="mt-2 text-[0.8125rem] text-ink-2">{t.keysHint}</p>}

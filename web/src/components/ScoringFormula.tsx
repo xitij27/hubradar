@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/
 import { CRITERIA, normaliseWeights } from '@/lib/scoring.js'
 import { MAJOR_ROAD_BUFFER_M, MAJOR_ROAD_KFZ, NETWORK_RADIUS_M, PLOT_RADIUS_M, PRESSURE_BUFFER_M } from '@/lib/suitability.js'
 import { formatHexCriterion, hexCriterionLabel } from '@/criteria'
-import { PICKS, type Dim, type Weights } from '@/plan'
+import { HUB_MIN_BIKES, PICKS, type Dim, type Weights } from '@/plan'
 import { fill, type Dict, type Lang } from '@/i18n'
 import { num } from '@/format'
 
@@ -145,7 +145,7 @@ export function ScoringFormula({ lang, t, weights, radius, example, results }: {
 
         <ul className="mt-4 space-y-1 border-t border-ink pt-3 text-[0.8125rem]">
           <li>{fill(t.fxExcluded, { plot: PLOT_RADIUS_M })}</li>
-          <li>{fill(t.fxRank, { n: PICKS, r })}</li>
+          <li>{fill(t.fxRank, { n: PICKS, r, b: HUB_MIN_BIKES })}</li>
           <li className="text-ink-2">{t.fxEcon}</li>
         </ul>
       </DialogContent>

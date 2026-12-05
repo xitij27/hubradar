@@ -38,7 +38,7 @@ state = {
 }
 ```
 
-On any change: score every hex (`scoreHexes`, i.e. `scoreSites` per hex), recolour the map, and take the 5 best hexes a reach radius r* apart (`pickHexes`) as the ranked list, counting only hexes where a new hub would keep at least one cargo bike busy in the scenario (`plan.ts` `keepsBikeBusy`; fewer when fewer pass, with a note why, and none once the network is complete; `03_scoring.md`, When to stop); re-render list, card, compare (`plan.ts` `usePicks`). Placed hubs lower the demand around them, so the list moves on. Since contract v1.8 there is no candidate list (user's decision, 5 Dec 2026).
+On any change: score every hex (`scoreHexes`, i.e. `scoreSites` per hex), recolour the map, and take the 5 best hexes a reach radius r* apart (`pickHexes`) as the ranked list, counting only hexes where a new shared hub would fill the smallest hub, 4 cargo bikes or 1,600 parcels a day within reach, whatever the participation (`plan.ts` `fillsSmallestHub`; fewer when fewer pass, with a note why, and none once the network is complete, with the bikes the best area left would fill; `03_scoring.md`, When to stop); re-render list, card, compare (`plan.ts` `usePicks`). Placed hubs lower the demand around them, so the list moves on. Since contract v1.8 there is no candidate list (user's decision, 5 Dec 2026).
 
 ## Layout
 
