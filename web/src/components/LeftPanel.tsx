@@ -32,11 +32,14 @@ export function Controls(p: Props) {
   )
 }
 
-function Section({ title, aside, children, className }: { title: string; aside?: string; children: React.ReactNode; className?: string }) {
+function Section({ title, aside, action, children, className }: { title: string; aside?: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <section className={cn('border-b border-ink px-4 pt-3 pb-4', className)}>
       <div className="mb-2.5 flex items-baseline justify-between gap-3">
-        <h2 className="caps">{title}</h2>
+        <div className="flex items-center gap-1">
+          <h2 className="caps">{title}</h2>
+          {action}
+        </div>
         {aside && <p className="text-sm text-ink-2">{aside}</p>}
       </div>
       {children}
@@ -48,7 +51,11 @@ function Weighting({ lang, t, weights, onWeight, onResetWeights }: Props) {
   const norm = normaliseWeights(weights) as Weights
   const atStart = (DIMENSIONS as Dim[]).every((d) => weights[d] === PROFILES.bal[d])
   return (
-    <Section title={t.weightsHead} aside={t.weightsHint}>
+    <Section title={t.weightsHead} aside={t.weightsHint} action={
+      <Button type="button" variant="ghost" size="icon" className="size-6" aria-label={t.weightsReset} title={t.weightsReset} disabled={atStart} onClick={onResetWeights}>
+        <RotateCcw aria-hidden />
+      </Button>
+    }>
       <div className="grid grid-cols-2 gap-x-5 gap-y-1.5">
         {(DIMENSIONS as Dim[]).map((d) => (
           <div key={d} className="flex flex-col justify-end">
@@ -65,11 +72,6 @@ function Weighting({ lang, t, weights, onWeight, onResetWeights }: Props) {
             </div>
           </div>
         ))}
-      </div>
-      <div className="mt-1.5 flex justify-end">
-        <Button type="button" variant="ghost" size="sm" className="-mr-2.5" disabled={atStart} onClick={onResetWeights}>
-          <RotateCcw aria-hidden />{t.weightsReset}
-        </Button>
       </div>
     </Section>
   )
