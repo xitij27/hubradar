@@ -10,10 +10,11 @@ The pitch is 5 minutes; the live demo gets 90 seconds (1:10–2:40). Since contr
 | 0:50 | **Hub setzen**, click on #1; then click on the new #1 | "Once a hub stands here, the list moves on: the next hub goes where it adds the most. Two hubs reach a third of all parcels in Hamm." | New-hub tag (+ parcels/day), reach circle, list re-ranks, coverage line in the legend |
 | 1:15 | Done (15 s spare) | | |
 
-Numbers as of the real export of 5 Dec 2026, after rest areas were dropped from the motorway exits (H3 level 10, reach radius 1.6 km, default scenario IML 2022), computed with the app's own functions (`lib/suitability.js`, `lib/model.js`):
+Numbers as of the real export of 5 Dec 2026, after rest areas were dropped from the motorway exits and with traffic counts in parking pressure (H3 level 10, reach radius 1.6 km, default scenario IML 2022), computed with the app's own functions (`lib/suitability.js`, `lib/model.js`):
 
-- Balanced top 5: Theodor-Heuss-Platz 67, Dortmunder Straße 62, Münsterstraße 60, Zum Torksfeld 60, Werler Straße 60 points. 1,780 of 4,321 hexes have no plot within 300 m and are excluded.
-- #1: the area named after Theodor-Heuss-Platz; strengths `demand_2km` 4,136 parcels/day, `stem_km` 0.0 km, parking pressure 83 %; weakness: 6.1 km straight-line to the nearest motorway exit.
+- Balanced top 5: Theodor-Heuss-Platz 68, Dortmunder Straße 63, Münsterstraße 60, Zum Torksfeld 60, Werler Straße 60 points. 1,780 of 4,321 hexes have no plot within 300 m and are excluded.
+- #1: the area named after Theodor-Heuss-Platz; strengths `demand_2km` 4,136 parcels/day, parking pressure 89 %, `stem_km` 0.0 km; weakness: 6.1 km straight-line to the nearest motorway exit.
+- Traffic in the score: counted streets over 3 million vehicles a year count as parking pressure within 100 m. With them the top 5 is the same as without; #1's pressure rises from 83 % to 89 % (`03_scoring.md`, Traffic counts). If asked: "We tested whether the city's traffic counts change the recommendation. They don't."
 - Economics of #1, DPD alone → all carriers: +€0.71 → +€0.32 per parcel (extra cost, not a saving); what it would take, all carriers: 168 parcels per bike, or vans 27 % slower in the centre; no participation level alone is enough.
 - Hubs placed in turn on each new #1: +4,136, +2,741, +1,956 parcels/day; together 20 %, 34 %, 44 % of all parcels in Hamm. The second #1 is the area at Hammer Straße, the third the area at Hafenstraße. A click a few metres off the hex centre changes these figures slightly, so say "about".
 - Plots of #1 within 300 m (OpenStreetMap): a 4,665 m² car park at 100 m, an 831 m² parking garage at 120 m, a 1,754 m² car park at 150 m. OSM knows type and size, not whether a plot is free.

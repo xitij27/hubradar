@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PROFILES, scoreSites } from '../src/lib/scoring.js';
 import {
-  CLASSES, H3_RES, MAX_OUTSIDE, calibrateRadius, classOf, convexHull, drivers, h3Parent, hexBase, hexCells, hexGrid, hexSites, outsideShare, projector,
-  PLOT_RADIUS_M, pickHexes, plotsNear, quantileBreaks, resolutionCheck, scoreHexes, scoreSurface, streetNear,
+  CLASSES, H3_RES, MAJOR_ROAD_BUFFER_M, MAJOR_ROAD_KFZ, MAX_OUTSIDE, calibrateRadius, classOf, convexHull, drivers, h3Parent, hexBase, hexCells, hexGrid, hexSites,
+  outsideShare, projector, PLOT_RADIUS_M, pickHexes, plotsNear, quantileBreaks, resolutionCheck, scoreHexes, scoreSurface, streetNear,
 } from '../src/lib/suitability.js';
 
 const data = (f) => JSON.parse(readFileSync(new URL(`../public/data/${f}`, import.meta.url)));
@@ -276,6 +276,27 @@ test('space: a hex has room when a plot lies within PLOT_RADIUS_M of its centre;
   assert.equal(with_.get(far.id), false, 'in water');
   assert.ok([...with_.values()].filter((v) => v === false).length > 1, 'hexes far from the only plot have no room');
   assert.equal(ko({ type: 'FeatureCollection', features: [] }).get(a.id), null, 'no plot layer: unknown');
+});
+
+test('pressure: a hex near a counted street over 3 million vehicles a year is pressured; a quieter or farther street is not', () => {
+  const { cells } = hexCells(demand);
+  const a = cells[0], mPerDegLat = 111195;
+  assert.equal(Math.round(MAJOR_ROAD_KFZ), 8219); // § 47b Nr. 3 BImSchG: over 3 million a year
+  // an east-west road dy metres north of a's centre, about 280 m long, so the nearest point is straight north
+  const road = (dy, kfz) => ({ type: 'Feature', properties: { layer: 'traffic', id: 'r', kfz },
+    geometry: { type: 'LineString', coordinates: [[a.ll[0] - 0.002, a.ll[1] + dy / mPerDegLat], [a.ll[0] + 0.002, a.ll[1] + dy / mPerDegLat]] } });
+  const flag = (...features) => {
+    const base = hexBase(demand, { type: 'FeatureCollection', features }, reach);
+    return { a: base.pressured[0], any: base.hasPressureData };
+  };
+  assert.deepEqual(flag(road(0, Math.ceil(MAJOR_ROAD_KFZ))), { a: true, any: true }, 'on a major road');
+  assert.equal(flag(road(MAJOR_ROAD_BUFFER_M - 40, 20000)).a, true, 'within the buffer');
+  assert.equal(flag(road(MAJOR_ROAD_BUFFER_M + 40, 20000)).a, false, 'beyond the buffer');
+  assert.deepEqual(flag(road(0, Math.floor(MAJOR_ROAD_KFZ))), { a: false, any: false }, 'under 3 million a year does not count');
+  // the real data: its counted major roads add pressured hexes to those near pedestrian zones
+  const count = (ctx) => hexBase(demand, ctx, reach).pressured.filter(Boolean).length;
+  const without = count({ ...context, features: context.features.filter((f) => f.properties.layer !== 'traffic') });
+  assert.ok(count(context) > without, 'traffic adds pressured hexes');
 });
 
 test('plotsNear: plots within the radius, nearest first, 0 on the plot; every pick of the real data has one', () => {

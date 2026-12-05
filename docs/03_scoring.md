@@ -48,7 +48,7 @@ The ICEM row maps the 2018 factor list (customer proximity 6, traffic infrastruc
 | Dimension | Key | Share | Better | Why |
 |---|---|---|---|---|
 | Demand | `demand_2km` | 40% | higher | more parcels per site spread fixed costs; IML p. 20: the search area with more parcels came first |
-| Demand | `pressure` | 25% | higher | bikes win where vans cannot stop; IML p. 19: dense areas with parking search, shopping and one-way streets, access restrictions |
+| Demand | `pressure` | 25% | higher | bikes win where vans cannot stop; IML p. 19: dense areas with parking search, shopping and one-way streets, access restrictions; on a road with over 3 million vehicles a year a stopping van blocks a lane (see Traffic counts) |
 | Demand | `stem_km` | 20% | lower | every empty km costs delivery time; IML p. 20: search within 2–3 km of the demand centre |
 | Demand | `barriers` | 7.5% | lower | canals, rail lines, narrow underpasses slow bikes; IML pp. 27–28: cargo bikes need wide, even paths |
 | Demand | `bike_route_m` | 7.5% | lower | the 11 main bike routes are the fast lanes; IML p. 19: well-built cycling infrastructure |
@@ -85,7 +85,7 @@ Implemented in `web/src/lib/suitability.js` (tested in `web/tests/suitability.te
 | Criterion | Per hex | Data |
 |---|---|---|
 | `demand_2km` | parcels/day of hexes whose centre lies within r* straight-line; with a hub network shown, only parcels outside those hubs' 2 km catchments | `demand.geojson`, `catchments.geojson`, `network.json` |
-| `pressure` | share of that demand in hexes within 300 m of a pedestrian zone or inside a model quarter | `context.geojson` |
+| `pressure` | share of that demand in hexes within 300 m of a pedestrian zone, inside a model quarter, or within 100 m of a counted street over 3 million vehicles a year | `context.geojson` |
 | `stem_km` | straight-line km to the demand-weighted centre of that catchment | `demand.geojson` |
 | `bike_route_m` | distance to the nearest main bike route | `context.geojson` |
 | `feeder_min` | proxy: straight-line km to the nearest motorway exit (junctions with an exit number; rest areas are left out) | `context.geojson` |
@@ -112,6 +112,14 @@ Three open datasets were proposed for the map: forest, nature reserves and mobil
 - **Forest: knock-out, from the city's data.** Forest may be converted to another use only with a permit, which "soll versagt werden", where keeping it is mainly in the public interest (§ 9 Abs. 1 BWaldG). ICEM 2018 wants hubs on land that is already sealed, "nicht die grüne Wiese" (pp. 14, 16), and NRW wants building only on sealed land "um Landwirtschaft und Forst zu schonen" (p. 20). The dataset "Wald der Stadt Hamm" covers only city-owned and planned forest (154 parcels, 506 ha on 4 Dec 2026), so private forest is not excluded. Its `schutz` column (e.g. "NSG 26, LSG 53") is used to cross-check the OSM reserves (`nature.py` reports disagreements).
 - **Trucks and protected areas: not scored.** No source we have says feeder trucks must avoid protected areas. Where trucks should drive is the city's LKW-Routenplan (`truck_route_m`).
 - **Mobile coverage: not on the map, not a criterion.** IML Herne 2022 lists "Datenanbindung: möglichst LAN/W-LAN oder gute Mobilnetzabdeckung" among the hub requirements (p. 17). This is a requirement for the hub site, met by a fixed line or mobile coverage; it is not about trucks on the road. It sits in the `power` knock-out, checked at the site visit. The city's dataset "Mobilfunkabdeckung 4G und 5G in der Stadt Hamm" is published only as a WMS on a server project that answered 504 Gateway Time-out on 4 Dec 2026, so its fields are unknown. `01_fetch.py` tries it and prints what it holds. Unverified until then: whether it would separate central sites at all, and whether it says anything about reception indoors or underground (relevant for the planned Santa-Monica-Platz garage).
+
+## Traffic counts (5 Dec 2026)
+
+- **In `pressure`:** a hex within 100 m (`MAJOR_ROAD_BUFFER_M`, our judgement) of a counted street section (context `traffic`) over 3 million vehicles a year (`MAJOR_ROAD_KFZ`, 8,219 a day) counts as parking pressure, like one near a pedestrian zone. Why it raises the score: a van stopping on such a street blocks a lane; the city plans to give the space of its main centre streets (Goethestraße, Richard-Wagner-Straße, Werler Straße) to pedestrians and cyclists (Verkehrsbericht 2018 p. 73); delivery vans already crowd the streets of dense inner-city quarters (Masterplan Mobilität 2024, "Initiativen für eine City-Logistik Hamm", p. 45 of the final PDF). Why the threshold: over three million motor vehicles a year is the volume of a "Hauptverkehrsstraße" in § 47b Nr. 3 BImSchG (checked 5 Dec 2026; the law also asks for a federal, state or cross-border road, so only the volume is borrowed), and Hamm's noise action plan applies it to its streets (Lärmaktionsplanung Stufe 4, 2024, ch. 7).
+- **Effect on the real export:** 39 more hexes count as pressured (2,527 instead of 2,488 of 4,321). The Balanced top 5 stays the same; #1's pressure rises from 83 % to 89 %.
+- **Data:** the sections of the Verkehrsbericht 2018 that `traffic.py` has placed (12, all `verified: false`; 10 are over the line); 8 rows of `traffic_sections.csv` are not placed yet. The 2024 figures (`data/raw/traffic_2024_labels.csv`) are not used: they are label points, not sections, and name no city-centre street.
+- **The threshold matters:** with 15,000 vehicles a day instead, #1 moves about 560 m to Neue Bahnhofstraße and the reach spacing reshuffles 3 of the top 5; with 10,000 nothing changes. So the threshold stays tied to its source and is not tuned.
+- **Not used, on purpose:** in the economics, counts are vehicles per day, not speeds, so they cannot set `lam` (van slowdown) without road capacities and a delay curve we would have to invent. For the feeder, routing the `feeder_min` proxy around the overloaded A 2 exit at Werler Straße (Verkehrsbericht 2018 p. 41) changes the distance of 1,230 hexes but not the top 5, and when feeder trucks run is not known.
 
 ## Known limitations (say them in the pitch if asked)
 

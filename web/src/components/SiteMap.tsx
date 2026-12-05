@@ -14,7 +14,7 @@ import { Explain } from '@/components/Explain'
 import { NATURE_HIT, NatureLayers, NatureTip, type NatureHit } from '@/components/NatureLayer'
 import { LogisticsLegend, LogisticsMarkers, logisticsFeatures } from '@/components/LogisticsLayer'
 import { SIGN_ZOOM, TruckSignSymbol, TruckSigns, truckSigns } from '@/components/TruckSigns'
-import { scoreSurface } from '@/lib/suitability.js'
+import { MAJOR_ROAD_BUFFER_M, MAJOR_ROAD_KFZ, PRESSURE_BUFFER_M, scoreSurface } from '@/lib/suitability.js'
 import { STRICT, natureFeatures, rankHits } from '@/lib/nature.js'
 import { shareBreaks } from '@/lib/shares.js'
 import { formatHexCriterion, hexCriterionLabel } from '@/criteria'
@@ -637,10 +637,11 @@ function SuitLegend({ suit, lang, t }: { suit: Suitability; lang: Lang; t: Dict 
     ? fill(t.lgSuitRadius, { r: num(lang, rad.r / 1000, 2), n: rad.n, err: num(lang, rad.err * 100, 1) })
     : fill(t.lgSuitRadiusDefault, { r: num(lang, rad.r / 1000, 1) })
   const across = rc ? num(lang, Math.round(rc.across_m / 10) * 10) : null
+  const pressure = fill(t.lgSuitPressure, { ped: PRESSURE_BUFFER_M, m: MAJOR_ROAD_BUFFER_M, yr: num(lang, Math.round(MAJOR_ROAD_KFZ * 365)) })
   return (
     <>
       <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Explain working={<>{t.lgSuitNote} {radius}</>}>{t.lgSuit}</Explain>
+        <Explain working={<>{t.lgSuitNote} {pressure} {radius}</>}>{t.lgSuit}</Explain>
         <Ramp colors={SUIT_RAMP} continuous={SUIT_GRADIENT} low={t.lgSuitLow} high={t.lgSuitHigh}
           labels={lo !== null && hi !== null ? [`${num(lang, lo)} ${t.ptsUnit}`, '', '', '', `${num(lang, hi)} ${t.ptsUnit}`] : undefined} />
         {anyFail && <Key sym={<span className="block h-3 w-4 border border-ink-3 bg-ink-3/25" />}>{t.lgSuitExcluded}</Key>}

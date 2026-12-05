@@ -22,6 +22,15 @@ export const NETWORK_RADIUS_M = 2000;
 /** Buffer around pedestrian zones that counts as parking pressure (pipeline/config.py PRESSURE_BUFFER_M). */
 export const PRESSURE_BUFFER_M = 300;
 /**
+ * A counted street section (context `traffic`, `kfz` vehicles/day) above this volume is a major road: over three million
+ * motor vehicles a year, the volume of a "Hauptverkehrsstraße" in § 47b Nr. 3 BImSchG (which also asks for a federal, state
+ * or cross-border road; only the volume is borrowed). Hamm's noise action plan applies the same line to its streets
+ * (Lärmaktionsplanung Stufe 4, 2024, ch. 7). Hexes near one count as parking pressure: a van stopping there blocks a lane.
+ */
+export const MAJOR_ROAD_KFZ = 3e6 / 365;
+/** How near a major road a hex centre counts as parking pressure. 100 m is our judgement, not a source. */
+export const MAJOR_ROAD_BUFFER_M = 100;
+/**
  * Room for a hub: about 600 m² of open lot incl. manoeuvring, or at least 100 m² indoors (docs/01_context.md: ICEM 2018,
  * IML Herne 2022 p. 16). A hex has room when a plot (context `plot`: car park ≥ 600 m², parking garage, brownfield lot
  * ≥ 600 m²; pipeline/05_export.py) lies within this many metres of its centre. 300 m is our judgement, not a source.
@@ -205,12 +214,16 @@ export function hexBase(demand, context, reach) {
   const bike = shapes(context, proj, ['bike_main_route']).lines;
   const junctions = shapes(context, proj, ['junction']).points;
   const trucks = shapes(context, proj, ['truck_route']).lines; // the city's LKW-Routenplan
+  const major = shapes({ features: ((context && context.features) || []).filter((f) => f.properties && f.properties.kfz > MAJOR_ROAD_KFZ) },
+    proj, ['traffic']).lines;
   const hull = convexHull(cells.flatMap((c) => c.corners));
   const hullEdge = [hull.concat([hull[0]])];
 
-  // Parking pressure flag per cell: centre inside a model quarter or within 300 m of a pedestrian zone.
+  // Parking pressure flag per cell: centre inside a model quarter, within 300 m of a pedestrian zone or within 100 m of a
+  // major road (distToLines of no lines is Infinity, so without traffic data only the first two count).
   const nearPed = (p, q) => boxDist(p, boxOf(q[0])) <= PRESSURE_BUFFER_M && distToPoly(p, q) <= PRESSURE_BUFFER_M;
-  const pressured = cells.map((c) => quarter.some((q) => inPoly(c.xy, q)) || ped.some((q) => nearPed(c.xy, q)));
+  const pressured = cells.map((c) => quarter.some((q) => inPoly(c.xy, q)) || ped.some((q) => nearPed(c.xy, q))
+    || distToLines(c.xy, major) <= MAJOR_ROAD_BUFFER_M);
   const info = cells.map((c) => ({
     bike_route_m: bike.length ? distToLines(c.xy, bike) : null,
     feeder_min: junctions.length ? nearest(c.xy, junctions) / 1000 : null, // proxy: straight-line km to the nearest junction (affine in drive time)
@@ -222,7 +235,7 @@ export function hexBase(demand, context, reach) {
     allowed: blocked.some((q) => inPoly(c.xy, q)) ? false : null,
     edge: outsideShare(distToLines(c.xy, hullEdge), radius.r) > MAX_OUTSIDE,
   }));
-  return { cells, proj, radius, info, pressured, hasPressureData: ped.length + quarter.length > 0 };
+  return { cells, proj, radius, info, pressured, hasPressureData: ped.length + quarter.length + major.length > 0 };
 }
 
 /**
