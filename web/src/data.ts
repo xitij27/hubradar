@@ -6,6 +6,8 @@ import type { Feature, FeatureCollection, LineString, Point } from 'geojson'
 export type KoKey = 'space' | 'feeder' | 'building' | 'power' | 'reach' | 'allowed'
 /** context.geojson `plot`: a car park ≥ 600 m², a parking garage or a brownfield lot ≥ 600 m² (pipeline/05_export.py) */
 export type PlotLand = 'car_park' | 'parking_garage' | 'brownfield'
+/** context.geojson `plot` feature properties */
+export type PlotProps = { layer: 'plot'; id: string; land: PlotLand; name: string | null; area_m2: number; access: string | null }
 /** A plot near a ranked hex (lib/suitability.js plotsNear); dist in metres from the hex centre */
 export type PlotNear = { id: string; land: PlotLand; name: string | null; area_m2: number; access: string | null; dist: number }
 /** A ranked hub location: since contract v1.8 one of the best hexes (plan.ts usePicks), in the shape the ranking, entry

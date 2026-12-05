@@ -22,7 +22,7 @@ import { formatHexCriterion } from '@/criteria'
 import { HATCH_ID, ROADS_BELOW, hatchImage, offlineStyle, useBasemap } from '@/basemap'
 import { fill, type Dict, type Lang } from '@/i18n'
 import { date, eur, num, numUpTo, pct, scaleDenominator } from '@/format'
-import { type Layers, type Meta, type Site, type TruckRestrictionProps } from '@/data'
+import { type Layers, type Meta, type PlotProps, type Site, type TruckRestrictionProps } from '@/data'
 import type { Econ, HexResult, PlacedHub, Result, Suitability } from '@/plan'
 import { cn } from '@/lib/utils'
 
@@ -72,6 +72,7 @@ function surfaceImage(sf: ReturnType<typeof scoreSurface>) {
 
 const C = { ink: '#1a1a1a', boundary: '#8c8c8c', ochre: '#b8890f', green: '#2f7d3a', cost: '#b3261e', paper: '#fdfdfb', truck: '#e2401a' }
 const TRUCK_HIT = 'truck-restriction'
+const PLOT_HIT = 'plot-hit'
 
 export type HexLayer = 'off' | 'hex' | 'heat' | 'demand' | 'people'
 export type MapLayers = { hexes: HexLayer; nature: boolean; trucks: boolean; traffic: boolean }
@@ -144,6 +145,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
     rankHits((features ?? []).filter((f) => f.layer.id === NATURE_HIT).map((f) => f.properties)) as NatureHit[]
   // OSM truck restrictions (LKW-Routenplan toggle, from zoom 13): hover or tap a dot for what it is and the limits of the data.
   const [truckTip, setTruckTip] = useState<{ p: TruckRestrictionProps; x: number; y: number; w: number } | null>(null)
+  const [plotTip, setPlotTip] = useState<{ p: PlotProps; x: number; y: number; w: number } | null>(null)
   // "Hub setzen": while on, a click on the map sets a new hub there instead of opening a tag
   const [placing, setPlacing] = useState(false)
   const hubReach = useMemo(() => (suit && hubs.length ? hubCircles(hubs, suit.radius.r) : null), [hubs, suit])
@@ -262,7 +264,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
         </span>
       </div>
 
-      <div className="relative min-h-[50vh] flex-1 lg:min-h-[300px]" onMouseLeave={() => { setHexHover(null); setTrafficTip(null); setNatureTip(null); setTruckTip(null) }}>
+      <div className="relative min-h-[50vh] flex-1 lg:min-h-[300px]" onMouseLeave={() => { setHexHover(null); setTrafficTip(null); setNatureTip(null); setTruckTip(null); setPlotTip(null) }}>
         {mapStyle && (
           <MapGL
             ref={attach}
@@ -278,20 +280,22 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             onLoad={(e) => measure(e.target)}
             onMoveEnd={(e) => measure(e.target)}
             onResize={(e) => { measure(e.target); keepInView() }}
-            interactiveLayerIds={[...(showSuit ? ['suit-fill'] : []), ...(showNature ? [NATURE_HIT] : []), ...(showTraffic ? [TRAFFIC_HIT] : []), ...(layers.trucks ? [TRUCK_HIT] : [])]}
+            interactiveLayerIds={[...(showSuit ? ['suit-fill'] : []), ...(showNature ? [NATURE_HIT] : []), ...(showTraffic ? [TRAFFIC_HIT] : []), ...(layers.trucks ? [TRUCK_HIT] : []), PLOT_HIT]}
             onMouseMove={(e) => {
-              // a truck restriction dot wins over a traffic band, a band over a nature area, and all of them over the hex
-              // beneath, so only one tag shows at a time
+              // a truck restriction dot wins over a traffic band, a band over a plot, a plot over a nature area, and all of
+              // them over the hex beneath, so only one tag shows at a time
               const rf = e.features?.find((f) => f.layer.id === TRUCK_HIT)
               const tf = rf ? undefined : e.features?.find((f) => f.layer.id === TRAFFIC_HIT)
-              const nh = rf || tf ? [] : natureHits(e.features)
-              const id = rf || tf || nh.length ? null : ((e.features?.find((f) => f.layer.id === 'suit-fill')?.properties?.h3 as string | undefined) ?? null)
+              const pf = rf || tf ? undefined : e.features?.find((f) => f.layer.id === PLOT_HIT)
+              const nh = rf || tf || pf ? [] : natureHits(e.features)
+              const id = rf || tf || pf || nh.length ? null : ((e.features?.find((f) => f.layer.id === 'suit-fill')?.properties?.h3 as string | undefined) ?? null)
               setHexHover((h) => (h === id ? h : id))
               setTruckTip(rf ? { p: rf.properties as TruckRestrictionProps, x: e.point.x, y: e.point.y, w: e.target.getContainer().clientWidth } : null)
+              setPlotTip(pf ? { p: pf.properties as PlotProps, x: e.point.x, y: e.point.y, w: e.target.getContainer().clientWidth } : null)
               setTrafficTip(tf ? { id: String(tf.properties?.id), x: e.point.x, y: e.point.y } : null)
               setNatureTip(nh.length ? { hits: nh, x: e.point.x, y: e.point.y } : null)
             }}
-            onMouseLeave={() => { setHexHover(null); setTrafficTip(null); setNatureTip(null); setTruckTip(null) }}
+            onMouseLeave={() => { setHexHover(null); setTrafficTip(null); setNatureTip(null); setTruckTip(null); setPlotTip(null) }}
             onClick={(e) => {
               // a tap on a truck restriction dot, a traffic band, a nature area or a hex shows its tag (touch has no hover);
               // a click where no hex is drawn closes the site entry; clicks on site symbols, bottleneck diamonds and map
@@ -300,10 +304,13 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
               if (placing) { onPlace([e.lngLat.lng, e.lngLat.lat]); return }
               const rf = e.features?.find((f) => f.layer.id === TRUCK_HIT)
               setTruckTip(rf ? { p: rf.properties as TruckRestrictionProps, x: e.point.x, y: e.point.y, w: e.target.getContainer().clientWidth } : null)
-              if (rf) { setTrafficTip(null); setNatureTip(null); return }
+              if (rf) { setTrafficTip(null); setNatureTip(null); setPlotTip(null); return }
               const tf = e.features?.find((f) => f.layer.id === TRAFFIC_HIT)
-              if (tf) { setTrafficTip({ id: String(tf.properties?.id), x: e.point.x, y: e.point.y }); setNatureTip(null); return }
+              if (tf) { setTrafficTip({ id: String(tf.properties?.id), x: e.point.x, y: e.point.y }); setNatureTip(null); setPlotTip(null); return }
               setTrafficTip(null)
+              const pf = e.features?.find((f) => f.layer.id === PLOT_HIT)
+              setPlotTip(pf ? { p: pf.properties as PlotProps, x: e.point.x, y: e.point.y, w: e.target.getContainer().clientWidth } : null)
+              if (pf) { setNatureTip(null); return }
               const nh = natureHits(e.features)
               setNatureTip(nh.length ? { hits: nh, x: e.point.x, y: e.point.y } : null)
               const h3 = (e.features?.find((f) => f.layer.id === 'suit-fill')?.properties?.h3 as string | undefined) ?? null
@@ -363,6 +370,8 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
               <Source id="plots" type="geojson" data={data.context}>
                 {/* plots a hub could use (car parks ≥ 600 m², parking garages, brownfields), dashed like provisional matter, from street zoom */}
                 <Layer id="plot-line" type="line" minzoom={13} filter={ctx('plot')} paint={{ 'line-color': C.ink, 'line-width': 1.25, 'line-dasharray': [2, 1.5] }} />
+                {/* invisible fill: hovering anywhere inside a plot names it */}
+                <Layer id={PLOT_HIT} type="fill" minzoom={13} filter={ctx('plot')} paint={{ 'fill-color': C.ink, 'fill-opacity': 0 }} />
               </Source>
             )}
 
@@ -426,6 +435,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
         {showNature && natureTip && (
           <NatureTip hits={natureTip.hits} x={natureTip.x} y={natureTip.y} width={map.current?.getContainer().clientWidth ?? 800} lang={lang} t={t} />
         )}
+        {plotTip && <PlotTip p={plotTip.p} x={plotTip.x} y={plotTip.y} width={plotTip.w} lang={lang} t={t} />}
         {layers.trucks && truckTip && (
           <TruckTip p={truckTip.p} x={truckTip.x} y={truckTip.y} width={truckTip.w} lang={lang} t={t} />
         )}
@@ -702,6 +712,23 @@ function TruckTip({ p, x, y, width, lang, t }: { p: TruckRestrictionProps; x: nu
           <li>{t.ttTruckLimMissing}</li>
         </ul>
       </div>
+    </div>
+  )
+}
+
+/** A plot (context `plot`, OSM): what it is, how big, who may use it, and that OSM cannot say whether it is free. */
+function PlotTip({ p, x, y, width, lang, t }: { p: PlotProps; x: number; y: number; width: number; lang: Lang; t: Dict }) {
+  const left = x + 16 + 300 > width ? x - 16 - 300 : x + 16
+  const access = p.access ? ((t as Record<string, string>)[`access_${p.access}`] ?? p.access) : null
+  return (
+    <div role="status" className="pointer-events-none absolute z-[4] flex w-max max-w-[300px] flex-col gap-1.5 border border-ink bg-paper px-2.5 py-2 text-[0.8125rem] leading-snug text-ink"
+      style={{ left: Math.max(4, left), top: Math.max(4, y - 12) }}>
+      <div className="flex flex-col">
+        <b className="font-semibold">{t[`land_${p.land}`]}{p.name && <span className="font-normal"> · {p.name}</span>}</b>
+        <span className="num">{num(lang, p.area_m2)} m²{access && <span className="text-ink-2"> · {fill(t.ttPlotAccess, { a: access })}</span>}</span>
+        <span className="text-ink-2">{fill(t.ttPlotSrc, { id: p.id.replace(/^osm:/, '') })}</span>
+      </div>
+      <p className="border-t border-ink pt-1.5 text-ink-2">{t.ttPlotNote}</p>
     </div>
   )
 }
