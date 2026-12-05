@@ -538,8 +538,12 @@ export function resolutionCheck(grid, results, breaks) {
  * Highest score first (scoreHexes() results, i.e. lib/scoring.js over all hexes), each at least `spacing` metres from
  * every better pick, so the list names n separate areas rather than n neighbouring hexes; hexes that fail a knock-out or
  * have no score are skipped. features: hexSites() stand-in sites. Returns [{ id, result, feature, xy }] best first.
+ * keep: optional test a hex's stand-in site must pass to be listed (plan.ts: a new hub there keeps a cargo bike busy,
+ * from lib/model.js); when fewer than n hexes pass, fewer are returned, so the list can end.
+ * @param {number} [n]
+ * @param {null | ((site: any) => boolean)} [keep]
  */
-export function pickHexes(results, features, spacing, n = 5) {
+export function pickHexes(results, features, spacing, n = 5, keep = null) {
   if (!features.length) return [];
   const proj = projector(features[0].properties.centre[1]);
   const byId = new Map(features.map((f) => [f.properties.id, f]));
@@ -547,7 +551,9 @@ export function pickHexes(results, features, spacing, n = 5) {
   const picks = [];
   for (const r of ranked) {
     if (picks.length === n) break;
-    const f = byId.get(r.id), xy = proj(f.properties.centre);
+    const f = byId.get(r.id);
+    if (keep && !keep(f)) continue;
+    const xy = proj(f.properties.centre);
     if (picks.every((p) => Math.hypot(p.xy[0] - xy[0], p.xy[1] - xy[1]) >= spacing)) picks.push({ id: r.id, result: r, feature: f, xy });
   }
   return picks;

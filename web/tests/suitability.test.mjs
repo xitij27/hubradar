@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PROFILES, scoreSites } from '../src/lib/scoring.js';
+import { EVIDENCE, PARTICIPATION, run, siteScenario } from '../src/lib/model.js';
 import {
   CLASSES, H3_RES, MAJOR_ROAD_BUFFER_M, MAJOR_ROAD_KFZ, MAX_OUTSIDE, calibrateRadius, classOf, convexHull, drivers, h3Parent, hexBase, hexCells, hexGrid, hexSites,
   outsideShare, projector, PLOT_RADIUS_M, pickHexes, plotsNear, quantileBreaks, resolutionCheck, scoreHexes, scoreSurface, streetNear,
@@ -276,6 +277,30 @@ test('space: a hex has room when a plot lies within PLOT_RADIUS_M of its centre;
   assert.equal(with_.get(far.id), false, 'in water');
   assert.ok([...with_.values()].filter((v) => v === false).length > 1, 'hexes far from the only plot have no room');
   assert.equal(ko({ type: 'FeatureCollection', features: [] }).get(a.id), null, 'no plot layer: unknown');
+});
+
+test('pickHexes(keep): hexes that fail the test are skipped, the next one takes the place, and the list can end', () => {
+  const { features, radius } = hexSites(demand, context, reach);
+  const { results } = scoreHexes(features, PROFILES.bal);
+  const all = pickHexes(results, features, radius.r, 5);
+  const without1 = pickHexes(results, features, radius.r, 5, (f) => f.properties.id !== all[0].id);
+  assert.ok(!without1.some((p) => p.id === all[0].id));
+  assert.equal(without1.length, 5);
+  assert.deepEqual(pickHexes(results, features, radius.r, 5, () => false), []);
+});
+
+test('when to stop: with DPD alone (IML 2022 figures) the hubs stop at 3, where no area left keeps a cargo bike busy', () => {
+  // plan.ts keepsBikeBusy: a new hub's bike parcels (lib/model.js run()) fill at least one rider's day
+  const q = { ...EVIDENCE.bench, c: PARTICIPATION.dpd, lam: 0 };
+  const keep = (f) => run(siteScenario(f, q)).fte >= 1;
+  const base = hexBase(demand, context, reach), placed = [];
+  for (;;) {
+    const hs = hexSites(demand, context, reach, placed, base);
+    const top = pickHexes(scoreHexes(hs.features, PROFILES.bal).results, hs.features, hs.radius.r, 1, keep)[0];
+    if (!top || placed.length > 10) break;
+    placed.push(top.feature.properties.centre);
+  }
+  assert.equal(placed.length, 3);
 });
 
 test('pressure: a hex near a counted street over 3 million vehicles a year is pressured; a quieter or farther street is not', () => {

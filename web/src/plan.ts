@@ -27,6 +27,14 @@ export const scenarioInput = (s: Scenario) => ({ ...EVIDENCE.bench, c: PARTICIPA
 /** Hexes in the ranking (user's choice, 5 Dec 2026). */
 export const PICKS = 5
 
+/**
+ * When the ranking stops: a hex is listed only if a new hub there keeps at least one cargo bike busy in the scenario,
+ * i.e. its unserved parcels within reach × bike-suitable share × participation fill one rider's day (lib/model.js
+ * run(): fte = bike parcels ÷ parcels per bike ≥ 1). Below that a rider is paid for a part-empty bike. The score cannot
+ * be the stop: it is min-max over the hexes left, so some hex always scores high (docs/03_scoring.md, When to stop).
+ */
+export const keepsBikeBusy = (f: { properties: { m: Site['properties']['m'] } }, q: ReturnType<typeof scenarioInput>) => run(siteScenario(f, q)).fte >= 1
+
 type Pick = { id: string; result: Result; feature: { properties: { id: string; centre: [number, number]; ko: Site['properties']['ko']; m: Site['properties']['m'] } }; xy: number[] }
 
 /** A hex as a site in the shape the entry, map and compare tray read: named after the nearest major street not yet in
@@ -56,7 +64,11 @@ function hexSite(p: Pick, context: FeatureCollection | null, t: Dict, taken: Set
  */
 export function usePicks(suit: Suitability | null, context: FeatureCollection | null, scenario: Scenario, t: Dict, extra: string[] = []) {
   const spacing = suit?.radius.r ?? 0
-  const picks = useMemo<Pick[]>(() => (suit ? pickHexes(suit.results, suit.features, spacing, PICKS) : []), [suit, spacing])
+  const picks = useMemo<Pick[]>(() => {
+    if (!suit) return []
+    const q = scenarioInput(scenario)
+    return pickHexes(suit.results, suit.features, spacing, PICKS, (f: Pick['feature']) => keepsBikeBusy(f, q))
+  }, [suit, spacing, scenario])
   // the extra hexes in pickHexes' shape; keyed by the ids' text, so a new array with the same ids changes nothing
   const extraKey = extra.join(' ')
   const others = useMemo<Pick[]>(() => {

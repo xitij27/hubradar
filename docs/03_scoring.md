@@ -121,12 +121,32 @@ Three open datasets were proposed for the map: forest, nature reserves and mobil
 - **The threshold matters:** with 15,000 vehicles a day instead, #1 moves about 560 m to Neue Bahnhofstraße and the reach spacing reshuffles 3 of the top 5; with 10,000 nothing changes. So the threshold stays tied to its source and is not tuned.
 - **Not used, on purpose:** in the economics, counts are vehicles per day, not speeds, so they cannot set `lam` (van slowdown) without road capacities and a delay curve we would have to invent. For the feeder, routing the `feeder_min` proxy around the overloaded A 2 exit at Werler Straße (Verkehrsbericht 2018 p. 41) changes the distance of 1,230 hexes but not the top 5, and when feeder trucks run is not known.
 
+## When to stop (5 Dec 2026)
+
+- **The challenge sets no number of hubs.** "Entwickelt ein datenbasiertes Standortkonzept für einen oder mehrere Logistik-Hubs, Micro-Depots oder Übergabepunkte"; the goal is "ein konkreter Prototyp für einen Standortvorschlag oder ein Standortnetz" (`materials/Challenges/Programmfolien_Challenges.pdf` p. 5; the programme deck, slide 13, has the same words). The Masterplan slide of the deck (slide 32) names "neutrale Hubs am Rand der City", plural, without a number.
+- **ICEM 2018, the study the challenge cites:** its cost comparison sizes the city centre (4,000 parcels/day) with 6 sites of 5 cargo bikes each (appendix 7.7: "Annahme 6 Standorte", p. 133; 30 bikes, 5 per site, p. 135); mobile parcel delivery would use 12 locations (p. 132). For the pilot, the Wirtschaftsförderung first named three possible sites (Banning-Parkplatz, Ortsgüterbahnhof, Peitzmeier-Platz) and then added a shop at Oststraße 65; a supply point in the north-east of the centre was named as needed for full coverage (p. 77). One pilot site was chosen: the Banning-Parkplatz, because the Peitzmeier-Platz was not available (pp. 79–80).
+- **The score cannot stop the list.** It is min-max over the hexes left, so after every placed hub some hex scores high again: placing hubs on each new #1 (Balanced), the #1 scores 62–68 from the 1st hub to the 14th, while the parcels a new hub adds fall from 4,136 to 199 a day.
+- **The rule:** a hex is listed only if a new hub there keeps at least one cargo bike busy in the scenario: its unserved parcels within reach × bike-suitable share (0.30, IHK 2019) × participation ≥ parcels per bike per day (120, IML Herne 2022 p. 16; the scenario slider). In code: `lib/model.js` `run()` gives `fte ≥ 1` (`plan.ts` `keepsBikeBusy`, passed to `pickHexes` as `keep`). Below that a rider is paid for a part-empty bike and the hub's fixed costs fall on few parcels. When fewer than 5 hexes pass, the list is shorter and says why; with none, it says the network is complete unless more carriers join.
+- **What it gives** (real export, Balanced, IML 2022 figures, hubs placed on each new #1; `web/tests/suitability.test.mjs` checks the DPD row):
+
+| Who uses the hub | Parcels/day within reach for one bike | Hubs until the list ends | Parcels reached |
+|---|---|---|---|
+| DPD alone (the app's default) | 2,105 | 3 | 45 % |
+| 2 carriers | 1,000 | 8 | 82 % |
+| 4 carriers | 533 | 10 | 88 % |
+| All | 400 | 10 | 88 % |
+
+- With DPD alone the starting list changes too: Zum Torksfeld (1,477 parcels/day) and a Werler Straße area with 1,024 leave places 4 and 5; Hammer Straße (2,741) and another Werler Straße area (2,115) take them. With 2 or more carriers the starting list is unchanged.
+- The DPD stop at 3 hubs falls in the range of ICEM's pilot shortlist (three, then four sites); it follows from the bike rule, not from that list.
+- **Not used as a rule:** break-even (no hub breaks even in the model, `04_economics.md`, so it would allow none); a coverage target or a cost ceiling per parcel (no source gives a number; the city could set one). Each further hub costs more per parcel: with all carriers +€0.32 for the 1st, +€1.04 for the 10th.
+
 ## Known limitations (say them in the pitch if asked)
 
 - Nature reserves come from OpenStreetMap, which may miss or misclassify an area; `nature.py` cross-checks against the city's forest table and prints the disagreements. The forest layer is city-owned forest only.
 
 - `truck_route_m` uses the 2013 plan, the latest the city published; routes signed or removed since then are not in it. Its overlap with `feeder_sensitive_m` (both keep trucks off residential streets) is why the two share 40% of the feeder dimension instead of 30% for sensitive streets alone.
 
+- Where the list stops depends on the weighting too: the hubs are placed on the best-scoring hex that passes the bike rule, so another weighting places them elsewhere and can stop at a different count.
 - Min-max over ~10–20 sites is relative: a score of 80 means "best of these candidates", not "good in absolute terms". The economics in the site card give the absolute view.
 - The heat map scores location; of the plot it only knows that one exists nearby (`space`, from OSM). Rent, conversion, availability and the rest stay neutral, so a green hex means "a good area with a plot to check", not "a good plot".
 - Hand-entered 0/0.5/1 fields (`available`, `planning`, `funding`, `synergy`, `manoeuvre`) are judgements; the card shows their source.

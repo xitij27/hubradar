@@ -8,7 +8,7 @@ import { Slider } from '@/components/ui/slider'
 import { RankMark } from '@/components/RankMark'
 import { fill, type Dict, type Lang } from '@/i18n'
 import { num, pct } from '@/format'
-import { type Dim, type Econ, type Result, type Scenario, type Weights } from '@/plan'
+import { PICKS, type Dim, type Econ, type Result, type Scenario, type Weights } from '@/plan'
 import type { Site } from '@/data'
 import { cn } from '@/lib/utils'
 
@@ -131,7 +131,7 @@ function useTravellingRows(order: string) {
   return (id: string) => (el: HTMLElement | null) => { if (el) rows.current.set(id, el); else rows.current.delete(id) }
 }
 
-export function Ranking({ lang, t, results, scored, byId, selected, onSelect, onToggle, compare, onPlace }: Props) {
+export function Ranking({ lang, t, results, scored, byId, selected, onSelect, onToggle, compare, onPlace, scenario }: Props) {
   // With a mouse, a rank circle turns into "+" on hover and places a hub there; a touch screen cannot hover, so a tap on
   // it opens the site like the rest of the row.
   const canHover = useMemo(() => window.matchMedia('(hover: hover)').matches, [])
@@ -148,7 +148,7 @@ export function Ranking({ lang, t, results, scored, byId, selected, onSelect, on
     <section className="px-4 pt-3 pb-4" aria-labelledby="ranking-head">
       <div className="mb-1.5 flex items-baseline justify-between">
         <h2 id="ranking-head" className="caps">{t.rankingHead}</h2>
-        <p className="text-sm text-ink-2">{fill(t.rankingMeta, { n: scored, m: results.length })}</p>
+        {scored > 0 && <p className="text-sm text-ink-2">{fill(t.rankingMeta, { n: scored, m: results.length })}</p>}
       </div>
       <table className="w-full table-fixed border-collapse text-[0.9375rem]">
         <colgroup><col className="w-9" /><col /><col className="w-14" /></colgroup>
@@ -203,7 +203,13 @@ export function Ranking({ lang, t, results, scored, byId, selected, onSelect, on
           })}
         </tbody>
       </table>
-      <p className="mt-2 text-[0.8125rem] text-ink-2">{t.keysHint}</p>
+      {/* fewer than PICKS: the ranking ends where a new hub would no longer keep a cargo bike busy (plan.ts keepsBikeBusy) */}
+      {results.length < PICKS && (
+        <p role="status" className="mt-2 border-l-2 border-ink pl-2 text-[0.8125rem]">
+          {fill(results.length ? t.rankingEnd : t.rankingNone, { pb: scenario.pb, who: t[`part_${scenario.part}` as keyof Dict] })}
+        </p>
+      )}
+      {results.length > 0 && <p className="mt-2 text-[0.8125rem] text-ink-2">{t.keysHint}</p>}
     </section>
   )
 }
