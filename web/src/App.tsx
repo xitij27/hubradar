@@ -9,7 +9,7 @@ import { CompareTray } from '@/components/CompareTray'
 import { STRINGS, fill, type Lang } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { usePlanData } from '@/data'
-import { DEFAULT_SCENARIO, usePicks, usePlacedHubs, useSiteEconomics, useSuitability, type Dim, type ProfileId, type Scenario, type Weights } from '@/plan'
+import { DEFAULT_SCENARIO, usePicks, usePlacedHubs, useSiteEconomics, useSuitability, type Dim, type Scenario, type Weights } from '@/plan'
 
 const LANG_KEY = 'hh-lang'
 const storedLang = (): Lang => (localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'de') // German unless English was chosen
@@ -19,7 +19,6 @@ export default function App() {
   const t = STRINGS[lang]
   const { meta, layers: data, error } = usePlanData()
 
-  const [profile, setProfile] = useState<ProfileId>('bal')
   const [weights, setWeights] = useState<Weights>({ ...PROFILES.bal })
   const [scenario, setScenario] = useState<Scenario>(DEFAULT_SCENARIO)
   const [picked, setSelected] = useState<string | null>(null)
@@ -53,13 +52,11 @@ export default function App() {
   }, [lang, t])
 
   const weightingLabel = useMemo(() => {
-    if (profile !== 'custom') return t[`profile_${profile}`]
     const sum = Object.values(weights).reduce((a, b) => a + b, 0) || 1
-    return `${t.profile_custom} ${(['demand', 'feeder', 'cost', 'city'] as Dim[]).map((d) => Math.round((weights[d] / sum) * 100)).join('/')}`
-  }, [profile, weights, t])
+    return (['demand', 'feeder', 'cost', 'city'] as Dim[]).map((d) => Math.round((weights[d] / sum) * 100)).join('/')
+  }, [weights])
 
-  const chooseProfile = (p: Exclude<ProfileId, 'custom'>) => { setProfile(p); setWeights({ ...PROFILES[p] }) }
-  const moveWeight = (d: Dim, v: number) => { setProfile('custom'); setWeights((w) => ({ ...w, [d]: v })) }
+  const moveWeight = (d: Dim, v: number) => { setWeights((w) => ({ ...w, [d]: v })) }
   const togglePin = (id: string) => setCompare((c) => { c = c.filter((x) => plan.byId.has(x)); return c.includes(id) ? c.filter((x) => x !== id) : c.length < 4 ? [...c, id] : c })
 
   return (
@@ -77,7 +74,7 @@ export default function App() {
             <div className="order-4 border-t border-ink lg:order-none lg:col-start-1 lg:row-start-1 lg:border-t-0 lg:border-r">
               <Controls
                 lang={lang} t={t}
-                profile={profile} weights={weights} onProfile={chooseProfile} onWeight={moveWeight}
+                weights={weights} onWeight={moveWeight}
                 scenario={scenario} onScenario={setScenario}
                 results={plan.results} scored={plan.scored} byId={plan.byId} econ={plan.econ} robust={plan.robust}
                 selected={selected} onSelect={setSelected} onToggle={toggleSite} compare={pins}
@@ -86,7 +83,7 @@ export default function App() {
             <div className="order-2 min-h-0 overflow-y-auto border-t border-ink lg:order-none lg:col-start-1 lg:row-start-2 lg:border-t-0 lg:border-r">
               <Ranking
                 lang={lang} t={t}
-                profile={profile} weights={weights} onProfile={chooseProfile} onWeight={moveWeight}
+                weights={weights} onWeight={moveWeight}
                 scenario={scenario} onScenario={setScenario}
                 results={plan.results} scored={plan.scored} byId={plan.byId} econ={plan.econ} robust={plan.robust}
                 selected={selected} onSelect={setSelected} onToggle={toggleSite} compare={pins}

@@ -16,8 +16,6 @@ const de = {
   profile_car: 'Paketdienste',
   profile_city: 'Stadt',
   profile_icem: 'ICEM 2018',
-  profile_custom: 'Eigene',
-  weightsCustomNote: 'Eigene Gewichtung, auf 100 % umgerechnet',
 
   scenarioHead: 'Szenario',
   scenarioHint: 'gilt für alle €-Werte',
@@ -320,8 +318,6 @@ const en: Dict = {
   profile_car: 'Carriers',
   profile_city: 'City',
   profile_icem: 'ICEM 2018',
-  profile_custom: 'Custom',
-  weightsCustomNote: 'Custom weighting, rescaled to 100 %',
 
   scenarioHead: 'Scenario',
   scenarioHint: 'applies to every € figure',

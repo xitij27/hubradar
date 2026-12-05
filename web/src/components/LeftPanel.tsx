@@ -7,13 +7,13 @@ import { Slider } from '@/components/ui/slider'
 import { RankMark } from '@/components/RankMark'
 import { fill, type Dict, type Lang } from '@/i18n'
 import { num, pct } from '@/format'
-import { PROFILE_IDS, type Dim, type Econ, type ProfileId, type Result, type Robust, type Scenario, type Weights } from '@/plan'
+import { type Dim, type Econ, type Result, type Robust, type Scenario, type Weights } from '@/plan'
 import type { Site } from '@/data'
 import { cn } from '@/lib/utils'
 
 type Props = {
   lang: Lang; t: Dict
-  profile: ProfileId; weights: Weights; onProfile: (p: Exclude<ProfileId, 'custom'>) => void; onWeight: (d: Dim, v: number) => void
+  weights: Weights; onWeight: (d: Dim, v: number) => void
   scenario: Scenario; onScenario: (s: Scenario) => void
   results: Result[]; scored: number; byId: Map<string, Site>; econ: Map<string, Econ>; robust: Robust
   selected: string | null; onSelect: (id: string) => void; compare: string[]
@@ -43,19 +43,11 @@ function Section({ title, aside, children, className }: { title: string; aside?:
   )
 }
 
-function Weighting({ lang, t, profile, weights, onProfile, onWeight }: Props) {
+function Weighting({ lang, t, weights, onWeight }: Props) {
   const norm = normaliseWeights(weights) as Weights
   return (
     <Section title={t.weightsHead} aside={t.weightsHint}>
-      <Segmented
-        fit size="sm"
-        label={t.weightsHead}
-        value={profile === 'custom' ? null : profile}
-        onChange={onProfile}
-        options={PROFILE_IDS.map((id) => ({ value: id, label: t[`profile_${id}`] }))}
-      />
-      {profile === 'custom' && <p className="mt-2 text-sm text-ink-2">{t.weightsCustomNote}</p>}
-      <div className="mt-2.5 grid grid-cols-2 gap-x-5 gap-y-1.5">
+      <div className="grid grid-cols-2 gap-x-5 gap-y-1.5">
         {(DIMENSIONS as Dim[]).map((d) => (
           <div key={d} className="flex flex-col justify-end">
             <span className="text-sm leading-tight">{DIMENSION_LABELS[d][lang]}</span>

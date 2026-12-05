@@ -10,7 +10,6 @@ import { fill, type Dict } from '@/i18n'
 
 export type Dim = 'demand' | 'feeder' | 'cost' | 'city'
 export type Weights = Record<Dim, number>
-export type ProfileId = keyof typeof PROFILES | 'custom'
 export type Scenario = { evidence: keyof typeof EVIDENCE; part: keyof typeof PARTICIPATION; pb: number; lam: number }
 export type Contribution = { key: string; dim: Dim; value: number | null; norm: number; points: number; max: number; missing: boolean }
 export type Result = {
