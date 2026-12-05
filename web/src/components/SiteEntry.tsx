@@ -47,6 +47,7 @@ export function SiteEntry({ lang, t, site, result, detail, scored, robust, scena
             </Button>
           </div>
           <p className="mt-0.5 text-sm text-ink-2">{meta.join(' · ')}</p>
+          {p.m.people_2km != null && <p className="text-sm text-ink-2">{fill(t.catchPeople, { n: num(lang, p.m.people_2km) })}</p>}
           <ul className="mt-1.5 flex flex-wrap gap-1.5 text-xs font-semibold tracking-[0.04em]">
             {robust[p.id]?.robust && <li className="border border-ink px-1.5 py-0.5">{t.badgeRobust}</li>}
             {failed && <li className="border border-cost px-1.5 py-0.5 text-cost">{t.badgeFail}</li>}

@@ -37,6 +37,8 @@ Features with `ox.features_from_polygon(area, tags=...)`:
 Graphs: `bike.graphml`, `drive.graphml` (`ox.save_graphml`).
 
 **Zensus 2022 grid:** download the 100 m population grid CSV from zensus2022.de (Ergebnisse → Gitterzellen). Cell centroids are in EPSG:3035; check the header (expected something like `GITTER_ID_100m; x_mp_100m; y_mp_100m; Einwohner`, semicolon-separated; values may be `-` for suppressed cells → treat as 0). Filter to the buffered Hamm bbox **while reading in chunks** (the national file is large) and save `zensus_hamm.parquet` (point geometry, `people`). Sanity: Hamm has ≈ 180,000 residents.
+Downloaded 5 Dec 2026 (git-ignored): `data/raw/zensus2022/Zensus2022_Bevoelkerungszahl.zip` (18.5 MB), linked from zensus2022.de → Ergebnisse → Gitterzellen as `https://www.destatis.de/static/DE/zensus/gitterdaten/Zensus2022_Bevoelkerungszahl.zip`. Read `Zensus2022_Bevoelkerungszahl_100m-Gitter.csv` (153 MB) straight from the zip. Checked: header `GITTER_ID_100m;x_mp_100m;y_mp_100m;Einwohner`, centroids in EPSG:3035, no `-` values in the Hamm bbox, 5,062 cells and 178,788 residents inside `boundary.parquet`.
+Boundary check (5 Dec 2026): the OSM boundary matches the official one from Geobasis NRW (`https://www.wfs.nrw.de/geobasis/wfs_nw_dvg`, type `dvg:nw_dvg1_gem`, `KN` 05915000, as of 12 Nov 2025): 226.33 vs 226.30 km², 15 ha only in OSM and 12 ha only in the official one, outlines at most 68 m apart. Inside the official boundary the grid holds 178,794 residents; the official Zensus 2022 count for Hamm is 179,070 (`Regionaltabelle_Bevoelkerung.xlsx` on the same Zensus page, ARS 059150000000). The 276 missing (0.15%) are unexplained; the smallest cell in Hamm holds 3 residents, so cells with fewer may be left out of the grid (not checked).
 
 Overpass can rate-limit: keep `use_cache = True`, retry with back-off, never loop requests.
 
@@ -86,6 +88,10 @@ Newer plan? The city's dataset "Lkw-Routenplan der Stadt Hamm" on geoportal.ruhr
 - **`--sites`:** for `candidates.csv` rows with coordinates: inside a reserve or city forest, and the distance to the nearest of each. The mentor's "right next to" has no distance in any source; a human judges from these figures and the map.
 - **`--selfcheck`:** the classification rules, the site check and the axis-order guard on toy data.
 - **Helpers for 05_export:** `load_output()` and `site_status(lon, lat, reserves, forests)`.
+
+## points.py · no network
+
+`pipeline/points.py` `features()` turns the hand-kept `data/raw/points.csv` into context points (contract v1.5): `depot` (carrier depots), `multihub` (MultiHub Westfalen) and `logistics` (terminals, ports, warehouses, distribution centres, logistics parks), with `id`, `category`, `status`, `operator`, `osm`, `source`, `note_en`, `note_de`, `coord_verified`. A row without coordinates is skipped and named, never placed. Each position is taken from the OSM object in the `osm` column (checked 5 Dec 2026: all 11 objects exist and match their names; 10 points lie within 87 m of the object's centre, the Inlogparc point inside its 90 ha area, about 480 m from the centroid). Depot facts in `note_en`/`note_de` (DPD Depot 159, DHL Zustellbasis) were checked against their pages on 5 Dec 2026; the other notes are as researched, with sources in `source`. `make_mock.py` and `05_export.py` both use it; columns `address`, `in_hamm` and `coord_note` are for people.
 
 ## 02_demand.py (A2)
 
@@ -152,6 +158,7 @@ Save `site_metrics.parquet` and `catchments.parquet`.
 - Merge CSV hand fields + metrics; compute `conv_eur` and `units` (rules in `02_data_contract.md`).
 - `context.geojson` also gets the features of `data/raw/truck_network.geojson`: `truck_route` lines and `truck_restriction` points. Add "Stadt Hamm, LKW-Routenplan (Stand 06/2013)" to `meta.sources`.
 - `context.geojson` also gets the features of `data/raw/traffic_2018.geojson` (`traffic` lines, `bottleneck` points) when it exists. Add "Stadt Hamm, Verkehrsbericht 2018 (August 2018)" to `meta.sources`.
+- `context.geojson` also gets `points.features()` (depots, MultiHub, other logistics sites from `data/raw/points.csv`); they replace any mock `depot` and `multihub` points. Add "OpenStreetMap contributors (ODbL): positions of the carrier depots, MultiHub Westfalen and other logistics sites (unverified)" to `meta.sources`.
 - `context.geojson` also gets the features of `data/raw/nature.geojson` (`protected` areas with `protect`, `forest` parcels) when it exists; they replace any other `protected` features. Add "Stadt Hamm, Wald der Stadt Hamm (Open Data, dl-de/by-2-0)" to `meta.sources` (OSM is already there).
 - Sites: `ko.allowed = false` when `nature.site_status(lon, lat, *nature.load_output())["inside"]` is set (a nature reserve, Natura 2000 site or city forest), whatever the CSV says; append which area to `note_en` / `note_de`. Otherwise keep the CSV value.
 - Write `meta.json`, `sites.geojson`, `catchments.geojson`, `demand.geojson` (cells with `pd_total > 0` only, round to 1 decimal), `context.geojson` (simplify `streets` to ≈ 10 m, major roads only, to keep the file < 3 MB), `network.json`, `tour.json`.

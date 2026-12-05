@@ -1,10 +1,13 @@
 """Write MOCK data to web/public/data/ that follows docs/02_data_contract.md, so the web app can be built now.
 
-Everything here is fake except Banning-Parkplatz's coordinates (ICEM 2018), the truck layers, the traffic layer and the
+Everything here is fake except the site coordinates in data/raw/candidates.csv (Banning-Parkplatz from ICEM 2018,
+five more geocoded from OSM on 5 Dec 2026, all unverified; sites without coordinates go on a mock spiral), the truck layers, the traffic layer and the
 nature layer, which are real: data/raw/truck_network.geojson, the city's LKW-Routenplan (06/2013) digitised by
 pipeline/trucks.py; data/raw/traffic_2018.geojson, the Verkehrsbericht 2018 figures placed on OSM by pipeline/traffic.py;
 and data/raw/nature.geojson, protected areas (OSM) and the city's own forest (Stadt Hamm open data) from
-pipeline/nature.py, which replaces the mock protected rectangle. Mock positions, shapes and metrics must never be shown
+pipeline/nature.py, which replaces the mock protected rectangle; and data/raw/points.csv, the carrier depots, MultiHub
+Westfalen and other logistics sites (positions from OSM, not yet human-checked; pipeline/points.py), which replace the
+mock depot and MultiHub points. Mock positions, shapes and metrics must never be shown
 as real: meta.json and every site carry "mock": true. Mock sites are not checked against the real nature layer (their
 positions are invented); the heat map is, because it scores areas.
 
@@ -20,6 +23,8 @@ import random
 import h3
 import shapely
 from pyproj import Transformer
+
+import points
 
 from config import (CRS_METRIC, CRS_WGS84, CONV_LOT_EUR, FIT_OUT_EUR_M2, GROWTH, H3_RES, HUB_CAPACITY_PD, LOT_MANOEUVRE_M2, M2_PER_BIKE,
                     MAX_UNITS, MITTE_PARCELS_PER_DAY, MITTE_PARCELS_PER_DAY_2018, NATURE_NETWORK, RAW, SEED, SPLIT,
@@ -185,6 +190,9 @@ def main():
         {"type": "Feature", "geometry": {"type": "Point", "coordinates": r6(offset(*CENTRE, -6.0, -4.0))},
          "properties": {"layer": "junction", "name": "Motorway junction (mock position)"}},
     ]
+    # Real logistics sites from data/raw/points.csv (pipeline/points.py); a layer the file fills replaces its mock point.
+    logistics = points.features()
+    ctx = [f for f in ctx if f["properties"]["layer"] not in {f["properties"]["layer"] for f in logistics}] + logistics
     ctx += trucks
     # Real nature layer (OSM protected areas, the city's own forest), once pipeline/nature.py has written it.
     nature = json.loads(NATURE_NETWORK.read_text(encoding="utf-8"))["features"] if NATURE_NETWORK.exists() else []
@@ -245,7 +253,8 @@ def main():
     def length(path, detour):
         return sum(km(a, b) for a, b in zip(path, path[1:])) * detour
 
-    depot = tuple(next(f for f in ctx if f["properties"]["layer"] == "depot")["geometry"]["coordinates"])
+    # The van starts at the depot nearest the hub (docs/05_pipeline.md, 04_network_tour).
+    depot = min((tuple(f["geometry"]["coordinates"]) for f in ctx if f["properties"]["layer"] == "depot"), key=lambda d: km(hp, d))
     bpath, vpath = nn_path(hp, stops), nn_path(depot, stops)
     bkm, vkm = length(bpath, 1.3), length(vpath, 1.4)
     A = TOUR_ASSUMPTIONS
@@ -260,10 +269,13 @@ def main():
             "mock": True,
             "calibration": {"area": "Hamm-Mitte (mock: 2 km around the centre)", "parcels_per_day_2018": MITTE_PARCELS_PER_DAY_2018,
                             "growth": GROWTH, "parcels_per_day": MITTE_PARCELS_PER_DAY, "split": SPLIT},
-            "sources": ["MOCK DATA, not for decisions", "ICEM 2018 (Banning-Parkplatz coordinates, candidate list)"]
+            "sources": ["MOCK DATA, not for decisions", "ICEM 2018 (Banning-Parkplatz coordinates, candidate list)",
+                        "OpenStreetMap contributors (ODbL): 5 site positions geocoded 5 Dec 2026, unverified"]
                        + (["Stadt Hamm, Verkehrsbericht 2018 (August 2018): traffic layer"] if traffic else [])
                        + (["OpenStreetMap contributors (ODbL): protected areas",
-                           "Stadt Hamm, Wald der Stadt Hamm (Open Data, dl-de/by-2-0)"] if nature else [])}
+                           "Stadt Hamm, Wald der Stadt Hamm (Open Data, dl-de/by-2-0)"] if nature else [])
+                       + (["OpenStreetMap contributors (ODbL): positions of the carrier depots, MultiHub Westfalen and "
+                           "other logistics sites (unverified); facts from the sources named per site"] if logistics else [])}
 
     out = {"meta.json": meta, "sites.geojson": {"type": "FeatureCollection", "features": sites},
            "catchments.geojson": {"type": "FeatureCollection", "features": catchments}, "demand.geojson": demand,
