@@ -62,7 +62,7 @@ PROTECTED_KEEP = ("name", "boundary", "leisure", "protect_class", "protection_ti
 # name: (OSM tags, extra columns to keep, geometry rule). Tags in one dict are a union (OSMnx semantics).
 LAYERS: dict[str, tuple[dict, list[str], str | None]] = {
     "pois": ({"shop": True, "office": True, "healthcare": True,
-              "amenity": ["doctors", "pharmacy", "dentist", "clinic", "restaurant", "cafe", "bank"]},
+              "amenity": config.POI_AMENITIES},
              ["shop", "office", "amenity", "healthcare"], "point"),
     "parking": ({"amenity": "parking"}, ["amenity", "parking", "capacity", "access", "operator"], None),
     "brownfield": ({"landuse": ["brownfield", "railway", "industrial"]}, ["landuse"], "polygon"),

@@ -33,6 +33,17 @@ def assign_to_hexes(points: gpd.GeoDataFrame, value: str | None = None) -> pd.Se
     return pd.Series(values, index=pd.Index(cells, name="h3")).groupby(level=0).sum()
 
 
+def business_pois(pois: gpd.GeoDataFrame, points_csv=config.POINTS) -> gpd.GeoDataFrame:
+    """POIs that receive B2B parcels: a real shop/office/healthcare tag or a listed amenity (OSM's shop=no matched the
+    fetch's shop=* query, e.g. fuel stations), minus the logistics sites in points.csv, which ship freight, not parcels."""
+    def tagged(col):
+        return pois[col].notna() & (pois[col] != "no") if col in pois else False
+    real = tagged("shop") | tagged("office") | tagged("healthcare") | pois["amenity"].isin(config.POI_AMENITIES)
+    logistics = set(pd.read_csv(points_csv)["osm"].dropna())
+    osm = pois["element"].astype(str) + "/" + pois["id"].astype(str)
+    return pois[real & ~osm.isin(logistics)]
+
+
 def calibrate_rates(people_mitte: float, pois_mitte: float) -> tuple[float, float]:
     """Parcels per resident per day and per business POI per day, so Hamm-Mitte totals MITTE_PARCELS_PER_DAY."""
     if people_mitte <= 0 or pois_mitte <= 0:
@@ -98,7 +109,7 @@ def main() -> None:
     missing = [p.name for p in INPUTS.values() if not p.exists()]
     if missing:
         raise SystemExit(f"missing in data/cache/: {', '.join(missing)}. Run pipeline/01_fetch.py first.")
-    zensus, pois = gpd.read_parquet(INPUTS["zensus_hamm"]), gpd.read_parquet(INPUTS["pois"])
+    zensus, pois = gpd.read_parquet(INPUTS["zensus_hamm"]), business_pois(gpd.read_parquet(INPUTS["pois"]))
     if OUTPUT.exists() and not args.force:
         print(f"{OUTPUT.name} exists (use --force to rebuild)")
         grid = gpd.read_parquet(OUTPUT)

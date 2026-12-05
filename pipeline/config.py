@@ -37,6 +37,8 @@ MITTE_PARCELS_PER_DAY_2018 = 4000
 GROWTH = 1.30
 MITTE_PARCELS_PER_DAY = MITTE_PARCELS_PER_DAY_2018 * GROWTH   # 5,200
 SPLIT = {"b2c": 0.50, "b2b": 0.45, "c2c": 0.05}
+# amenity values that count as a business POI (B2B parcel receiver); 01_fetch asks OSM for them, 02_demand keeps them
+POI_AMENITIES = ["doctors", "pharmacy", "dentist", "clinic", "restaurant", "cafe", "bank"]
 H3_RES = 10
 
 # Access
