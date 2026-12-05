@@ -41,7 +41,7 @@ def main() -> int:
     # Cross-file checks: the reach sample lies in Hamm and is large enough for the web app's radius fit (≥ 3 points).
     if "meta" in data:
         sample = data["meta"].get("reach_sample", [])
-        if not data["meta"]["mock"] and len(sample) < 3:
+        if len(sample) < 3:
             print(f"ERR  meta.json: reach_sample has {len(sample)} points, the radius fit needs at least 3")
             errors += 1
         for pt in sample:

@@ -24,8 +24,8 @@ export default function App() {
   const [scenario, setScenario] = useState<Scenario>(DEFAULT_SCENARIO)
   const [picked, setSelected] = useState<string | null>(null)
   const [compare, setCompare] = useState<string[]>([])
-  // The truck layers are real even in the mock (the city's LKW-Routenplan, digitised), so they start on. Nature & forest
-  // (pipeline/nature.py) is real too but starts off, like traffic: the heat map already greys out what it excludes.
+  // The truck layers (the city's LKW-Routenplan, digitised) start on. Nature & forest
+  // (pipeline/nature.py) starts off, like traffic: the heat map already greys out what it excludes.
   const [mapLayers, setMapLayers] = useState<MapLayers>({ hexes: 'hex', nature: false, trucks: true, traffic: false })
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null)
   // New hubs set on the map ([lon, lat], in the order set): each counts as reaching its surroundings, so the heat map

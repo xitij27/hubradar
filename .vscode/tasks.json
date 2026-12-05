@@ -1,7 +1,6 @@
 {
   "version": "2.0.0",
   "tasks": [
-    { "label": "mock data", "type": "shell", "command": "python pipeline/make_mock.py", "problemMatcher": [] },
     { "label": "validate contract", "type": "shell", "command": "python pipeline/validate_contract.py", "problemMatcher": [] },
     { "label": "tests (model + scoring)", "type": "shell", "command": "node --test \"web/tests/*.test.mjs\"", "group": "test", "problemMatcher": [] },
     { "label": "web: dev server", "type": "shell", "command": "npm run dev", "options": { "cwd": "${workspaceFolder}/web" }, "isBackground": true, "problemMatcher": [] },

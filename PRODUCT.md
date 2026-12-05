@@ -24,7 +24,7 @@ Every site carries its own cost per parcel and a "what it would take" to break e
 
 - Desk use: comparing sites, switching priorities, reading a site's case, pinning a short list.
 - The pitch on Sat 5 Dec 2026 12:15 (5 min + 5 min Q&A) includes a 90-second live demo on a projector laptop at 1280 px, possibly offline; the demo path is in `docs/08_demo.md`. Feature freeze Sat 10:00.
-- Data comes from the Python pipeline as the files in `web/public/data/` (contract: `docs/02_data_contract.md`). Until the real export lands, the data is mock (`meta.json` → `"mock": true`).
+- Data comes from the Python pipeline as the files in `web/public/data/` (contract: `docs/02_data_contract.md`), real since 5 Dec 2026.
 - Background sources in `materials/`: ICEM study 2018, Masterplan Mobilität 2024, Verkehrsbericht 2018, LKW-Routenplan 2013, the challenge slides.
 
 ## Capabilities and Constraints
@@ -34,8 +34,8 @@ Every site carries its own cost per parcel and a "what it would take" to break e
 - Map: candidate sites, 1/2/3 km bike catchments, parcel demand grid, city context, best 1/2/3-hub network, a synthetic example tour (bike vs van).
 - German and English; **German is the default** (confirmed). Numbers via `Intl.NumberFormat` (`de-DE` / `en-GB`).
 - Must work offline (fallback basemap) and from a Vercel URL; at 1280 px and at 390 px.
-- Never invent coordinates; unverified sites are flagged. Every number traces to the data, the model, the scoring or a sourced constant; mock, synthetic and assumed values are labelled.
-- Open: real data (mock until the pipeline delivers); final candidate list and hand-entered fields (humans are verifying).
+- Never invent coordinates; unverified sites are flagged. Every number traces to the data, the model, the scoring or a sourced constant; synthetic and assumed values are labelled.
+- Real data since 5 Dec 2026 (no mock data left); the ranking is the 5 best hexes, plot-level fields stay unknown (neutral) until a plot is chosen.
 
 ## Brand Commitments
 
@@ -53,7 +53,7 @@ Every site carries its own cost per parcel and a "what it would take" to break e
 1. **Conditions, not promises.** Show what it would take to break even; never imply a site pays off by default.
 2. **Every number explains itself.** Its source, formula or assumption is one step away.
 3. **Priorities are a lens, not a verdict.** The user chooses whose priorities count and sees what stays robust.
-4. **Honest about uncertainty.** Mock, synthetic, unverified and "to verify" are always visible.
+4. **Honest about uncertainty.** Synthetic, unverified and "to verify" are always visible.
 5. **Location and money together.** The map and the economics of a site are never separate views.
 
 ## Accessibility & Inclusion

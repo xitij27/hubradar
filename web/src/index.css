@@ -95,7 +95,7 @@
   .caps { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
   .num { font-variant-numeric: tabular-nums; }
 
-  /* Provisional matter (mock data) is hatched, as plan notation marks it. */
+  /* Provisional matter (a missing value) is hatched, as plan notation marks it. */
   .hatch { background-image: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--ink) 22%, transparent) 4px 5px); }
 
   /* A figure that explains itself: dotted underline opens its working. */

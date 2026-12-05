@@ -33,7 +33,7 @@ web/  Vite + React + TypeScript, Tailwind + shadcn/ui, react-map-gl/maplibre; no
 ```
 
 - The data contract is the **only** interface between pipeline and web app.
-- `web/public/data/` already contains **mock data** that follows the contract (`meta.json` → `"mock": true`). The web app is built against it while the pipeline runs; real files replace it later.
+- `web/public/data/` holds the real export of `pipeline/05_export.py` (since 5 Dec 2026; there is no mock data any more). Rerun `05_export.py` after any pipeline change.
 - `web/src/lib/model.js` and `web/src/lib/scoring.js` are provided and tested. Use them; do not re-implement their formulas.
 
 ## Workstreams
@@ -45,12 +45,12 @@ Details, acceptance criteria and time boxes are in `docs/07_tasks.md`.
 | A1 | Data fetch (OSM, Zensus grid) | Python | now |
 | A2 | Demand grid and bike catchments | Python | after A1 (prototype earlier) |
 | A3 | Feeder routes, hub network, example tour, export | Python | after A1 |
-| A4 | Web app | TypeScript / React | now, on mock data |
+| A4 | Web app | TypeScript / React | now |
 | H  | Humans: verify coordinates, slides | – | now |
 
 ## Rules
 
-1. **Do not change the data contract silently.** If a change is unavoidable, update `docs/02_data_contract.md`, the schema in `docs/schemas/`, `pipeline/make_mock.py`, regenerate the mocks, and add a changelog line at the bottom of `docs/02_data_contract.md`.
+1. **Do not change the data contract silently.** If a change is unavoidable, update `docs/02_data_contract.md`, the schema in `docs/schemas/`, `pipeline/05_export.py`, rerun it, and add a changelog line at the bottom of `docs/02_data_contract.md`.
 2. **Economics live in `web/src/lib/model.js` only.** If Python needs them, port them and reproduce the expected values in `web/tests/model.test.mjs`.
 3. **Every number shown in the UI** comes from `web/public/data/`, `model.js`, `scoring.js`, or a constant with a source comment. Label assumptions and synthetic data in the UI.
 4. **Never invent coordinates.** Geocoded or hand-placed sites keep `coord_verified: false` until a human has checked them on a map. The UI shows a "verify location" badge for them.
@@ -87,7 +87,6 @@ pipeline/
   trucks.py                  LKW-Routenplan digitiser + truck restrictions (run after 01_fetch)
   traffic.py                 Verkehrsbericht 2018 street figures + bottlenecks on OSM (run after 01_fetch)
   nature.py                  protected areas (OSM) + the city's own forest (open data), classified and clipped (run after 01_fetch)
-  make_mock.py               regenerates mock web/public/data/*
   validate_contract.py       validates web/public/data/* against docs/schemas
   requirements.txt
 web/                         Vite + React + TS app (A4)
@@ -96,7 +95,7 @@ web/                         Vite + React + TS app (A4)
   src/components/ui/         shadcn/ui components (npx shadcn@latest add …)
   src/lib/model.js           economics (provided, tested; keep plain JS)
   src/lib/scoring.js         ranking (provided, tested; keep plain JS)
-  public/data/               contract files (mock now, real later), served at /data/
+  public/data/               contract files (the real export of 05_export.py), served at /data/
   tests/                     node --test
 ```
 
@@ -106,10 +105,9 @@ web/                         Vite + React + TS app (A4)
 # Python (3.11+)
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r pipeline/requirements.txt
-python pipeline/make_mock.py          # rebuild mock data
 python pipeline/01_fetch.py           # network step, cached
 python pipeline/trucks.py             # digitise the LKW-Routenplan (needs materials/)
-python pipeline/traffic.py            # place the Verkehrsbericht 2018 figures on OSM (then make_mock.py / 05_export.py)
+python pipeline/traffic.py            # place the Verkehrsbericht 2018 figures on OSM (then 05_export.py)
 python pipeline/nature.py             # nature reserves (OSM) + city forest (Stadt Hamm open data) -> data/raw/nature.geojson
 python pipeline/02_demand.py
 python pipeline/03_access.py

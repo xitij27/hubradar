@@ -4,9 +4,9 @@
   "required": [
     "version",
     "generated_at",
-    "mock",
     "calibration",
-    "sources"
+    "sources",
+    "reach_sample"
   ],
   "properties": {
     "version": {
@@ -14,9 +14,6 @@
     },
     "generated_at": {
       "type": "string"
-    },
-    "mock": {
-      "type": "boolean"
     },
     "calibration": {
       "type": "object",

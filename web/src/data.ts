@@ -17,7 +17,6 @@ export type SiteProps = {
   note_en: string
   note_de: string
   coord_verified: boolean
-  mock: boolean
   ko: Record<KoKey, boolean | null>
   m: Record<string, number | null>
 }
@@ -33,9 +32,9 @@ export type BottleneckProps = {
   layer: 'bottleneck'; id: string; name: string; issue: 'capacity' | 'crossing' | 'bridge'
   note_en: string | null; note_de: string | null; quote: string | null; page: number | null; verified: boolean
 }
-/** context.geojson `protected` area classified by pipeline/nature.py from OSM; the mock rectangle has no `protect` */
+/** context.geojson `protected` area classified by pipeline/nature.py from OSM */
 export type Protect = 'nsg' | 'natura2000' | 'lsg'
-export type ProtectedProps = { layer: 'protected'; id?: string; name: string | null; protect?: Protect }
+export type ProtectedProps = { layer: 'protected'; id: string; name: string | null; protect: Protect }
 /** context.geojson `forest`: Stadt Hamm, "Wald der Stadt Hamm" (open data): city-owned and planned forest parcels */
 export type ForestProps = {
   layer: 'forest'; id: string; name: string | null; wald_nr: string | null; schutz: string | null; leitziel: string | null; area_m2: number | null
@@ -43,14 +42,14 @@ export type ForestProps = {
 /** context.geojson `truck_restriction`: an OSM road section a 7.5 t feeder may not use (pipeline/trucks.py blocked()) */
 export type TruckRestrictionProps = { layer: 'truck_restriction'; name?: string | null; kind: 'ban' | 'height' | 'weight'; value?: number | null }
 /** context.geojson `depot` / `multihub` / `logistics`: a logistics site from data/raw/points.csv (pipeline/points.py).
- *  A depot or MultiHub without `category` is a mock position (make_mock.py, while points.csv has none for its layer). */
+ */
 export type LogisticsCategory = 'parcel_depot' | 'intermodal_terminal' | 'port' | 'distribution_centre' | 'warehouse' | 'logistics_park'
 export type LogisticsProps = {
   layer: 'depot' | 'multihub' | 'logistics'; name: string; id?: string; category?: LogisticsCategory | null; status?: 'operating' | 'planned' | null
   operator?: string | null; osm?: string | null; source?: string | null; note_en?: string | null; note_de?: string | null; coord_verified?: boolean
 }
 /** reach_sample: 2 km bike-network demand at sample hexes (pipeline/03_access.py), for the reach-radius fit */
-export type Meta = { generated_at: string; mock: boolean; sources: string[]; reach_sample?: { coordinates: [number, number]; demand_2km: number }[] }
+export type Meta = { generated_at: string; sources: string[]; reach_sample: { coordinates: [number, number]; demand_2km: number }[] }
 export type Layers = {
   demand: FeatureCollection | null
   context: FeatureCollection | null

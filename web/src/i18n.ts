@@ -5,7 +5,6 @@ export type Lang = 'de' | 'en'
 const de = {
   appName: 'Hamm Hub',
   subtitle: 'Standortplan für geteilte Mikro-Hubs · Innenstadt Hamm',
-  mockTag: 'Testdaten – nicht für Entscheidungen',
   dataAsOf: 'Datenstand {date}',
   language: 'Sprache',
   loading: 'Planunterlagen werden geladen …',
@@ -262,7 +261,6 @@ const de = {
   tbWeighting: 'Gewichtung',
   tbData: 'Datenstand',
   tbScale: 'Maßstab ca.',
-  tbMock: 'Testdaten',
   offlineMap: 'Offline-Karte: vereinfachte Straßen und Gewässer',
   north: 'Norden',
   markerLabel: 'Rang {r}: {name}, {s} Punkte',
@@ -286,7 +284,6 @@ export type Dict = { [K in keyof typeof de]: string }
 const en: Dict = {
   appName: 'Hamm Hub',
   subtitle: 'Site plan for shared micro-hubs · Hamm city centre',
-  mockTag: 'Mock data – not for decisions',
   dataAsOf: 'Data as of {date}',
   language: 'Language',
   loading: 'Loading plan data …',
@@ -543,7 +540,6 @@ const en: Dict = {
   tbWeighting: 'Weighting',
   tbData: 'Data as of',
   tbScale: 'Scale approx.',
-  tbMock: 'mock data',
   offlineMap: 'Offline map: simplified streets and water',
   north: 'North',
   markerLabel: 'Rank {r}: {name}, {s} points',

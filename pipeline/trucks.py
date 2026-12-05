@@ -4,7 +4,7 @@ Run after 01_fetch.py:  python pipeline/trucks.py
 Reads:  config.LKW_PLAN_PDF (Stadt Hamm, LKW-Routenplan, Stand 06/2013), data/cache/drive.graphml, data/cache/junctions.parquet.
 Writes: data/cache/truck_routes.parquet, the drive edges that lie on a signed LKW route of the plan (EPSG:25832);
         data/raw/truck_network.geojson, the same routes and the OSM truck restrictions as context.geojson features
-        (committed, since the PDF is not: make_mock.py and 05_export.py copy it into context.geojson).
+        (committed, since the PDF is not: 05_export.py copies it into context.geojson).
 Used by 03_access (`blocked`, `truck_route_m`). Spec: docs/05_pipeline.md. Newest edition: the city's dataset
 "Lkw-Routenplan der Stadt Hamm" (geoportal.ruhr) dates from 2010 and is not downloadable; this 06/2013 sheet is the latest.
 

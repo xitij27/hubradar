@@ -1,6 +1,6 @@
 # 02 · Data contract: the files in `web/public/data/`
 
-The pipeline (A3, `05_export.py`) writes these files. The web app (A4) reads them. Mock versions exist now (`python pipeline/make_mock.py`). JSON Schemas are in `docs/schemas/`; `python pipeline/validate_contract.py` checks all files.
+The pipeline (A3, `05_export.py`) writes these files. The web app (A4) reads them. JSON Schemas are in `docs/schemas/`; `python pipeline/validate_contract.py` checks all files.
 
 General rules:
 
@@ -10,7 +10,7 @@ General rules:
 
 | File | Content | Written by |
 |---|---|---|
-| `meta.json` | generation info, mock flag, calibration, reach sample | 05_export |
+| `meta.json` | generation info, calibration, reach sample | 05_export |
 | `demand.geojson` | H3 resolution-10 demand hexes | A2 |
 | `context.geojson` | map context layers | A1/A2 |
 
@@ -22,7 +22,6 @@ Since v1.8 there is no candidate list: the web app ranks the hexes themselves (t
 {
   "version": 1,
   "generated_at": "2026-12-04T18:30:00+01:00",
-  "mock": false,
   "reach_sample": [ { "coordinates": [7.8165, 51.6805], "demand_2km": 4120.5 }, ... ],
   "calibration": { "area": "Hamm-Mitte", "parcels_per_day_2018": 4000, "growth": 1.3, "parcels_per_day": 5200,
                    "split": { "b2c": 0.50, "b2b": 0.45, "c2c": 0.05 } },
@@ -31,7 +30,7 @@ Since v1.8 there is no candidate list: the web app ranks the hexes themselves (t
 }
 ```
 
-`reach_sample` (since v1.8): parcels/day inside the real 2 km bike-network catchment at 30 hexes drawn by demand (seed 7; `pipeline/03_access.py`). The web app fits its straight-line reach radius r* to it (`calibrateRadius`); with fewer than 3 points it uses 2 km. The mock's sample is the straight-line 2 km sum, so r* = 2 km there.
+`reach_sample` (since v1.8): parcels/day inside the real 2 km bike-network catchment at 30 hexes drawn by demand (seed 7; `pipeline/03_access.py`). The web app fits its straight-line reach radius r* to it (`calibrateRadius`); with fewer than 3 points it uses 2 km. 
 
 ## Criteria (formerly `sites.geojson`, retired in v1.8)
 
@@ -48,7 +47,6 @@ The file is gone, but its `ko` and `m` keys are still what `lib/scoring.js` read
 | `source` | string | where the site comes from | CSV |
 | `note_en`, `note_de` | string | one or two sentences | CSV |
 | `coord_verified` | boolean | true only after a human checked the map | CSV |
-| `mock` | boolean | true in mock data | export |
 | `ko` | object | knock-outs, see below | CSV + A3 |
 | `m` | object | metrics, see below | A2, A3, CSV |
 
@@ -89,7 +87,7 @@ Example feature:
     "id": "banning", "name": "Banning-Parkplatz", "type": "lot", "status": "known",
     "area_m2": 760, "owner": "city", "source": "ICEM 2018 pp. 76-84",
     "note_en": "ICEM pilot site ...", "note_de": "ICEM-Pilotstandort ...",
-    "coord_verified": false, "mock": false,
+    "coord_verified": false,
     "ko": { "space": true, "feeder": true, "building": true, "power": null, "reach": true, "allowed": null },
     "m": { "demand_2km": 3120, "people_2km": 28400, "biz_2km": 940, "pressure": 0.41, "stem_km": 1.2,
            "barriers": 1.4, "bike_route_m": 180, "feeder_min": 7.5, "feeder_sensitive_m": 420, "truck_route_m": 0,
@@ -108,13 +106,13 @@ Example feature:
 Features with properties `layer` and optional `name`. `layer` is one of:
 `pedestrian_zone` (Polygon) · `model_quarter` (Polygon, hand-drawn) · `bike_main_route` (LineString) · `truck_route` (LineString/MultiLineString) · `truck_restriction` (Point) · `water` (Polygon/LineString) · `protected` (Polygon/MultiPolygon) · `forest` (Polygon/MultiPolygon) · `streets` (LineString, simplified, for the offline basemap) · `multihub` (Point) · `depot` (Point) · `logistics` (Point, other logistics sites) · `junction` (Point, motorway junctions) · `traffic` (LineString) · `bottleneck` (Point).
 
-- `protected`: protected areas from OpenStreetMap (`boundary=protected_area`, `leisure=nature_reserve`), classified, clipped to the city boundary + 1 km and simplified by `pipeline/nature.py`; frozen in `data/raw/nature.geojson`, which the mock and the export copy in (it replaces the mock rectangle). Extra properties: `id` (`osm:<element>/<id>`), `protect` = `nsg` (Naturschutzgebiet) | `natura2000` (FFH or bird protection area) | `lsg` (Landschaftsschutzgebiet); rules in `docs/05_pipeline.md` (nature.py). `nsg` and `natura2000` knock a hub out, `lsg` does not (`03_scoring.md`, `allowed`). A `protected` feature without `protect` is a mock shape and counts as a reserve.
+- `protected`: protected areas from OpenStreetMap (`boundary=protected_area`, `leisure=nature_reserve`), classified, clipped to the city boundary + 1 km and simplified by `pipeline/nature.py`; frozen in `data/raw/nature.geojson`, which the export copies in. Extra properties: `id` (`osm:<element>/<id>`), `protect` = `nsg` (Naturschutzgebiet) | `natura2000` (FFH or bird protection area) | `lsg` (Landschaftsschutzgebiet); rules in `docs/05_pipeline.md` (nature.py). `nsg` and `natura2000` knock a hub out, `lsg` does not (`03_scoring.md`, `allowed`). Every `protected` feature has `id` and `protect`.
 - `forest`: the city's own forest parcels, Stadt Hamm open data "Wald der Stadt Hamm" (city-owned and planned forest; licence dl-de/by-2-0), from the city's WFS via `01_fetch.py` and `nature.py`, frozen in the same `data/raw/nature.geojson`. Only city-owned forest: private forest is not in it. Extra properties: `id` (`stadtwald:<n>`), `name` (the city's place label, column `flaeche`), `wald_nr` (forest number; one forest can have several parcels), `schutz` (the city's protection note as printed, e.g. `"NSG 26, LSG 53"`, or `null`), `leitziel` (the city's goal, e.g. `"Waldentwicklung"`, `"Aufforstung"`, or `null`), `area_m2` (the city's parcel size). A forest parcel knocks a hub out.
 
-- `truck_route`: the signed truck routes (Beschilderte LKW-Routen) of the Stadt Hamm LKW-Routenplan, Stand 06/2013, digitised onto OSM roads by `pipeline/trucks.py`, merged per road; `name` = road number or street name. Frozen in `data/raw/truck_network.geojson` (with the restrictions), which the mock and the export copy in.
-- `traffic`: street sections with their daily motor-vehicle volume from Stadt Hamm, *Verkehrsbericht 2018* (August 2018; counts up to 2015, analysis year 2018), typed into `data/raw/traffic_sections.csv` and placed on OSM roads by `pipeline/traffic.py`; frozen in `data/raw/traffic_2018.geojson`, which the mock and the export copy in. These are **24-hour volumes, not a congestion measure**. Extra properties: `id`, `tier` (`centre` | `corridor`), `kfz` (vehicles/day), `lkw` (truck share 0–1 or `null`), `through` (share of through traffic in the report's city-centre analysis, p. 71, 0–1 or `null` where not measured), `kfz_2030`, `lkw_2030` (the report's 2030 forecast, which assumes the planned roads listed on p. 49, or `null`), `page`, `page_through`, `page_2030` (report pages for the figures, or `null`), `verified` (true only after a human compared the drawn section with the report's maps). `name` is the section label as the report prints it.
+- `truck_route`: the signed truck routes (Beschilderte LKW-Routen) of the Stadt Hamm LKW-Routenplan, Stand 06/2013, digitised onto OSM roads by `pipeline/trucks.py`, merged per road; `name` = road number or street name. Frozen in `data/raw/truck_network.geojson` (with the restrictions), which the export copies in.
+- `traffic`: street sections with their daily motor-vehicle volume from Stadt Hamm, *Verkehrsbericht 2018* (August 2018; counts up to 2015, analysis year 2018), typed into `data/raw/traffic_sections.csv` and placed on OSM roads by `pipeline/traffic.py`; frozen in `data/raw/traffic_2018.geojson`, which the export copies in. These are **24-hour volumes, not a congestion measure**. Extra properties: `id`, `tier` (`centre` | `corridor`), `kfz` (vehicles/day), `lkw` (truck share 0–1 or `null`), `through` (share of through traffic in the report's city-centre analysis, p. 71, 0–1 or `null` where not measured), `kfz_2030`, `lkw_2030` (the report's 2030 forecast, which assumes the planned roads listed on p. 49, or `null`), `page`, `page_through`, `page_2030` (report pages for the figures, or `null`), `verified` (true only after a human compared the drawn section with the report's maps). `name` is the section label as the report prints it.
 - `bottleneck`: places the same report names as overloaded or disruptive, located by a rule in `data/raw/bottlenecks.csv` (never by a typed coordinate). Extra properties: `id`, `issue` (`capacity` | `crossing` | `bridge`), `note_en`, `note_de`, `quote` (the report's German sentence), `page`, `verified`.
-- `depot`, `multihub`, `logistics`: logistics sites from the hand-kept `data/raw/points.csv`, read by `pipeline/points.py`: carrier depots (`depot`), MultiHub Westfalen (`multihub`) and other logistics sites such as terminals, ports, warehouses and distribution centres (`logistics`). Positions come from OpenStreetMap and stay `coord_verified: false` until a human has checked them on a map. Extra properties: `id`, `category` = `parcel_depot` | `intermodal_terminal` | `port` | `distribution_centre` | `warehouse` | `logistics_park`, `status` = `operating` | `planned`, `operator` (or `null`), `osm` (`<element>/<id>`, the OSM object the position comes from), `source` (the pages the facts come from, separated by `; `), `note_en`, `note_de`, `coord_verified`. A `logistics` point always has them; a `depot` or `multihub` point without them is a mock position (`make_mock.py` keeps one only for a layer the file does not fill). Info only: no score uses them (`03_scoring.md`); the example tour's van starts at the depot nearest the hub.
+- `depot`, `multihub`, `logistics`: logistics sites from the hand-kept `data/raw/points.csv`, read by `pipeline/points.py`: carrier depots (`depot`), MultiHub Westfalen (`multihub`) and other logistics sites such as terminals, ports, warehouses and distribution centres (`logistics`). Positions come from OpenStreetMap and stay `coord_verified: false` until a human has checked them on a map. Extra properties: `id`, `category` = `parcel_depot` | `intermodal_terminal` | `port` | `distribution_centre` | `warehouse` | `logistics_park`, `status` = `operating` | `planned`, `operator` (or `null`), `osm` (`<element>/<id>`, the OSM object the position comes from), `source` (the pages the facts come from, separated by `; `), `note_en`, `note_de`, `coord_verified`. Every `depot`, `multihub` and `logistics` point has them. Info only: no score uses them (`03_scoring.md`); the example tour's van starts at the depot nearest the hub.
 - `truck_restriction`: OSM roads a 7.5 t feeder may not use, one point per road section. Extra properties: `kind` = `ban` (hgv=no) | `height` (maxheight < 3.5 m) | `weight` (maxweight < 7.5 t), `value` = the limit in m or t (`null` for `ban`).
 
 ## Changelog
@@ -127,4 +125,5 @@ Features with properties `layer` and optional `name`. `layer` is one of:
 - v1.5 (5 Dec 2026, 01:00): logistics sites. New context layer `logistics`; `depot`, `multihub` and `logistics` points from `data/raw/points.csv` (`pipeline/points.py`) carry `id`, `category`, `status`, `operator`, `osm`, `source`, `note_en`, `note_de`, `coord_verified`; OpenStreetMap added to `meta.sources` for their positions. Existing files stay valid; the mocks now carry the real points instead of the mock depot and MultiHub.
 - v1.6 (5 Dec 2026, 02:00): first real export (`05_export.py`, `mock: false`). Data shape unchanged; schemas unchanged. `pedestrian_zone` there holds OSM pedestrian and living streets buffered by 5 m, the same geometry the site metric `pressure` uses (see `docs/05_pipeline.md`, 05_export).
 - v1.7 (5 Dec 2026, 02:30): demand hexes at H3 resolution 10 instead of 9 (smaller hexes on the map, asked for by the team): about 120 m across instead of 320 m, 4,323 hexes instead of 1,282. Shape and schemas unchanged; `pipeline/config.py` `H3_RES` and `web/src/lib/suitability.js` `H3_RES` must agree. Site metrics that count hexes move slightly (`demand_2km` within 4 %, `pressure` up by about 0.06; `barriers` uses the 20 highest-demand hexes, now a smaller area). One hex now averages 1.3 Zensus 100 m cells, below the 2 the hex-size check asks for; the legend says so (`03_scoring.md`, Hex size).
-- v1.8 (5 Dec 2026, 03:30): no candidate sites. The ranking is the 5 best hexes, picked in the browser, and placed hubs move it on (user's decision: hubs are chosen from the hexes, not from a list). Retired: `sites.geojson`, `catchments.geojson`, `network.json`, `tour.json` (schemas deleted; `validate_contract.py`, `make_mock.py` and `05_export.py` follow). New: `meta.reach_sample`, the 2 km bike-network demand at 30 sample hexes, so the web app's reach radius stays calibrated without sites.
+- v1.8 (5 Dec 2026, 03:04): no candidate sites. The ranking is the 5 best hexes, picked in the browser, and placed hubs move it on (user's decision: hubs are chosen from the hexes, not from a list). Retired: `sites.geojson`, `catchments.geojson`, `network.json`, `tour.json` (schemas deleted; `validate_contract.py`, `make_mock.py` and `05_export.py` follow). New: `meta.reach_sample`, the 2 km bike-network demand at 30 sample hexes, so the web app's reach radius stays calibrated without sites.
+- v1.9 (5 Dec 2026, 03:25): no mock data. `pipeline/make_mock.py` is deleted and `meta.mock` is gone (the real export is the only data); `reach_sample` is required. `protected` features must carry `id` and `protect`, and `depot` and `multihub` points the same fields as `logistics` points, because the mock shapes that lacked them no longer exist.

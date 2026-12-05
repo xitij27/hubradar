@@ -4,7 +4,7 @@ Run after 01_fetch.py:  python pipeline/traffic.py [--force]
 Reads:  data/raw/traffic_sections.csv and data/raw/bottlenecks.csv (typed in from the report, with pages),
         data/cache/drive.graphml, data/cache/junctions.parquet, data/cache/boundary.parquet. No network.
 Writes: data/raw/traffic_2018.geojson, context features `traffic` (LineString) and `bottleneck` (Point), committed like
-        truck_network.geojson; make_mock.py and 05_export.py copy it into context.geojson.
+        truck_network.geojson; 05_export.py copies it into context.geojson.
 Spec: docs/05_pipeline.md (traffic.py), docs/02_data_contract.md (context layers).
 
 No coordinate is typed by hand: every section is found on the OSM drive graph from the street name plus a rule in the

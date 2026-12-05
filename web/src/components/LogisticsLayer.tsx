@@ -17,7 +17,7 @@ const LABEL_ZOOM = 13
 
 export type LogisticsSite = Feature<Point, LogisticsProps>
 
-/** The logistics points inside context.geojson (the mock depot and MultiHub included when points.csv has none). */
+/** The logistics points inside context.geojson (depots, MultiHub, other logistics sites from data/raw/points.csv). */
 export function logisticsFeatures(context: FeatureCollection | null) {
   return (context?.features ?? []).filter((f) => f.geometry.type === 'Point' && LAYERS.includes(String(f.properties?.layer))) as LogisticsSite[]
 }

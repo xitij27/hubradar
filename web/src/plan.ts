@@ -48,7 +48,7 @@ export function usePicks(suit: Suitability | null, context: FeatureCollection | 
       properties: {
         id: p.id, name: street ? fill(t.hexNear, { street }) : fill(t.hexAt, { lat: ll[1].toFixed(4), lon: ll[0].toFixed(4) }),
         type: 'hex', status: 'idea', area_m2: null, owner: null, source: '', note_en: '', note_de: '', coord_verified: false,
-        mock: false, ko: p.feature.properties.ko, m: p.feature.properties.m,
+        ko: p.feature.properties.ko, m: p.feature.properties.m,
       },
     }
   }), [picks, context, t])

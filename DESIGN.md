@@ -207,7 +207,7 @@ The system is light only, set by where it is used: planners at office desks in d
 - Colour is reserved for data roles: the PlanZV rose demand ramp, context ochre and green, red for cost and knock-out, blue for saving. Signed truck routes keep the orange-red of the city's own LKW-Routenplan (`truck`), so they read as that plan does; it is lighter and more orange than cost red.
 - Traffic volumes (Verkehrsbericht 2018) take no hue: a band in ink at 16 % whose width is proportional to vehicles per day, with an ink core at 50 % for the through-traffic share. Width carries the magnitude, so the hue budget stays as it is, and the truck routes stay legible on top.
 - Signature devices: the Nutzungsschablone, the Geltungsbereich and the PlanZV basemap.
-- Provisional matter (mock data, unverified, "to verify") is hatched or dashed, as plan notation marks it.
+- Provisional matter (missing values, unverified, "to verify") is hatched or dashed, as plan notation marks it.
 
 ## Colors
 
@@ -335,7 +335,7 @@ A ruled scale.
 
 ### Badges and Tags
 - **Style:** A 1 px border with no fill, 600 weight, 0.04em tracking and 2 by 6 px padding.
-- **Variants:** Robust is solid ink. A knock-out badge uses a cost border and cost text. "To verify" and unverified location use a dashed ink border. The Testdaten (mock data) tag in the header leads with a hatched cell.
+- **Variants:** Robust is solid ink. A knock-out badge uses a cost border and cost text. "To verify" and unverified location use a dashed ink border.
 
 ### Planzeichen (Rank Mark)
 The site symbol, shared by the ranking table, the map and the legend: a circle with a 1.5 px ink border and its bold tabular rank. The numeral is about 46% of the diameter. On the map the diameter scales from 26 to 38 px with demand; in the table it is a fixed 26 px. Selected is ink with paper numerals. Knocked out is a dashed ink-3 ring around an X. A network hub adds a second ring 2 px outside.
@@ -350,7 +350,7 @@ The selected site's 2 km catchment is drawn as the plan's "Grenze des räumliche
 A three-column ruled grid made with 1 px gaps over ink. Each cell holds a 16 px Lucide check, X or question mark (stroke 2.25) and the requirement name. A failed cell turns cost red. An unknown cell uses an ink-2 question mark.
 
 ### Schriftfeld and Maßstabsleiste
-The title block is a 252 px ruled key-value grid: a bold title, then weighting, data date (with a mock note) and scale. The scale is written as 1 : n in tabular figures above the Maßstabsleiste. When the band folds, the same three values run on one line after an ink rule, with the Maßstabsleiste beside the ratio; their labels stay for screen readers. The Maßstabsleiste is a 6 px bar of four alternating ink and paper segments with a 1 px ink border. Its length snaps to a round distance of at least 64 px.
+The title block is a 252 px ruled key-value grid: a bold title, then weighting, data date and scale. The scale is written as 1 : n in tabular figures above the Maßstabsleiste. When the band folds, the same three values run on one line after an ink rule, with the Maßstabsleiste beside the ratio; their labels stay for screen readers. The Maßstabsleiste is a 6 px bar of four alternating ink and paper segments with a 1 px ink border. Its length snaps to a round distance of at least 64 px.
 
 ### Map Chrome
 The layer toolbar is one ruled row above the field: checkboxes in body-small lettering with an ink accent, then the network size as a small segmented control. Zoom controls are 34 px square paper buttons in a 1 px ink box, divided by ink rules, stacked above the site symbols. A north arrow is drawn as a half-inked plan arrow with an N. Compass, rotation and pitch are off. Attribution is compact and squared. Point labels are 0.75rem 600 ink with a paper halo beside a 10 px square marker.
@@ -365,7 +365,7 @@ Two moves are choreographed. First, ranking rows travel to their new rank on a p
 - **Do** keep every corner at 0 radius. Use a circle only for a plan point symbol (site Planzeichen, tour stop, curve marker).
 - **Do** give every computed figure its working: the dotted-underline Explain treatment opening on hover or keyboard focus.
 - **Do** set figures in columns and rows with tabular figures, and leave the two hero figures proportional.
-- **Do** mark provisional matter as a plan marks it: diagonal hatch for mock data and missing values, dashed borders for "to verify" and unverified locations.
+- **Do** mark provisional matter as a plan marks it: diagonal hatch for missing values, dashed borders for "to verify" and unverified locations.
 - **Do** put new map layers' keys into the Planzeichenerklärung band below the field, with a swatch or line key drawn in the layer's own style.
 - **Do** lay a paper casing under any map line that must read over the demand fill (9 px under the Geltungsbereich, 4 px under the 1 km ring).
 - **Do** keep motion to the two choreographed moves (rank travel 260 ms, boundary draw-in 420 ms), make both instant under reduced motion, and keep 150 ms colour feedback.

@@ -1,7 +1,7 @@
 """[A3] Write the contract files web/public/data/{meta.json, demand.geojson, context.geojson}, then validate.
 
 Spec: docs/05_pipeline.md (05_export) and docs/02_data_contract.md (v1.8). Must end with validate_contract.main() == 0.
-meta.json says "mock": false and carries `reach_sample` (03_access), the 2 km bike-network demand at sample hexes that
+meta.json carries `reach_sample` (03_access), the 2 km bike-network demand at sample hexes that
 the web app calibrates its reach radius against. Since v1.8 there are no candidate sites: the web app ranks the hexes,
 so sites.geojson, catchments.geojson, network.json and tour.json are no longer written (old copies are deleted).
 context.geojson: pedestrian and living streets (`pedestrian_zone`, the geometry `pressure` uses), model quarters if
@@ -112,7 +112,6 @@ def main() -> None:
 
     context = build_context()
     meta = {"version": 1, "generated_at": dt.datetime.now(ZoneInfo("Europe/Berlin")).isoformat(timespec="seconds"),
-            "mock": False,
             "reach_sample": json.loads((config.CACHE / "reach_sample.json").read_text(encoding="utf-8")),
             "calibration": {"area": "Hamm-Mitte", "parcels_per_day_2018": config.MITTE_PARCELS_PER_DAY_2018,
                             "growth": config.GROWTH, "parcels_per_day": config.MITTE_PARCELS_PER_DAY, "split": config.SPLIT},

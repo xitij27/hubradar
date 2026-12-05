@@ -9,12 +9,12 @@ Where should shared city-logistics micro-hubs go in Hamm, and when do they pay o
 
 | Part | State |
 |---|---|
-| Data contract, schemas, mock data | ready (`web/public/data/` is mock: `meta.json` → `"mock": true`) |
+| Data contract, schemas | ready (contract v1.9; `web/public/data/` is the real export, no mock data) |
 | `web/src/lib/model.js` (economics), `web/src/lib/scoring.js` (ranking) | ready, tested |
 | Pipeline `01_fetch` | implemented (A1): OSM, graphs, Zensus 2022 cut, cached in `data/cache/` |
 | Pipeline `02_demand` | implemented (A2): H3 res-10 demand grid for Hamm, calibrated to 5,200 parcels/day in Hamm-Mitte |
-| Pipeline `03`–`05` | implemented: site metrics and catchments, k = 1–3 network and example tour, export to `web/public/data/` |
-| Web app UI (Vite + React + TS) | scaffolded: top bar + mock sites on the map; rest to be built by A4 |
+| Pipeline `03`–`05` | implemented: reach sample for the radius fit, export to `web/public/data/` (real data, contract v1.9) |
+| Web app UI (Vite + React + TS) | built: hex heat map, top 5 hexes, entry with economics, placing hubs, compare tray |
 
 ## Quick start
 
@@ -24,7 +24,6 @@ python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r pipeline/requirements.txt
 
-python pipeline/make_mock.py         # (re)build mock data
 python pipeline/validate_contract.py # check web/public/data against the contract
 
 # Web (Node 20+)
@@ -33,7 +32,7 @@ npm run dev                                   # http://localhost:5173
 node --test "tests/*.test.mjs"
 ```
 
-In VS Code: Terminal → Run Task → pick a task (mock data, validate, serve, tests, pipeline steps).
+In VS Code: Terminal → Run Task → pick a task (validate, serve, tests, pipeline steps).
 
 The web app is Vite + React + TypeScript with Tailwind + shadcn/ui and react-map-gl/maplibre. `npm run build` writes a static `web/dist/` (serve with `npm run preview` for the offline demo, or deploy to Vercel with root directory `web`). Data lives in `web/public/data/` and is served at `/data/`.
 
@@ -48,10 +47,10 @@ Paste one per agent session (each in its own branch or folder):
 > You are agent A2. Read AGENTS.md, docs/02_data_contract.md, docs/05_pipeline.md (02_demand and the catchment part of 03_access) and docs/07_tasks.md (A2). Implement pipeline/02_demand.py and the catchment functions in pipeline/03_access.py using only data/cache/. Do not change the contract. Stop when the A2 checklist passes.
 
 **A3 · feeder, network, tour, export**
-> You are agent A3. Read AGENTS.md, docs/02_data_contract.md, docs/05_pipeline.md (03_access, 05_export) and docs/07_tasks.md (A3). Implement them using only data/cache/. 05_export.py must write every file in web/public/data/ and pass pipeline/validate_contract.py with "mock": false. Do not change the contract.
+> You are agent A3. Read AGENTS.md, docs/02_data_contract.md, docs/05_pipeline.md (03_access, 05_export) and docs/07_tasks.md (A3). Implement them using only data/cache/. 05_export.py must write every file in web/public/data/ and pass pipeline/validate_contract.py. Do not change the contract.
 
 **A4 · web app**
-> You are agent A4. Read AGENTS.md, docs/06_webapp.md, docs/03_scoring.md, docs/04_economics.md, docs/02_data_contract.md and docs/08_demo.md. Build the Vite + React + TypeScript app in web/ (Tailwind + shadcn/ui, react-map-gl/maplibre), starting from web/src/App.tsx, against the mock data already in web/public/data/. Use web/src/lib/scoring.js and web/src/lib/model.js unchanged. Work in the order given in docs/07_tasks.md (A4) and stop for review after the map + ranking list + site card work end to end.
+> You are agent A4. Read AGENTS.md, docs/06_webapp.md, docs/03_scoring.md, docs/04_economics.md, docs/02_data_contract.md and docs/08_demo.md. Build the Vite + React + TypeScript app in web/ (Tailwind + shadcn/ui, react-map-gl/maplibre), starting from web/src/App.tsx, against the data in web/public/data/. Use web/src/lib/scoring.js and web/src/lib/model.js unchanged. Work in the order given in docs/07_tasks.md (A4) and stop for review after the map + ranking list + site card work end to end.
 
 ## Docs
 

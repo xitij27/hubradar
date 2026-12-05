@@ -515,7 +515,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
           // folded band: the Schriftfeld on one line
           <dl className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-l border-ink px-3 py-1.5 max-sm:border-t max-sm:border-l-0">
             <dt className="sr-only">{t.tbWeighting}</dt><dd>{weightingLabel}</dd>
-            <dt className="sr-only">{t.tbData}</dt><dd>{meta ? date(lang, meta.generated_at) : '–'}{meta?.mock && <span className="ml-1 text-ink-2">({t.tbMock})</span>}</dd>
+            <dt className="sr-only">{t.tbData}</dt><dd>{meta ? date(lang, meta.generated_at) : '–'}</dd>
             <dt className="sr-only">{t.tbScale}</dt><dd className="flex items-end gap-2 whitespace-nowrap"><span className="num">1 : {scaleDenominator(lang, view.zoom, view.lat)}</span><ScaleBar zoom={view.zoom} lat={view.lat} lang={lang} /></dd>
           </dl>
         ) : (
@@ -523,7 +523,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
           <dt className="col-span-2 border-b border-ink px-3 py-1.5 font-bold">{t.tbTitle}</dt>
           <dt className="border-r border-b border-ink px-3 py-1 text-ink-2">{t.tbWeighting}</dt><dd className="border-b border-ink px-3 py-1">{weightingLabel}</dd>
           <dt className="border-r border-b border-ink px-3 py-1 text-ink-2">{t.tbData}</dt>
-          <dd className="border-b border-ink px-3 py-1">{meta ? date(lang, meta.generated_at) : '–'}{meta?.mock && <span className="ml-1 text-ink-2">({t.tbMock})</span>}</dd>
+          <dd className="border-b border-ink px-3 py-1">{meta ? date(lang, meta.generated_at) : '–'}</dd>
           <dt className="border-r border-ink px-3 py-1 text-ink-2">{t.tbScale}</dt>
           <dd className="px-3 py-1">
             <span className="num">1 : {scaleDenominator(lang, view.zoom, view.lat)}</span>

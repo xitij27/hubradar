@@ -319,7 +319,11 @@
                 "if": {
                   "properties": {
                     "layer": {
-                      "const": "logistics"
+                      "enum": [
+                        "depot",
+                        "multihub",
+                        "logistics"
+                      ]
                     }
                   }
                 },
@@ -350,6 +354,21 @@
                       ]
                     }
                   }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "layer": {
+                      "const": "protected"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "id",
+                    "protect"
+                  ]
                 }
               }
             ]

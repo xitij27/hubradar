@@ -196,7 +196,7 @@ export function hexBase(demand, context, reach) {
   const water = shapes(context, proj, ['water']).polys;
   const bike = shapes(context, proj, ['bike_main_route']).lines;
   const junctions = shapes(context, proj, ['junction']).points;
-  const trucks = shapes(context, proj, ['truck_route']).lines; // the city's LKW-Routenplan: real even in the mock
+  const trucks = shapes(context, proj, ['truck_route']).lines; // the city's LKW-Routenplan
   const hull = convexHull(cells.flatMap((c) => c.corners));
   const hullEdge = [hull.concat([hull[0]])];
 

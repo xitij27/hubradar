@@ -37,7 +37,7 @@ test('hexCells: one cell per demand hex, area and spacing of an H3 res-10 grid',
 
 test('calibrateRadius: recovers the radius the sites were summed with', () => {
   const { cells, proj } = hexCells(demand);
-  // Stand-in sites whose demand_2km is the straight-line 2 km sum (as the mock data's were); real sites sum a bike-network
+  // Stand-in sites whose demand_2km is the straight-line 2 km sum; the reach sample sums a bike-network
   // catchment, which reaches less far, so their straight-line equivalent is smaller.
   const within = (c, r) => cells.reduce((s, o) => s + (Math.hypot(o.xy[0] - c.xy[0], o.xy[1] - c.xy[1]) <= r ? o.pd : 0), 0);
   const stand = [...cells].sort((a, b) => b.pd - a.pd).slice(0, 5)
@@ -60,14 +60,9 @@ test('hexSites: stand-in sites with contract metric keys; plot-specific criteria
     }
     const p = f.properties.m.pressure;
     assert.ok(p === null || (p >= 0 && p <= 1));
-    // the city's truck routes are real even in the mock, so every hex gets a distance to them
+    // the city's truck routes are in the data, so every hex gets a distance to them
     assert.ok(f.properties.m.truck_route_m >= 0, 'truck_route_m');
     assert.equal(f.properties.m.depot_km, undefined, 'depot_km is not scored, so not computed');
-  }
-  // The mock protected area knocks out the hexes whose centre lies inside it. Once pipeline/nature.py's real layer
-  // replaces it, whether a demand hex lies in a reserve depends on the data; nature.test.mjs tests the rule itself.
-  if (context.features.some((f) => f.properties.layer === 'protected' && f.properties.protect == null)) {
-    assert.ok(features.some((f) => f.properties.ko.allowed === false));
   }
 });
 

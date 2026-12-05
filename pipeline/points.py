@@ -2,7 +2,7 @@
 
 The file is kept by hand: carrier depots (layer `depot`), MultiHub Westfalen (`multihub`) and other logistics sites such
 as terminals, ports and warehouses (`logistics`). Positions come from OpenStreetMap (column `osm`) and stay
-`coord_verified: false` until a human has checked them on a map. make_mock.py reads this now and 05_export.py later;
+`coord_verified: false` until a human has checked them on a map. 05_export.py reads it;
 03_access.py takes `depot`/`multihub` rows for `depot_km`. No network.
 """
 import csv

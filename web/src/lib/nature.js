@@ -11,19 +11,18 @@ export const STRICT = ['nsg', 'natura2000']
 const RANK = { forest: 0, nsg: 1, natura2000: 2, lsg: 3 }
 
 /** True if a context feature's area is no place for a hub (`allowed` fails): a nature reserve or Natura 2000 site,
- *  a mock `protected` shape (it has no class, so it keeps the old rule), or the city's forest (§ 9 Abs. 1 BWaldG;
+ *  or the city's forest (§ 9 Abs. 1 BWaldG;
  *  ICEM 2018 pp. 14, 16, 20: sealed land, not greenfield). */
 export function excludes(p) {
   if (!p) return false
   if (p.layer === 'forest') return true
-  if (p.layer === 'protected') return p.protect == null || STRICT.includes(p.protect)
+  if (p.layer === 'protected') return STRICT.includes(p.protect)
   return false
 }
 
 const isArea = (f) => !!f.geometry && (f.geometry.type === 'Polygon' || f.geometry.type === 'MultiPolygon')
 
-/** The real nature features in context.geojson: classified reserves and city forest parcels (empty until
- *  pipeline/nature.py has run; the mock protected rectangle has no `protect` and is not among them). */
+/** The nature features in context.geojson: classified reserves and city forest parcels (pipeline/nature.py). */
 export function natureFeatures(context) {
   const all = (context && context.features) || []
   return {

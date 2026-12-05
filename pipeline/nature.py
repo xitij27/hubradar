@@ -5,7 +5,7 @@ Reads:  data/cache/protected.parquet (OSM boundary=protected_area or leisure=nat
         data/cache/stadtwald.geojson (Stadt Hamm, "Wald der Stadt Hamm": city-owned and planned forest; licence
         dl-de/by-2-0), data/cache/boundary.parquet. No network.
 Writes: data/raw/nature.geojson: context features `protected` (with `protect` = nsg | natura2000 | lsg) and `forest`,
-        committed like truck_network.geojson; make_mock.py and 05_export.py copy it into context.geojson.
+        committed like truck_network.geojson; 05_export.py copies it into context.geojson.
 Spec: docs/05_pipeline.md (nature.py), docs/02_data_contract.md (context layers), docs/03_scoring.md (knock-out `allowed`).
 
 Why: a hub may not go into a nature reserve (§ 23 Abs. 2 BNatSchG) or, by our decision, a Natura 2000 site (§ 34
