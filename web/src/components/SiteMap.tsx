@@ -305,6 +305,11 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             onResize={(e) => { measure(e.target); keepInView() }}
             interactiveLayerIds={[...(showSuit ? ['suit-fill'] : []), ...(showNature ? [NATURE_HIT] : []), ...(showTraffic ? [TRAFFIC_HIT] : []), ...(layers.trucks ? [TRUCK_HIT] : []), PLOT_HIT]}
             onMouseMove={(e) => {
+              // a marker (site, logistics site, sign) shows its own card, so nothing beneath it is tagged
+              if ((e.originalEvent.target as Element | null)?.closest('.maplibregl-marker')) {
+                setHexHover(null); setTrafficTip(null); setNatureTip(null); setTruckTip(null); setPlotTip(null)
+                return
+              }
               // a truck restriction dot wins over a traffic band, a band over a plot, a plot over a nature area, and all of
               // them over the hex beneath, so only one tag shows at a time
               const rf = e.features?.find((f) => f.layer.id === TRUCK_HIT)
