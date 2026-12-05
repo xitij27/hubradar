@@ -601,6 +601,7 @@ function SuitLegend({ suit, lang, t }: { suit: Suitability; lang: Lang; t: Dict 
         <Ramp colors={SUIT_RAMP} continuous={SUIT_GRADIENT} low={t.lgSuitLow} high={t.lgSuitHigh}
           labels={lo !== null && hi !== null ? [`${num(lang, lo)} ${t.ptsUnit}`, '', '', '', `${num(lang, hi)} ${t.ptsUnit}`] : undefined} />
         {anyFail && <Key sym={<span className="block h-3 w-4 border border-ink-3 bg-ink-3/25" />}>{t.lgSuitExcluded}</Key>}
+        <Key sym={<span className="block h-3 w-4 border border-dashed border-ink-3" />}>{t.lgSuitEmpty}</Key>
         {rc && (
           <Explain working={
             <span className="flex flex-col gap-1">
