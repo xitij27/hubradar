@@ -540,32 +540,6 @@ export function pickHexes(results, features, spacing, n = 5) {
   return picks;
 }
 
-/**
- * The picks of each weighting profile (pickHexes under that profile's weights). Depends on the hexes, not on the
- * sliders, so compute it once per data load and placed hubs.
- * @returns {Record<string, { xy: number[] }[]>}
- */
-export function profilePicks(features, spacing, profiles, n = 5) {
-  return Object.fromEntries(Object.entries(profiles).map(([name, w]) => [name, pickHexes(scoreHexes(features, w).results, features, spacing, n)]));
-}
-
-/**
- * lib/scoring.js robustness() for areas: a pick's rank under a profile is the rank of that profile's pick within
- * `spacing` of it (the same area), else null; robust = rank ≤ topN under every profile.
- */
-export function pickRobustness(picks, perProfile, spacing, topN = 3) {
-  const out = {};
-  for (const p of picks) {
-    const ranks = {};
-    for (const [name, pp] of Object.entries(perProfile)) {
-      const i = pp.findIndex((q) => Math.hypot(q.xy[0] - p.xy[0], q.xy[1] - p.xy[1]) < spacing);
-      ranks[name] = i < 0 ? null : i + 1;
-    }
-    out[p.id] = { ranks, robust: Object.values(ranks).every((r) => r !== null && r <= topN) };
-  }
-  return out;
-}
-
 /** Name of the nearest named `streets` line in context.geojson within maxM metres of ll ([lon, lat]), else null. */
 export function streetNear(context, ll, maxM = 400) {
   const proj = projector(ll[1]), p = proj(ll);

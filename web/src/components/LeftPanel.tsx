@@ -8,7 +8,7 @@ import { Slider } from '@/components/ui/slider'
 import { RankMark } from '@/components/RankMark'
 import { fill, type Dict, type Lang } from '@/i18n'
 import { num, pct } from '@/format'
-import { type Dim, type Econ, type Result, type Robust, type Scenario, type Weights } from '@/plan'
+import { type Dim, type Econ, type Result, type Scenario, type Weights } from '@/plan'
 import type { Site } from '@/data'
 import { cn } from '@/lib/utils'
 
@@ -16,7 +16,7 @@ type Props = {
   lang: Lang; t: Dict
   weights: Weights; onWeight: (d: Dim, v: number) => void; onResetWeights: () => void
   scenario: Scenario; onScenario: (s: Scenario) => void
-  results: Result[]; scored: number; byId: Map<string, Site>; econ: Map<string, Econ>; robust: Robust
+  results: Result[]; scored: number; byId: Map<string, Site>; econ: Map<string, Econ>
   selected: string | null; onSelect: (id: string) => void; compare: string[]
   /** a click opens the site, or closes it when it is already open */
   onToggle: (id: string) => void
@@ -136,7 +136,7 @@ function useTravellingRows(order: string) {
   return (id: string) => (el: HTMLElement | null) => { if (el) rows.current.set(id, el); else rows.current.delete(id) }
 }
 
-export function Ranking({ lang, t, results, scored, byId, robust, selected, onSelect, onToggle, compare }: Props) {
+export function Ranking({ lang, t, results, scored, byId, selected, onSelect, onToggle, compare }: Props) {
   const register = useTravellingRows(results.map((r) => r.id).join())
   const buttons = useRef(new Map<string, HTMLButtonElement>())
   const step = (e: KeyboardEvent, i: number) => {
@@ -187,7 +187,6 @@ export function Ranking({ lang, t, results, scored, byId, robust, selected, onSe
                   </button>
                   <span className="flex min-w-0 items-center gap-1.5 truncate text-[0.8125rem] text-ink-2">
                     {failed ? fill(t.koFailReason, { list: reasons }) : t[`type_${site.type}`]}
-                    {robust[r.id]?.robust && <span title={t.robustHint} className="border border-ink px-1 text-[0.6875rem] font-semibold tracking-[0.08em] text-ink uppercase">{t.robust}</span>}
                     {compare.includes(r.id) && <Pin aria-label={t.inComparison} className="size-3.5 text-ink" />}
                   </span>
                 </td>

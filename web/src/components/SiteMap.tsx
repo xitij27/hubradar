@@ -15,11 +15,10 @@ import { TRAFFIC_HIT, TrafficLayers, TrafficLegend, TrafficMarkers, TrafficTip, 
 import { NATURE_HIT, NatureLayers, NatureTip, type NatureHit } from '@/components/NatureLayer'
 import { LogisticsLegend, LogisticsMarkers, logisticsFeatures } from '@/components/LogisticsLayer'
 import { SIGN_ZOOM, TruckSignSymbol, TruckSigns, truckSigns } from '@/components/TruckSigns'
-import { CRITERIA } from '@/lib/scoring.js'
 import { scoreSurface } from '@/lib/suitability.js'
 import { STRICT, natureFeatures, rankHits } from '@/lib/nature.js'
 import { shareBreaks } from '@/lib/shares.js'
-import { formatHexCriterion } from '@/criteria'
+import { formatHexCriterion, hexCriterionLabel } from '@/criteria'
 import { HATCH_ID, ROADS_BELOW, hatchImage, offlineStyle, useBasemap } from '@/basemap'
 import { fill, type Dict, type Lang } from '@/i18n'
 import { date, eur, num, numUpTo, pct, scaleDenominator } from '@/format'
@@ -614,8 +613,6 @@ function Schablone({ name, rank, score, lang, t, className }: { name: string; ra
   )
 }
 
-const criterionLabel = (lang: Lang, key: string) => CRITERIA.find((c) => c.key === key)?.label[lang] ?? key
-
 /** A hex's tag, ruled like the Nutzungsschablone: points and percentile, then its two best and two worst criteria. */
 function HexTag({ r, lang, t, served, hint }: { r: HexResult; lang: Lang; t: Dict; served: boolean; hint?: string }) {
   const row = (key: string, sign: '+' | '−') => {
@@ -624,7 +621,7 @@ function HexTag({ r, lang, t, served, hint }: { r: HexResult; lang: Lang; t: Dic
     return (
       <span key={key} className="flex gap-1.5 px-2 py-0.5">
         <b className={cn('w-2 shrink-0', sign === '+' ? 'text-ink' : 'text-cost')} aria-hidden>{sign}</b>
-        <span>{served && key === 'demand_2km' ? t.hexUnserved : criterionLabel(lang, key)}{v && <span className="text-ink-2">: {v}</span>}</span>
+        <span>{served && key === 'demand_2km' ? t.hexUnserved : hexCriterionLabel(lang, t, key)}{v && <span className="text-ink-2">: {v}</span>}</span>
       </span>
     )
   }
@@ -691,7 +688,7 @@ function SuitLegend({ suit, lang, t }: { suit: Suitability; lang: Lang; t: Dict 
         <li className="text-ink-2">
           {t.lgSuitWhy}:{' '}
           {suit.drivers.map((d, i) => (
-            <span key={d.key}>{i > 0 && ' · '}<span className="text-ink">{suit.placed.length > 0 && d.key === 'demand_2km' ? t.hexUnserved : criterionLabel(lang, d.key)}</span> <span className="num">{d.diff > 0 ? '+' : '−'}{num(lang, Math.abs(d.diff))}</span></span>
+            <span key={d.key}>{i > 0 && ' · '}<span className="text-ink">{suit.placed.length > 0 && d.key === 'demand_2km' ? t.hexUnserved : hexCriterionLabel(lang, t, d.key)}</span> <span className="num">{d.diff > 0 ? '+' : '−'}{num(lang, Math.abs(d.diff))}</span></span>
           ))}{' '}{t.ptsUnit}
         </li>
       )}

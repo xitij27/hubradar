@@ -1,9 +1,8 @@
 // Derived plan state: the hex heat map and its ranked picks (lib/suitability.js, scoring via lib/scoring.js) and
 // economics (lib/model.js), all used unchanged.
 import { useMemo } from 'react'
-import { PROFILES } from '@/lib/scoring.js'
 import { EVIDENCE, PARTICIPATION, breakEvenCurve, monteCarlo, run, siteScenario, whatItTakes } from '@/lib/model.js'
-import { hexBase, hexGrid, hexSites, pickHexes, pickRobustness, plotsNear, profilePicks, projector, resolutionCheck, scoreHexes, streetNear } from '@/lib/suitability.js'
+import { hexBase, hexGrid, hexSites, pickHexes, plotsNear, projector, resolutionCheck, scoreHexes, streetNear } from '@/lib/suitability.js'
 import type { FeatureCollection } from 'geojson'
 import type { Meta, Site } from '@/data'
 import { fill, type Dict } from '@/i18n'
@@ -19,9 +18,7 @@ export type Result = {
   pct?: number | null
 }
 export type Econ = ReturnType<typeof run>
-export type Robust = Record<string, { ranks: Record<string, number | null>; robust: boolean }>
 
-export const PROFILE_IDS = ['bal', 'car', 'city', 'icem'] as const
 export const DEFAULT_SCENARIO: Scenario = { evidence: 'bench', part: 'dpd', pb: EVIDENCE.bench.pb, lam: 0 }
 
 /** Model input for the scenario, before the site's own demand is set. */
@@ -53,10 +50,10 @@ function hexSite(p: Pick, context: FeatureCollection | null, t: Dict): Site {
  *
  * `extra`: further hex ids (the hex clicked on the map, pinned hexes) built the same way, so any hex opens the same entry
  * and can be compared. They are in byId / resultById / econ but not in sites / results (the list and the map's rank
- * symbols) nor in robust, and carry rank null and their percentile among all scored hexes instead.
+ * symbols), and carry rank null and their percentile among all scored hexes instead.
  */
 export function usePicks(suit: Suitability | null, context: FeatureCollection | null, scenario: Scenario, t: Dict, extra: string[] = []) {
-  const features = suit?.features ?? null, spacing = suit?.radius.r ?? 0
+  const spacing = suit?.radius.r ?? 0
   const picks = useMemo<Pick[]>(() => (suit ? pickHexes(suit.results, suit.features, spacing, PICKS) : []), [suit, spacing])
   // the extra hexes in pickHexes' shape; keyed by the ids' text, so a new array with the same ids changes nothing
   const extraKey = extra.join(' ')
@@ -69,10 +66,6 @@ export function usePicks(suit: Suitability | null, context: FeatureCollection | 
       return !taken.has(id) && result && feature ? [{ id, result, feature, xy: proj(feature.properties.centre) }] : []
     })
   }, [suit, picks, extraKey])
-  const perProfile = useMemo(() => (features ? profilePicks(features, spacing, PROFILES, PICKS) : {}), [features, spacing])
-  // Only the picks: robust counts a profile's pick within the reach radius as the same area, so a hex next to a pick would
-  // borrow its ranks and read "rank 1" while not in the list itself. Hexes opened from the map show "–" instead.
-  const robust = useMemo<Robust>(() => pickRobustness(picks, perProfile, spacing), [picks, perProfile, spacing])
   const sites = useMemo<Site[]>(() => picks.map((p) => hexSite(p, context, t)), [picks, context, t])
   const otherSites = useMemo<Site[]>(() => others.map((p) => hexSite(p, context, t)), [others, context, t])
   const results = useMemo<Result[]>(() => picks.map((p, i) => ({ ...p.result, rank: i + 1 })), [picks])
@@ -83,7 +76,7 @@ export function usePicks(suit: Suitability | null, context: FeatureCollection | 
   }, [sites, otherSites, scenario])
   const byId = useMemo(() => new Map([...sites, ...otherSites].map((f) => [f.properties.id, f])), [sites, otherSites])
   const resultById = useMemo(() => new Map([...results, ...otherResults].map((r) => [r.id, r])), [results, otherResults])
-  return { sites, robust, results, econ, byId, resultById, scored: results.length }
+  return { sites, results, econ, byId, resultById, scored: results.length }
 }
 
 /** Detail for the open site: break-even conditions, curve and chance, in the current scenario. */

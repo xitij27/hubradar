@@ -1,5 +1,6 @@
 // How each criterion's raw value reads in the UI. Display only; the scoring lives in lib/scoring.js.
 // Units and value codes follow docs/02_data_contract.md.
+import { CRITERIA } from '@/lib/scoring.js'
 import { fill, type Dict, type Lang } from '@/i18n'
 import { num, eur } from '@/format'
 
@@ -38,3 +39,8 @@ export const formatCriterion = (lang: Lang, key: string, v: number | null) =>
 const STRAIGHT_LINE = new Set(['stem_km', 'feeder_min'])
 export const formatHexCriterion = (lang: Lang, t: Dict, key: string, v: number | null) =>
   v === null ? null : STRAIGHT_LINE.has(key) ? fill(t.hexStraight, { v: num(lang, v, 1) }) : formatCriterion(lang, key, v)
+
+const LABEL = Object.fromEntries((CRITERIA as { key: string; label: Record<Lang, string> }[]).map((c) => [c.key, c.label]))
+/** A criterion's name for a hex. A hex's feeder_min is straight-line km to the nearest motorway exit, not drive minutes,
+ *  so it is named for what it measures (scoring.js keeps the site label). */
+export const hexCriterionLabel = (lang: Lang, t: Dict, key: string) => (key === 'feeder_min' ? t.hexFeederLabel : LABEL[key]?.[lang] ?? key)

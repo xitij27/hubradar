@@ -18,7 +18,7 @@ Hamm Hub ranks candidate sites for shared micro-hubs in Hamm by **location and e
 
 ## Positioning
 
-Every site carries its own cost per parcel and a "what it would take" to break even next to its location score, and the ranking can be re-weighted by whose priorities count (Balanced, Carriers, City, ICEM 2018). A site that stays in the top 3 under all of them is marked robust. It shows **conditions for viability instead of promising profit**, following the brief: a spatially suitable site is not yet an economically viable one.
+Every site carries its own cost per parcel and a "what it would take" to break even next to its location score, and the ranking can be re-weighted by whose priorities count. It shows **conditions for viability instead of promising profit**, following the brief: a spatially suitable site is not yet an economically viable one.
 
 ## Operating Context
 
@@ -29,7 +29,7 @@ Every site carries its own cost per parcel and a "what it would take" to break e
 
 ## Capabilities and Constraints
 
-- Two-stage ranking in `web/src/lib/scoring.js` (tested, used unchanged): knock-outs (pass / to verify / fail), then a 0–100 score over four dimensions (demand & bike productivity, feeder access & network, cost & economics, city fit & availability), four weight profiles plus custom weights, and robustness across profiles.
+- Two-stage ranking in `web/src/lib/scoring.js` (tested, used unchanged): knock-outs (pass / to verify / fail), then a 0–100 score over four dimensions (demand & bike productivity, feeder access & network, cost & economics, city fit & availability), weighted by four sliders that start at the balanced weights.
 - Economics in `web/src/lib/model.js` (tested, used unchanged): € per parcel, per year and over 7 years, riders and bikes, van rounds and CO₂ avoided, what it would take, break-even curve, Monte Carlo chance of breaking even.
 - Map: candidate sites, 1/2/3 km bike catchments, parcel demand grid, city context, best 1/2/3-hub network, a synthetic example tour (bike vs van).
 - German and English; **German is the default** (confirmed). Numbers via `Intl.NumberFormat` (`de-DE` / `en-GB`).
@@ -52,7 +52,7 @@ Every site carries its own cost per parcel and a "what it would take" to break e
 
 1. **Conditions, not promises.** Show what it would take to break even; never imply a site pays off by default.
 2. **Every number explains itself.** Its source, formula or assumption is one step away.
-3. **Priorities are a lens, not a verdict.** The user chooses whose priorities count and sees what stays robust.
+3. **Priorities are a lens, not a verdict.** The user sets whose priorities count and sees the ranking move.
 4. **Honest about uncertainty.** Synthetic, unverified and "to verify" are always visible.
 5. **Location and money together.** The map and the economics of a site are never separate views.
 

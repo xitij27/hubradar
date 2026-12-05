@@ -1,4 +1,4 @@
-// Every visible string, German first (the default) and English. Criterion, dimension, profile and
+// Every visible string, German first (the default) and English. Criterion, dimension and
 // knock-out labels come from lib/scoring.js. A key missing in one language is a compile error.
 export type Lang = 'de' | 'en'
 
@@ -13,10 +13,6 @@ const de = {
   weightsHead: 'Gewichtung',
   weightsReset: 'Zurücksetzen',
   weightsHint: 'Wessen Prioritäten zählen?',
-  profile_bal: 'Ausgewogen',
-  profile_car: 'Paketdienste',
-  profile_city: 'Stadt',
-  profile_icem: 'ICEM 2018',
 
   scenarioHead: 'Szenario',
   scenarioHint: 'gilt für alle €-Werte',
@@ -42,8 +38,6 @@ const de = {
   colSite: 'Standort',
   colScore: 'Punkte',
   colEur: '€/Paket',
-  robust: 'robust',
-  robustHint: 'In allen vier Gewichtungen unter den ersten drei',
   koShort: 'K.-o.',
   koFailReason: 'scheitert an: {list}',
   inComparison: 'im Vergleich',
@@ -57,7 +51,6 @@ const de = {
   catchPeople: '{n} Einwohner im 2-km-Einzugsgebiet',
 
   closeEntry: 'Standort schließen',
-  badgeRobust: 'robust in allen Gewichtungen',
   badgeVerify: '{n} K.-o. zu prüfen',
   badgeLocation: 'Lage prüfen',
   badgeFail: 'scheitert an K.-o.',
@@ -204,6 +197,7 @@ const de = {
   hexOpenHint: 'Klicken: alle Kriterien und die Wirtschaftlichkeit',
   lgSelectedHex: 'gewählte Wabe (jede Wabe öffnet per Klick)',
   hexStraight: '{v} km Luftlinie',
+  hexFeederLabel: 'Entfernung zur Autobahnausfahrt',
   ptsUnit: 'Pkt.',
   lgTruck: 'Lkw-Route (LKW-Routenplan Stadt Hamm, 2013)',
   lgTruckBan: 'Lkw-Verbot (OSM)',
@@ -294,7 +288,6 @@ const de = {
 
   compareHead: 'Vergleich',
   compareOne: 'Ein Standort angeheftet. Heften Sie einen weiteren an, um zu vergleichen.',
-  compareRank: 'Rang je Gewichtung',
   compareNet: 'Saldo über {h} Jahre',
   compareCo2: 'CO₂ vermieden, {h} Jahre',
   remove: 'Entfernen',
@@ -316,10 +309,6 @@ const en: Dict = {
   weightsHead: 'Weighting',
   weightsReset: 'Reset',
   weightsHint: 'Whose priorities count?',
-  profile_bal: 'Balanced',
-  profile_car: 'Carriers',
-  profile_city: 'City',
-  profile_icem: 'ICEM 2018',
 
   scenarioHead: 'Scenario',
   scenarioHint: 'applies to every € figure',
@@ -345,8 +334,6 @@ const en: Dict = {
   colSite: 'Site',
   colScore: 'Points',
   colEur: '€/parcel',
-  robust: 'robust',
-  robustHint: 'Top 3 under all four weightings',
   koShort: 'K.O.',
   koFailReason: 'fails: {list}',
   inComparison: 'in comparison',
@@ -360,7 +347,6 @@ const en: Dict = {
   catchPeople: '{n} residents in the 2 km catchment',
 
   closeEntry: 'Close site',
-  badgeRobust: 'robust under all weightings',
   badgeVerify: '{n} knock-outs to verify',
   badgeLocation: 'Check location',
   badgeFail: 'fails a knock-out',
@@ -507,6 +493,7 @@ const en: Dict = {
   hexOpenHint: 'Click for every criterion and the economics',
   lgSelectedHex: 'selected hex (click any hex to open it)',
   hexStraight: '{v} km straight-line',
+  hexFeederLabel: 'Distance to motorway exit',
   ptsUnit: 'pts',
   lgTruck: 'Signed truck route (city LKW-Routenplan, 2013)',
   lgTruckBan: 'Truck ban (OSM)',
@@ -597,7 +584,6 @@ const en: Dict = {
 
   compareHead: 'Comparison',
   compareOne: 'One site pinned. Pin another one to compare.',
-  compareRank: 'Rank by weighting',
   compareNet: 'Net over {h} years',
   compareCo2: 'CO₂ avoided, {h} years',
   remove: 'Remove',

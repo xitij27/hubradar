@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { PROFILES, scoreSites } from '../src/lib/scoring.js';
 import {
   CLASSES, H3_RES, MAX_OUTSIDE, calibrateRadius, classOf, convexHull, drivers, h3Parent, hexBase, hexCells, hexGrid, hexSites, outsideShare, projector,
-  PLOT_RADIUS_M, pickHexes, pickRobustness, plotsNear, profilePicks, quantileBreaks, resolutionCheck, scoreHexes, scoreSurface, streetNear,
+  PLOT_RADIUS_M, pickHexes, plotsNear, quantileBreaks, resolutionCheck, scoreHexes, scoreSurface, streetNear,
 } from '../src/lib/suitability.js';
 
 const data = (f) => JSON.parse(readFileSync(new URL(`../public/data/${f}`, import.meta.url)));
@@ -251,18 +251,6 @@ test('pickHexes: the n best scored hexes, best first, at least the spacing apart
   assert.equal(picks[0].id, best.id);
   const after = hexSites(demand, context, reach, [picks[0].feature.properties.centre]);
   assert.notEqual(pickHexes(scoreHexes(after.features, PROFILES.bal).results, after.features, radius.r, 5)[0].id, picks[0].id);
-});
-
-test('pickRobustness: rank per profile by area (a pick within the spacing), robust only if top 3 under every profile', () => {
-  const at = (x) => [x, 0];
-  const picks = [{ id: 'a', xy: at(0) }, { id: 'b', xy: at(5000) }];
-  const per = { p1: [{ xy: at(100) }, { xy: at(5000) }], p2: [{ xy: at(9000) }, { xy: at(8000) }, { xy: at(7000) }, { xy: at(0) }] };
-  const r = pickRobustness(picks, per, 1000);
-  assert.deepEqual(r.a, { ranks: { p1: 1, p2: 4 }, robust: false });
-  assert.deepEqual(r.b, { ranks: { p1: 2, p2: null }, robust: false });
-  assert.equal(pickRobustness([picks[0]], { p1: per.p1 }, 1000).a.robust, true);
-  const { features, radius } = hexSites(demand, context, reach);
-  assert.deepEqual(Object.keys(profilePicks(features, radius.r, PROFILES, 3)), Object.keys(PROFILES));
 });
 
 test('streetNear: the nearest named street within the limit, else null', () => {

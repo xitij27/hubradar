@@ -264,7 +264,7 @@ Ink and paper carry the whole interface. The few hues are borrowed from the Plan
 - **UI** (600, 0.9375rem): Button and segmented-cell labels.
 - **Figure** (600, 0.9375rem, tabular): Values in key-value rows, meter figures and score columns.
 - **Label** (600, 0.75rem, 0.14em, uppercase): Section heads such as Gewichtung, Rangfolge, Festsetzungen and Planzeichenerklärung. Each one is the heading element itself.
-- **Table Head** (600, 0.75rem, 0.08em, uppercase, ink-2): Column heads in the ranking table. The inline Robust tag uses the same tracking at 0.6875rem.
+- **Table Head** (600, 0.75rem, 0.08em, uppercase, ink-2): Column heads in the ranking table.
 - **Micro** (400, 0.6875rem, tabular): Scale-bar distance, demand class breaks and chart axis ticks.
 
 ### Named Rules
@@ -314,7 +314,7 @@ Square, ink-ruled and decisive.
 - **Focus:** A 2 px ink outline offset 2 px, the same everywhere.
 
 ### Segmented Control
-A single ruled strip replaces tabs, radio pills and toggles. Profiles, evidence, participation, network size and DE|EN all use it.
+A single ruled strip replaces tabs, radio pills and toggles. Evidence, participation, network size and DE|EN all use it.
 - **Style:** A paper strip in a 1 px ink border. Cells are divided by ink rules and set in UI lettering, 36 px tall (32 px for the small size).
 - **State:** The chosen cell is inked (ink fill, paper text). Hover fills with wash. Radix provides roving focus and arrow keys.
 
@@ -335,7 +335,7 @@ A ruled scale.
 
 ### Badges and Tags
 - **Style:** A 1 px border with no fill, 600 weight, 0.04em tracking and 2 by 6 px padding.
-- **Variants:** Robust is solid ink. A knock-out badge uses a cost border and cost text. "To verify" and unverified location use a dashed ink border.
+- **Variants:** A knock-out badge uses a cost border and cost text. "To verify" and unverified location use a dashed ink border.
 
 ### Planzeichen (Rank Mark)
 The site symbol, shared by the ranking table, the map and the legend: a circle with a 1.5 px ink border and its bold tabular rank. The numeral is about 46% of the diameter. On the map the diameter scales from 26 to 38 px with demand; in the table it is a fixed 26 px. Selected is ink with paper numerals. Knocked out is a dashed ink-3 ring around an X. A network hub adds a second ring 2 px outside.
@@ -356,7 +356,7 @@ The title block is a 252 px ruled key-value grid: a bold title, then weighting, 
 The layer toolbar is one ruled row above the field: checkboxes in body-small lettering with an ink accent, then the network size as a small segmented control. Zoom controls are 34 px square paper buttons in a 1 px ink box, divided by ink rules, stacked above the site symbols. A north arrow is drawn as a half-inked plan arrow with an N. Compass, rotation and pitch are off. Attribution is compact and squared. Point labels are 0.75rem 600 ink with a paper halo beside a 10 px square marker.
 
 ### Motion
-Two moves are choreographed. First, ranking rows travel to their new rank on a profile switch (FLIP, 260 ms, cubic-bezier(0.16, 1, 0.3, 1)). Second, the Geltungsbereich draws in (420 ms, ease-out cubic). Both are instant under reduced motion. The rest is state feedback: 150 ms colour transitions on hover, and a 150 ms disclosure chevron rotation. Map camera moves (fly to a site, 900 ms; keep the selection in view, 600 ms) are navigation, not decoration. Nothing else moves.
+Two moves are choreographed. First, ranking rows travel to their new rank when the weights change (FLIP, 260 ms, cubic-bezier(0.16, 1, 0.3, 1)). Second, the Geltungsbereich draws in (420 ms, ease-out cubic). Both are instant under reduced motion. The rest is state feedback: 150 ms colour transitions on hover, and a 150 ms disclosure chevron rotation. Map camera moves (fly to a site, 900 ms; keep the selection in view, 600 ms) are navigation, not decoration. Nothing else moves.
 
 ## Do's and Don'ts
 

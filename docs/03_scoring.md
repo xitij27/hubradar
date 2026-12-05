@@ -30,9 +30,9 @@ Each criterion's contribution (`points`, out of `max = 100 × W_dim × share`) d
 
 **Strengths / weaknesses:** impact = (norm − 0.5) × max. The top 3 positive impacts are strengths, the 3 most negative are weaknesses.
 
-**Robust badge:** `robustness()` ranks all sites under all four profiles; a site is robust if it is in the top 3 under every profile. This answers the jury question "why this site?" with "it stays on top whatever your priorities".
+## Dimension weights
 
-## Dimension weights (profiles)
+The app starts at Balanced; four dimension sliders change it, and `normaliseWeights()` rescales them to sum 1. `lib/scoring.js` keeps the other three profiles below (and `robustness()`, top 3 under every profile), but since 5 Dec 2026 the app offers neither profile buttons nor a robust badge: the sliders alone set the weights.
 
 | Profile | Demand & bike productivity | Feeder access & network | Cost & economics | City fit & availability |
 |---|---|---|---|---|
@@ -41,7 +41,7 @@ Each criterion's contribution (`points`, out of `max = 100 × W_dim × share`) d
 | City | 25 | 15 | 20 | 40 |
 | ICEM 2018 | 23 | 42 | 35 | 0 |
 
-The ICEM row maps the 2018 factor list (customer proximity 6, traffic infrastructure 5, motorway 4, rent 3, conversion 3, canal 2, funding 2, power 1) onto our dimensions. It has no weight for availability, the factor that killed Peitzmeier-Platz in 2018. Users can also drag four dimension sliders; `normaliseWeights()` rescales them to sum 1.
+The ICEM row maps the 2018 factor list (customer proximity 6, traffic infrastructure 5, motorway 4, rent 3, conversion 3, canal 2, funding 2, power 1) onto our dimensions. It has no weight for availability, the factor that killed Peitzmeier-Platz in 2018.
 
 ## Criteria (share = weight inside the dimension)
 
@@ -72,10 +72,10 @@ Metric definitions and units: `02_data_contract.md`.
 ## Compared with the Fraunhofer IML Herne 2022 method (juror Achim Klukas co-wrote it)
 
 - **Theirs is a process, not a formula.** Demand-based search areas from carrier shipment data (DISMOD, drive-distance bands, pp. 19–20) → 7 sites (2 car parks, 5 buildings) within 2–3 km, written up as site profiles and checked against a requirements list (pp. 16–17, 20–22) → carriers choose (3 carriers liked 3 of the 7, visited them and reached a provisional agreement on one, p. 22). It gives no weights.
-- **What maps onto ours:** their requirements list is our knock-outs; their search areas are our `reach` knock-out and the demand criteria. Our weights and profiles make their implicit trade-offs explicit and repeatable. Feeder routes, the truck route plan and city fit are ours only.
+- **What maps onto ours:** their requirements list is our knock-outs; their search areas are our `reach` knock-out and the demand criteria. Our weights make their implicit trade-offs explicit and repeatable. Feeder routes, the truck route plan and city fit are ours only.
 - **What we took from them:** no reward for being near a depot (p. 15); more weight on the delivery situation on site (p. 13); page references for every knock-out and most criteria (tables above). The economics use their delivery days, parcels per bike and van, and CO₂ method (`04_economics.md`).
 - **Not scored, on purpose:** toilets, break room and public transport for staff (pp. 16–17; p. 17 allows toilet and changing room nearby through a cooperation, so check them at the site visit); at least 2 carriers (p. 16; not a property of the site, and the economics show why one carrier is not enough); flat terrain (p. 19; not measured for Hamm, unverified).
-- **What they have that we lack:** real carrier shipment data and carrier commitment. Pitch line: the tool produces the shortlist (the robust top 3); carriers still choose on a joint site visit, as in Herne.
+- **What they have that we lack:** real carrier shipment data and carrier commitment. Pitch line: the tool produces the shortlist (the top 3); carriers still choose on a joint site visit, as in Herne.
 - **Do not add an "IML" weight profile:** the report gives no weights, so any numbers would be ours, not theirs.
 
 ## Location heat map ("Hub potential": hexagons or heat map)

@@ -126,7 +126,7 @@ VS Code: the same commands exist as tasks (Terminal → Run Task).
 ## Definition of done (Sat 10:00)
 
 - The web app loads **real** data and ranks the 5 best hexes (contract v1.8: no candidate list); knocked-out hexes are greyed and never ranked; placing a hub moves the list on.
-- Switching the weight profile (balanced / carriers / city / ICEM 2018) re-ranks live; a "robust" badge marks areas that stay top 3 under all profiles.
+- Moving a weight slider re-ranks live.
 - The site card shows score breakdown, top 3 strengths and weaknesses, economics incl. 7-year totals and "what it would take".
 - Works offline from a local copy (fallback basemap) and online at a deployed URL.
 

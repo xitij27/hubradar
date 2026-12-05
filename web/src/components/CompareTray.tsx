@@ -1,24 +1,22 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
-import { CRITERIA, DIMENSIONS, DIMENSION_LABELS } from '@/lib/scoring.js'
+import { DIMENSIONS, DIMENSION_LABELS } from '@/lib/scoring.js'
 import { DEFAULTS } from '@/lib/model.js'
 import { Button } from '@/components/ui/button'
 import { fill, type Dict, type Lang } from '@/i18n'
 import { eur, num } from '@/format'
-import { formatHexCriterion } from '@/criteria'
-import { PROFILE_IDS, type Dim, type Econ, type Result, type Robust } from '@/plan'
+import { formatHexCriterion, hexCriterionLabel } from '@/criteria'
+import type { Dim, Econ, Result } from '@/plan'
 import type { Site } from '@/data'
 import { cn } from '@/lib/utils'
 
-const CRIT_LABEL = Object.fromEntries((CRITERIA as { key: string; label: Record<Lang, string> }[]).map((c) => [c.key, c.label]))
-
 type Props = {
-  lang: Lang; t: Dict; ids: string[]; byId: Map<string, Site>; results: Map<string, Result>; econ: Map<string, Econ>; robust: Robust
+  lang: Lang; t: Dict; ids: string[]; byId: Map<string, Site>; results: Map<string, Result>; econ: Map<string, Econ>
   selected: string | null; onSelect: (id: string) => void; onRemove: (id: string) => void; onClear: () => void
 }
 
 /** The short list side by side: the table that goes on the recommendation slide. */
-export function CompareTray({ lang, t, ids, byId, results, econ, robust, selected, onSelect, onRemove, onClear }: Props) {
+export function CompareTray({ lang, t, ids, byId, results, econ, selected, onSelect, onRemove, onClear }: Props) {
   const [open, setOpen] = useState(true)
   if (ids.length === 0) return null
   const H = DEFAULTS.H
@@ -57,9 +55,6 @@ export function CompareTray({ lang, t, ids, byId, results, econ, robust, selecte
             </thead>
             <tbody>
               <Tr label={t.points} cells={cols.map((c) => <b key={c.id} className="num text-lg">{c.r.score === null ? '–' : num(lang, c.r.score)}</b>)} />
-              <Tr label={t.compareRank} cells={cols.map((c) => (
-                <span key={c.id} className="num text-sm">{PROFILE_IDS.map((p) => `${t[`profile_${p}`]} ${robust[c.id]?.ranks[p] ?? '–'}`).join(' · ')}</span>
-              ))} />
               {(DIMENSIONS as Dim[]).map((d) => (
                 <Tr key={d} label={DIMENSION_LABELS[d][lang]} cells={cols.map((c) => {
                   const rows = c.r.contributions.filter((x) => x.dim === d)
@@ -92,7 +87,7 @@ function List({ lang, t, r, keys, none }: { lang: Lang; t: Dict; r: Result; keys
   if (keys.length === 0) return <span className="text-ink-2">{none}</span>
   return (
     <ul className="grid gap-0.5 text-sm">
-      {keys.map((k) => <li key={k}>{CRIT_LABEL[k][lang]}: <b>{formatHexCriterion(lang, t, k, r.contributions.find((x) => x.key === k)?.value ?? null)}</b></li>)}
+      {keys.map((k) => <li key={k}>{hexCriterionLabel(lang, t, k)}: <b>{formatHexCriterion(lang, t, k, r.contributions.find((x) => x.key === k)?.value ?? null)}</b></li>)}
     </ul>
   )
 }

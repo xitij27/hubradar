@@ -1,5 +1,5 @@
 import { Check, ChevronDown, HelpCircle, LocateFixed, Pin, PinOff, X } from 'lucide-react'
-import { CRITERIA, DIMENSIONS, DIMENSION_LABELS, KO_KEYS, KO_LABELS } from '@/lib/scoring.js'
+import { DIMENSIONS, DIMENSION_LABELS, KO_KEYS, KO_LABELS } from '@/lib/scoring.js'
 import { DEFAULTS } from '@/lib/model.js'
 import { PLOT_RADIUS_M } from '@/lib/suitability.js'
 import { Button } from '@/components/ui/button'
@@ -7,24 +7,23 @@ import { Explain } from '@/components/Explain'
 import { BreakEvenChart } from '@/components/BreakEvenChart'
 import { fill, type Dict, type Lang } from '@/i18n'
 import { eur, num, pct } from '@/format'
-import { formatHexCriterion } from '@/criteria'
-import type { Contribution, Dim, Result, Robust, Scenario, useSiteEconomics } from '@/plan'
+import { formatHexCriterion, hexCriterionLabel } from '@/criteria'
+import type { Contribution, Dim, Result, Scenario, useSiteEconomics } from '@/plan'
 import type { KoKey, Site } from '@/data'
 import { cn } from '@/lib/utils'
 
 type Detail = NonNullable<ReturnType<typeof useSiteEconomics>>
-const CRIT_LABEL = Object.fromEntries((CRITERIA as { key: string; label: Record<Lang, string> }[]).map((c) => [c.key, c.label]))
 const KO_LABEL = KO_LABELS as Record<string, Record<Lang, string>>
 const sum = (rows: Contribution[], k: 'points' | 'max') => rows.reduce((a, c) => a + c[k], 0)
 
 type Props = {
   lang: Lang; t: Dict; site: Site | undefined; result: Result | undefined; detail: Detail | null
-  scored: number; robust: Robust; scenario: Scenario
+  scored: number; scenario: Scenario
   pinned: boolean; compareFull: boolean; onPin: () => void; onZoom: () => void; onClose: () => void
 }
 
 /** The open site's entry: its Nutzungsschablone, why it ranks, its binding requirements, then the money in detail. */
-export function SiteEntry({ lang, t, site, result, detail, scored, robust, scenario, pinned, compareFull, onPin, onZoom, onClose }: Props) {
+export function SiteEntry({ lang, t, site, result, detail, scored, scenario, pinned, compareFull, onPin, onZoom, onClose }: Props) {
   if (!site || !result || !detail) return null // App renders the entry column only while a site is open
   const p = site.properties
   const e = detail.econ
@@ -49,7 +48,6 @@ export function SiteEntry({ lang, t, site, result, detail, scored, robust, scena
           <p className="mt-0.5 text-sm text-ink-2">{meta.join(' · ')}</p>
           {p.m.people_2km != null && <p className="text-sm text-ink-2">{fill(t.catchPeople, { n: num(lang, p.m.people_2km) })}</p>}
           <ul className="mt-1.5 flex flex-wrap gap-1.5 text-xs font-semibold tracking-[0.04em]">
-            {robust[p.id]?.robust && <li className="border border-ink px-1.5 py-0.5">{t.badgeRobust}</li>}
             {failed && <li className="border border-cost px-1.5 py-0.5 text-cost">{t.badgeFail}</li>}
             {!failed && verify > 0 && <li className="border border-dashed border-ink px-1.5 py-0.5">{fill(t.badgeVerify, { n: verify })}</li>}
             {!p.coord_verified && <li className="border border-dashed border-ink px-1.5 py-0.5">{t.badgeLocation}</li>}
@@ -99,7 +97,7 @@ export function SiteEntry({ lang, t, site, result, detail, scored, robust, scena
                     {rows.map((c) => {
                       const value = formatHexCriterion(lang, t, c.key, c.value)
                       return (
-                        <Meter key={c.key} label={CRIT_LABEL[c.key][lang]} got={c.points} max={c.max} lang={lang} missing={c.missing ? t.missing : undefined}
+                        <Meter key={c.key} label={hexCriterionLabel(lang, t, c.key)} got={c.points} max={c.max} lang={lang} missing={c.missing ? t.missing : undefined}
                           working={fill(t.explainWhy, { v: value ?? '–', p: num(lang, c.points, 1), max: num(lang, c.max, 1) })} />
                       )
                     })}
@@ -237,7 +235,7 @@ function Findings({ title, keys, result, lang, t, none }: { title: string; keys:
         <ul className="grid gap-0.5 leading-snug">
           {keys.map((k) => {
             const c = result.contributions.find((x) => x.key === k)!
-            return <li key={k}>{CRIT_LABEL[k][lang]}: <span className="font-semibold">{formatHexCriterion(lang, t, k, c.value)}</span></li>
+            return <li key={k}>{hexCriterionLabel(lang, t, k)}: <span className="font-semibold">{formatHexCriterion(lang, t, k, c.value)}</span></li>
           })}
         </ul>
       )}

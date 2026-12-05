@@ -74,10 +74,10 @@ Read: `docs/06_webapp.md`, `docs/03_scoring.md`, `docs/04_economics.md`, `docs/0
 
 Do:
 - Build the Vite + React app in `web/` per the spec, starting from `src/App.tsx` (top bar + sites on the map already work). Split into components so two agents can work in parallel (map vs. panels/card/compare).
-- Order: map with sites → ranking list with profiles → site card with economics → catchments and context → compare tray → network and tour toggles → offline fallback → EN/DE → deploy.
+- Order: map with sites → ranking list with weights → site card with economics → catchments and context → compare tray → network and tour toggles → offline fallback → EN/DE → deploy.
 
 Accept when:
-- [ ] With mock data: profile switch re-ranks live; a knock-out site is greyed; the card shows why bars, strengths/weaknesses, economics incl. 7-year totals and "what it would take".
+- [ ] With mock data: moving a weight slider re-ranks live; a knock-out site is greyed; the card shows why bars, strengths/weaknesses, economics incl. 7-year totals and "what it would take".
 - [ ] Switching `web/public/data/` to real files needs no code change.
 - [ ] Works with Wi-Fi off (fallback basemap, `npm run preview`) and at a Vercel URL.
 - [ ] `npm run build` passes (no TypeScript errors).

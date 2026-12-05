@@ -76,7 +76,7 @@ export default function App() {
                 lang={lang} t={t}
                 weights={weights} onWeight={moveWeight} onResetWeights={() => setWeights({ ...PROFILES.bal })}
                 scenario={scenario} onScenario={setScenario}
-                results={plan.results} scored={plan.scored} byId={plan.byId} econ={plan.econ} robust={plan.robust}
+                results={plan.results} scored={plan.scored} byId={plan.byId} econ={plan.econ}
                 selected={selected} onSelect={setSelected} onToggle={toggleSite} compare={pins}
               />
             </div>
@@ -85,7 +85,7 @@ export default function App() {
                 lang={lang} t={t}
                 weights={weights} onWeight={moveWeight} onResetWeights={() => setWeights({ ...PROFILES.bal })}
                 scenario={scenario} onScenario={setScenario}
-                results={plan.results} scored={plan.scored} byId={plan.byId} econ={plan.econ} robust={plan.robust}
+                results={plan.results} scored={plan.scored} byId={plan.byId} econ={plan.econ}
                 selected={selected} onSelect={setSelected} onToggle={toggleSite} compare={pins}
               />
             </div>
@@ -99,7 +99,7 @@ export default function App() {
                 onRemoveHub={(i) => setPlaced((p) => p.filter((_, j) => j !== i))} onClearHubs={() => setPlaced([])}
               />
               <CompareTray
-                lang={lang} t={t} ids={pins} byId={plan.byId} results={plan.resultById} econ={plan.econ} robust={plan.robust}
+                lang={lang} t={t} ids={pins} byId={plan.byId} results={plan.resultById} econ={plan.econ}
                 selected={selected} onSelect={setSelected} onRemove={togglePin} onClear={() => setCompare([])}
               />
             </div>
@@ -107,7 +107,7 @@ export default function App() {
             <div className="order-3 flex min-h-0 flex-col border-t border-ink lg:order-none lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:border-t-0">
               <SiteEntry
                 lang={lang} t={t} site={site} result={selected ? plan.resultById.get(selected) : undefined} detail={detail}
-                scored={plan.scored} robust={plan.robust} scenario={scenario}
+                scored={plan.scored} scenario={scenario}
                 pinned={!!selected && pins.includes(selected)} compareFull={pins.length >= 4}
                 onPin={() => selected && togglePin(selected)}
                 onClose={() => setSelected(null)}
