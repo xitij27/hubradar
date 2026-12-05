@@ -406,8 +406,8 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             )}
 
             {showLogistics && <LogisticsMarkers sites={logistics} zoom={view.zoom} lang={lang} t={t} />}
-            {/* the plan's own signs, only close in: at city scale they would cover the routes */}
-            {layers.trucks && view.zoom >= SIGN_ZOOM && <TruckSigns signs={signs} lang={lang} t={t} />}
+            {/* the plan's own signs, from street zoom: at city scale they would cover the routes */}
+            {layers.trucks && view.zoom >= SIGN_ZOOM && <TruckSigns signs={signs} zoom={view.zoom} lang={lang} t={t} />}
             {/* new hubs: a dashed site circle (proposed, not a plot) with a tag of what it adds, and its reach dashed */}
             {hubReach && (
               <Source id="new-hubs" type="geojson" data={hubReach}>

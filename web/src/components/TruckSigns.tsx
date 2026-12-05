@@ -1,6 +1,6 @@
 // The signs printed on the city's LKW-Routenplan (06/2013), context layer `truck_sign` (pipeline/trucks.py plan_signs()):
 // LKW bans, height and weight limits, drawn as the plan draws them (white disc, red ring, the printed limit or a truck).
-// Only close in: at city scale the 25 signs would cover the routes. Info only, no score uses them.
+// Only from street zoom: at city scale the 25 signs would cover the routes. Info only, no score uses them.
 import { Marker } from 'react-map-gl/maplibre'
 import type { Feature, FeatureCollection, Point } from 'geojson'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -8,7 +8,8 @@ import { fill, type Dict, type Lang } from '@/i18n'
 import { num } from '@/format'
 import type { TruckSignProps } from '@/data'
 
-export const SIGN_ZOOM = 15
+export const SIGN_ZOOM = 13      // with the OSM restriction dots; compact until FULL_ZOOM
+const FULL_ZOOM = 15
 
 type Sign = Feature<Point, TruckSignProps>
 
@@ -21,18 +22,18 @@ const label = (p: TruckSignProps, lang: Lang) =>
   p.kind === 'height' && p.value != null ? `${num(lang, p.value, 2)} m` : p.kind === 'weight' && p.value != null ? `${num(lang, p.value)} t` : null
 
 /** One sign: also the legend's key (small). */
-export function TruckSignSymbol({ p, lang, small = false }: { p: TruckSignProps; lang: Lang; small?: boolean }) {
+export function TruckSignSymbol({ p, lang, small = false, compact = false }: { p: TruckSignProps; lang: Lang; small?: boolean; compact?: boolean }) {
   const text = label(p, lang)
   return (
-    <span aria-hidden className={`grid shrink-0 place-items-center rounded-full border-cost bg-paper text-ink ${small ? 'size-5 border-2' : 'size-9 border-[3px]'}`}>
+    <span aria-hidden className={`grid shrink-0 place-items-center rounded-full border-cost bg-paper text-ink ${small ? 'size-5 border-2' : compact ? 'size-7 border-[2.5px]' : 'size-9 border-[3px]'}`}>
       {text && !small
-        ? <span className="num text-[0.625rem] font-bold leading-none tracking-tight">{text}</span>
+        ? <span className={`num font-bold leading-none tracking-tight ${compact ? 'text-[0.5rem]' : 'text-[0.625rem]'}`}>{text}</span>
         : <svg viewBox="0 0 24 24" className={small ? 'size-3' : 'size-5'}><path fill="currentColor" d="M2 6h12v9H2zM15 9h4l3 4v2h-7zM6 18.5a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm12 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z" /></svg>}
     </span>
   )
 }
 
-export function TruckSigns({ signs, lang, t }: { signs: Sign[]; lang: Lang; t: Dict }) {
+export function TruckSigns({ signs, zoom, lang, t }: { signs: Sign[]; zoom: number; lang: Lang; t: Dict }) {
   return (
     <>
       {signs.map((f, i) => {
@@ -44,7 +45,7 @@ export function TruckSigns({ signs, lang, t }: { signs: Sign[]; lang: Lang; t: D
           <Marker key={`truck-sign-${i}`} longitude={lon} latitude={lat} anchor="center" style={{ zIndex: 1 }}>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button type="button" aria-label={head}><TruckSignSymbol p={p} lang={lang} /></button>
+                <button type="button" aria-label={head}><TruckSignSymbol p={p} lang={lang} compact={zoom < FULL_ZOOM} /></button>
               </TooltipTrigger>
               <TooltipContent>
                 <span className="flex max-w-[280px] flex-col gap-1">
