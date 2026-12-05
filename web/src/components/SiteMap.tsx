@@ -6,7 +6,7 @@ import { setWorkerUrl, type ExpressionSpecification, type Map as MapLibre } from
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { FeatureCollection, Point, Polygon } from 'geojson'
-import { ChevronDown, Plus, X } from 'lucide-react'
+import { ChevronDown, Maximize, Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Segmented } from '@/components/ui/toggle-group'
 import { RankMark } from '@/components/RankMark'
@@ -96,6 +96,8 @@ type Props = {
   /** new hubs set on the map ("Hub setzen"), with what each adds and its economics */
   hubs: PlacedHub[]; onPlace: (ll: [number, number]) => void; onRemoveHub: (i: number) => void; onClearHubs: () => void
 }
+
+const FIT = { padding: 48, maxZoom: 15 }
 
 type Side = 'right' | 'left' | 'below' | 'above'
 const TAG = { w: 232, h: 84, gap: 8 }
@@ -227,7 +229,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
     setView({ zoom: m.getZoom(), lat: m.getCenter().lat })
     const W = m.getContainer().clientWidth, Hh = m.getContainer().clientHeight
     const pts = sites.map((s) => ({ id: s.properties.id, p: m.project(s.geometry.coordinates as [number, number]), r: sizeOf(s) / 2 + 2 }))
-    const controls = { x0: W - 60, y0: 0, x1: W, y1: 150 } // zoom buttons and north arrow
+    const controls = { x0: W - 60, y0: 0, x1: W, y1: 180 } // zoom buttons, north arrow and reset button
     const next: Record<string, Side> = {}
     for (const a of pts) {
       const { x, y } = a.p, d = a.r + TAG.gap
@@ -289,7 +291,8 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
           <MapGL
             ref={attach}
             cursor={placing ? 'crosshair' : undefined}
-            initialViewState={{ bounds, fitBoundsOptions: { padding: 48, maxZoom: 15 } }}
+            initialViewState={{ bounds, fitBoundsOptions: FIT }}
+            maxZoom={18}
             mapStyle={mapStyle}
             style={{ position: 'absolute', inset: 0 }}
             attributionControl={false}
@@ -461,6 +464,12 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
           </MapGL>
         )}
         <NorthArrow label={t.north} />
+        {/* back to the opening view: every site in the field, the city centre in the middle */}
+        <Button type="button" variant="outline" size="icon" aria-label={t.resetView} title={t.resetView}
+          className="absolute top-[134px] right-[10px] z-10 size-[36px] bg-paper"
+          onClick={() => map.current?.fitBounds(bounds, { ...FIT, duration: 700 })}>
+          <Maximize aria-hidden />
+        </Button>
         {tipSection && trafficTip && (
           <TrafficTip p={tipSection.properties} x={trafficTip.x} y={trafficTip.y} width={map.current?.getContainer().clientWidth ?? 800} lang={lang} t={t} />
         )}
@@ -702,7 +711,7 @@ function Ramp({ colors, low, high, labels, continuous }: { colors: string[]; low
 /** Maßstabsleiste: alternating ink and paper segments over a round distance. */
 function ScaleBar({ zoom, lat, lang }: { zoom: number; lat: number; lang: Lang }) {
   const mpp = (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** zoom)
-  const metres = [25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find((m) => m / mpp >= 64) ?? 5000
+  const metres = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find((m) => m / mpp >= 64) ?? 5000
   const px = metres / mpp
   return (
     <span className="mt-1 flex items-end gap-1.5" aria-hidden>
