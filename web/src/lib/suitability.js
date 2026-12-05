@@ -183,11 +183,15 @@ export function servedCatchments(network, catchments, k) {
  * no demand within reach → reach false. The rest is unknown for an area (null, "to verify").
  * served (from servedCatchments): demand inside those hubs' catchments is already reached and does not count, so the
  * map shows where one more hub adds the most (IML Herne 2022 p. 20: a second search area once the first is set).
+ * placed: hubs the user set on the map ([lon, lat], in the order set). Demand within r* of one counts as reached too,
+ * and each gets `added`: the parcels/day within its r* that neither the network's hubs nor an earlier placed hub reach.
+ * coverage: parcels/day reached by the network and the placed hubs together, of all parcels/day in the data.
  * @param {{ k: number, site_ids: string[], features: object[] } | null} [served]
+ * @param {[number, number][]} [placed]
  */
-export function hexSites(demand, context, sites, served = null) {
+export function hexSites(demand, context, sites, served = null, placed = []) {
   const { cells, proj } = hexCells(demand);
-  if (!cells.length) return { features: [], cells, radius: { r: NETWORK_RADIUS_M, n: 0, calibrated: false, err: null } };
+  if (!cells.length) return { features: [], cells, radius: { r: NETWORK_RADIUS_M, n: 0, calibrated: false, err: null }, placed: [], coverage: { covered: 0, total: 0 } };
   const radius = calibrateRadius(cells, sites, proj);
   const r2 = radius.r * radius.r;
 
@@ -200,7 +204,15 @@ export function hexSites(demand, context, sites, served = null) {
   const junctions = shapes(context, proj, ['junction']).points;
   const trucks = shapes(context, proj, ['truck_route']).lines; // the city's LKW-Routenplan: real even in the mock
   const servedPolys = served ? shapes({ features: served.features }, proj).polys : [];
-  const open = cells.map((c) => !servedPolys.some((q) => inPoly(c.xy, q)));
+  const byNetwork = cells.map((c) => servedPolys.some((q) => inPoly(c.xy, q)));
+  const hubs = placed.map((ll) => proj(ll));
+  const near = (c, h) => (c.xy[0] - h[0]) ** 2 + (c.xy[1] - h[1]) ** 2 <= r2;
+  const open = cells.map((c, j) => !byNetwork[j] && !hubs.some((h) => near(c, h)));
+  const placedStats = hubs.map((h, i) => {
+    const mine = cells.filter((c, j) => near(c, h) && !byNetwork[j] && !hubs.slice(0, i).some((e) => near(c, e)));
+    return { added: mine.reduce((a, c) => a + c.pd, 0), people: mine.reduce((a, c) => a + (c.people ?? 0), 0) };
+  });
+  const coverage = { covered: cells.reduce((a, c, j) => a + (open[j] ? 0 : c.pd), 0), total: cells.reduce((a, c) => a + c.pd, 0) };
   const hull = convexHull(cells.flatMap((c) => c.corners));
   const hullEdge = [hull.concat([hull[0]])];
 
@@ -244,7 +256,7 @@ export function hexSites(demand, context, sites, served = null) {
     const edge = outsideShare(distToLines(c.xy, hullEdge), radius.r) > MAX_OUTSIDE;
     return { type: 'Feature', geometry: c.feature.geometry, properties: { id: c.id, h3: c.id, ko, m, centre: c.ll, edge } };
   });
-  return { features, cells, radius };
+  return { features, cells, radius, placed: placedStats, coverage };
 }
 
 /** Quintile breaks of the scores (4 cut points for 5 classes), from the data itself. */

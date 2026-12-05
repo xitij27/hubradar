@@ -226,3 +226,23 @@ test('scoreSurface: a knocked-out hex is cut out, though its neighbours would pa
   const expected = ((Math.sqrt(3) / 2) * 300 * 300) / (300 / 8) ** 2;
   assert.ok(Math.abs(masked / expected - 1) < 0.2, `${masked} pixels cut, expected about ${expected.toFixed(0)}`);
 });
+
+test('hexSites(placed): a hub set on the map reaches the demand within r*; a second one adds only what the first misses', () => {
+  const before = hexSites(demand, context, sites);
+  const top = before.cells.reduce((a, b) => (b.pd > a.pd ? b : a));
+  const r = before.radius.r;
+  const within = (c, p) => Math.hypot(c.xy[0] - p.xy[0], c.xy[1] - p.xy[1]) <= r;
+  const expected = before.cells.filter((c) => within(c, top)).reduce((a, c) => a + c.pd, 0);
+
+  const one = hexSites(demand, context, sites, null, [top.ll]);
+  assert.ok(Math.abs(one.placed[0].added - expected) < 1e-6);
+  assert.ok(Math.abs(one.coverage.covered - expected) < 1e-6);
+  assert.ok(Math.abs(one.coverage.total - before.cells.reduce((a, c) => a + c.pd, 0)) < 1e-6);
+  // the hex under the hub no longer counts the parcels it now reaches
+  const m = (res, id) => res.features.find((f) => f.properties.id === id).properties.m.demand_2km;
+  assert.ok(m(one, top.id) < m(before, top.id));
+
+  const twice = hexSites(demand, context, sites, null, [top.ll, top.ll]);
+  assert.equal(twice.placed[1].added, 0);
+  assert.ok(Math.abs(twice.coverage.covered - expected) < 1e-6);
+});

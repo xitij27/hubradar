@@ -60,6 +60,10 @@ export type Suitability = {
   centres: Map<string, [number, number]>
   /** latitude of the data, for metres per pixel */
   lat: number
+  /** per hub set on the map, in order: parcels/day only it reaches (straight line within radius.r), residents there */
+  placed: { added: number; people: number }[]
+  /** parcels/day reached by the hub network and the placed hubs together, of all parcels/day in the data */
+  coverage: { covered: number; total: number }
 }
 
 /**
@@ -69,14 +73,15 @@ export type Suitability = {
 export function useSuitability(
   demand: FeatureCollection | null, context: FeatureCollection | null, sites: Site[] | null, weights: Weights,
   network: { k: number; site_ids: string[] }[] | null, catchments: FeatureCollection | null, k: number,
+  placed: [number, number][] = [],
 ) {
   const served = useMemo(() => servedCatchments(network, catchments, k), [network, catchments, k])
   const base = useMemo(() => {
     if (!demand || !sites) return null
-    const hs = hexSites(demand, context, sites, served)
+    const hs = hexSites(demand, context, sites, served, placed)
     if (!hs.features.length) return null
     return { ...hs, grid: hexGrid(hs.cells), centres: new Map<string, [number, number]>(hs.cells.map((c: { id: string; ll: [number, number] }) => [c.id, c.ll])) }
-  }, [demand, context, sites, served])
+  }, [demand, context, sites, served, placed])
   return useMemo<Suitability | null>(() => {
     if (!base) return null
     const s = scoreHexes(base.features, weights)
@@ -84,7 +89,17 @@ export function useSuitability(
       fc: s.fc as FeatureCollection, pts: s.pts as FeatureCollection, results: s.results as Map<string, HexResult>, breaks: s.breaks,
       range: s.range as [number | null, number | null], served: served && { k: served.k, site_ids: served.site_ids },
       drivers: s.drivers, radius: base.radius, check: resolutionCheck(base.grid, s.results, s.breaks), centres: base.centres,
-      lat: base.cells[0].ll[1],
+      lat: base.cells[0].ll[1], placed: base.placed, coverage: base.coverage,
     }
   }, [base, weights, served])
+}
+
+export type PlacedHub = { ll: [number, number]; added: number; people: number; econ: Econ }
+/** Hubs set on the map: what each adds (lib/suitability.js) and its economics (lib/model.js) with that demand as D. */
+export function usePlacedHubs(placed: [number, number][], suit: Suitability | null, scenario: Scenario) {
+  return useMemo<PlacedHub[]>(() => {
+    if (!suit) return []
+    const q = scenarioInput(scenario)
+    return suit.placed.map((p, i) => ({ ll: placed[i], ...p, econ: run(siteScenario({ properties: { m: { demand_2km: p.added } } }, q)) }))
+  }, [placed, suit, scenario])
 }

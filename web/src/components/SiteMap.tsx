@@ -5,8 +5,9 @@ import MapGL, { AttributionControl, Layer, Marker, NavigationControl, Source, ty
 import { setWorkerUrl, type ExpressionSpecification, type Map as MapLibre } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import type { Point, Polygon } from 'geojson'
-import { ChevronDown } from 'lucide-react'
+import type { FeatureCollection, Point, Polygon } from 'geojson'
+import { ChevronDown, Plus, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Segmented } from '@/components/ui/toggle-group'
 import { RankMark } from '@/components/RankMark'
 import { Explain } from '@/components/Explain'
@@ -20,10 +21,10 @@ import { shareBreaks } from '@/lib/shares.js'
 import { formatHexCriterion } from '@/criteria'
 import { HATCH_ID, ROADS_BELOW, hatchImage, offlineStyle, useBasemap } from '@/basemap'
 import { fill, type Dict, type Lang } from '@/i18n'
-import { date, num, numUpTo, pct, scaleDenominator } from '@/format'
+import { date, eur, num, numUpTo, pct, scaleDenominator } from '@/format'
 import { type Layers, type Meta, type Site, type TruckRestrictionProps } from '@/data'
 import { siteName } from '@/siteNames'
-import type { Econ, HexResult, Result, Suitability } from '@/plan'
+import type { Econ, HexResult, PlacedHub, Result, Suitability } from '@/plan'
 import { cn } from '@/lib/utils'
 
 // The bundled build cannot find the worker next to its own chunk, so point it there (as in Do.move).
@@ -89,6 +90,8 @@ type Props = {
   focus: { id: string; n: number } | null
   /** the compare tray is showing its table; the sheet band folds to one line to leave the field its height */
   trayOpen: boolean
+  /** new hubs set on the map ("Hub setzen"), with what each adds and its economics */
+  hubs: PlacedHub[]; onPlace: (ll: [number, number]) => void; onRemoveHub: (i: number) => void; onClearHubs: () => void
 }
 
 type Side = 'right' | 'left' | 'below' | 'above'
@@ -100,7 +103,7 @@ const SIDE_CLASS: Record<Side, string> = {
   above: 'bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2',
 }
 
-export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLabel, selected, onSelect, layers, onLayers, focus, trayOpen }: Props) {
+export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLabel, selected, onSelect, layers, onLayers, focus, trayOpen, hubs, onPlace, onRemoveHub, onClearHubs }: Props) {
   const basemap = useBasemap()
   const offline = basemap === 'offline'
   const mapStyle = useMemo(() => (basemap === 'offline' ? offlineStyle(data.context) : basemap), [basemap, data.context])
@@ -142,6 +145,9 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
     rankHits((features ?? []).filter((f) => f.layer.id === NATURE_HIT).map((f) => f.properties)) as NatureHit[]
   // OSM truck restrictions (LKW-Routenplan toggle, from zoom 13): hover or tap a dot for what it is and the limits of the data.
   const [truckTip, setTruckTip] = useState<{ p: TruckRestrictionProps; x: number; y: number; w: number } | null>(null)
+  // "Hub setzen": while on, a click on the map sets a new hub there instead of opening a tag
+  const [placing, setPlacing] = useState(false)
+  const hubReach = useMemo(() => (suit && hubs.length ? hubCircles(hubs, suit.radius.r) : null), [hubs, suit])
   // Logistics sites (data/raw/points.csv): always shown when the data has them, not a toggle.
   const logistics = useMemo(() => logisticsFeatures(data.context), [data.context])
   const showLogistics = logistics.length > 0
@@ -249,12 +255,19 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             {label}
           </label>
         ))}
+        <span className="flex items-center gap-2">
+          <Button type="button" variant="outline" size="sm" aria-pressed={placing} title={t.placeHubTitle} disabled={!suit} onClick={() => setPlacing(!placing)}>
+            <Plus aria-hidden />{t.placeHub}
+          </Button>
+          {placing && <span role="status" className="text-ink-2">{t.placeHubHint}</span>}
+        </span>
       </div>
 
       <div className="relative min-h-[50vh] flex-1 lg:min-h-[300px]" onMouseLeave={() => { setHexHover(null); setTrafficTip(null); setNatureTip(null); setTruckTip(null) }}>
         {mapStyle && (
           <MapGL
             ref={attach}
+            cursor={placing ? 'crosshair' : undefined}
             initialViewState={{ bounds, fitBoundsOptions: { padding: 48, maxZoom: 15 } }}
             mapStyle={mapStyle}
             style={{ position: 'absolute', inset: 0 }}
@@ -285,6 +298,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
               // a click where no hex is drawn closes the site entry; clicks on site symbols, bottleneck diamonds and map
               // controls are theirs
               if ((e.originalEvent.target as Element | null)?.closest('button, .maplibregl-marker, .maplibregl-ctrl')) return
+              if (placing) { onPlace([e.lngLat.lng, e.lngLat.lat]); return }
               const rf = e.features?.find((f) => f.layer.id === TRUCK_HIT)
               setTruckTip(rf ? { p: rf.properties as TruckRestrictionProps, x: e.point.x, y: e.point.y, w: e.target.getContainer().clientWidth } : null)
               if (rf) { setTrafficTip(null); setNatureTip(null); return }
@@ -348,6 +362,23 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             )}
 
             {showLogistics && <LogisticsMarkers sites={logistics} zoom={view.zoom} lang={lang} t={t} />}
+            {/* new hubs: a dashed site circle (proposed, not a plot) with a tag of what it adds, and its reach dashed */}
+            {hubReach && (
+              <Source id="new-hubs" type="geojson" data={hubReach}>
+                <Layer id="new-hub-reach" type="line" paint={{ 'line-color': C.ink, 'line-width': 1.5, 'line-dasharray': [3, 2] }} />
+              </Source>
+            )}
+            {hubs.map((h, i) => (
+              <Marker key={`new-hub-${i}`} longitude={h.ll[0]} latitude={h.ll[1]} anchor="left" offset={[-13, 0]} style={{ zIndex: 3, pointerEvents: 'none' }}>
+                <span className="flex items-center gap-1.5">
+                  <span aria-hidden className="num grid size-[26px] place-items-center rounded-full border-[1.5px] border-dashed border-ink bg-paper text-[0.75rem] font-bold">+{i + 1}</span>
+                  <span className="flex flex-col border border-ink bg-paper px-1.5 py-0.5 text-[0.75rem] leading-tight text-ink">
+                    <b>{fill(t.hubName, { n: i + 1 })}</b>
+                    <span className="num">{fill(t.hubAdds, { pd: num(lang, h.added) })}</span>
+                  </span>
+                </span>
+              </Marker>
+            ))}
             {showTraffic && <TrafficMarkers sections={traffic.sections} bottlenecks={traffic.bottlenecks} zoom={view.zoom} lang={lang} t={t} />}
 
             {hoverId && hoverAt && suit?.results.get(hoverId) && (
@@ -444,6 +475,32 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
                 </li>
               )}
               {showLogistics && <LogisticsLegend sites={logistics} t={t} />}
+              {hubs.length > 0 && suit && (
+                <li className="flex flex-col gap-1">
+                  <span className="flex items-center gap-1.5">
+                    <span aria-hidden className="block size-[18px] shrink-0 rounded-full border-[1.5px] border-dashed border-ink" />
+                    {fill(t.lgHubs, { r: num(lang, suit.radius.r / 1000, 1) })}
+                  </span>
+                  <ul className="flex flex-col">
+                    {hubs.map((h, i) => (
+                      <li key={i} className="flex flex-wrap items-center gap-x-2">
+                        <b>{fill(t.hubName, { n: i + 1 })}</b>
+                        <span className="num">{fill(t.lgHubLine, { pd: num(lang, h.added), P: num(lang, h.econ.P) })}</span>
+                        <span className={cn('num', h.econ.net > 0 ? 'text-cost' : 'text-saving')}>
+                          {fill(h.econ.net > 0 ? t.hubCostYear : t.hubSaveYear, { v: eur(lang, Math.abs(h.econ.net)) })}
+                        </span>
+                        <Button type="button" variant="ghost" size="icon" aria-label={fill(t.hubRemove, { n: i + 1 })} title={fill(t.hubRemove, { n: i + 1 })} onClick={() => onRemoveHub(i)}>
+                          <X aria-hidden />
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {fill(suit.served ? t.lgHubCover : t.lgHubCoverOnly, { p: pct(lang, suit.coverage.total > 0 ? suit.coverage.covered / suit.coverage.total : 0) })}
+                    <Button type="button" variant="outline" size="sm" onClick={onClearHubs}>{t.clearHubs}</Button>
+                  </span>
+                </li>
+              )}
               {showTraffic && <TrafficLegend sections={traffic.sections} bottlenecks={traffic.bottlenecks} zoom={view.zoom} lang={lang} t={t} />}
             </ul>
           )}
@@ -647,3 +704,19 @@ function NorthArrow({ label }: { label: string }) {
   )
 }
 
+
+/** Each new hub's reach as a circle of radius r metres (the hex map's calibrated straight-line radius). */
+function hubCircles(hubs: PlacedHub[], r: number): FeatureCollection {
+  const ky = (6371008.8 * Math.PI) / 180 // metres per degree of latitude, as lib/suitability.js projects
+  return {
+    type: 'FeatureCollection',
+    features: hubs.map((h) => {
+      const kx = ky * Math.cos((h.ll[1] * Math.PI) / 180)
+      const ring = Array.from({ length: 65 }, (_, i) => {
+        const a = (2 * Math.PI * i) / 64
+        return [h.ll[0] + (r * Math.cos(a)) / kx, h.ll[1] + (r * Math.sin(a)) / ky]
+      })
+      return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } }
+    }),
+  }
+}
