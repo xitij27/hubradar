@@ -104,6 +104,7 @@ def build_context():
                            simplify_m=2)
 
     j = gpd.read_parquet(config.CACHE / "junctions.parquet").to_crs(config.CRS_METRIC)
+    j = j[j["ref"].notna()]   # exits only: rest areas have no exit number, and trucks cannot leave the motorway there
     feats += _features(j.geometry.values, [{"layer": "junction", "name": _json(n)} for n in j.get("name", [None] * len(j))])
 
     for path in (config.TRUCK_NETWORK, config.TRAFFIC_NETWORK, config.NATURE_NETWORK):

@@ -133,7 +133,7 @@ def _cut(line_m, centre_m, span):
 
 
 def nearest_junction(junctions_m, geom_m):
-    """(name, point) of the motorway junction nearest to a metric geometry."""
+    """(name, point) of the motorway exit nearest to a metric geometry."""
     best = min(junctions_m, key=lambda j: j[1].distance(geom_m))
     return best
 
@@ -302,6 +302,7 @@ def load_graph():
     inside = [n for n, d in G.nodes(data=True) if shapely.contains_xy(boundary, d["x"], d["y"])]
     G = G.subgraph(inside).copy()
     j = gpd.read_parquet(config.CACHE / "junctions.parquet").to_crs(config.CRS_METRIC)
+    j = j[j["ref"].notna()]   # exits only: rest areas have no exit number
     junctions_m = [(str(r.get("name")), r.geometry) for _, r in j.iterrows()]
     return G, junctions_m
 

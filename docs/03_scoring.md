@@ -88,7 +88,7 @@ Implemented in `web/src/lib/suitability.js` (tested in `web/tests/suitability.te
 | `pressure` | share of that demand in hexes within 300 m of a pedestrian zone or inside a model quarter | `context.geojson` |
 | `stem_km` | straight-line km to the demand-weighted centre of that catchment | `demand.geojson` |
 | `bike_route_m` | distance to the nearest main bike route | `context.geojson` |
-| `feeder_min` | proxy: straight-line km to the nearest motorway junction | `context.geojson` |
+| `feeder_min` | proxy: straight-line km to the nearest motorway exit (junctions with an exit number; rest areas are left out) | `context.geojson` |
 | `truck_route_m` | straight-line distance to the nearest signed truck route (LKW-Routenplan 2013) | `context.geojson` |
 | `neighbours_50m` | hex residents ÷ hex area × π·50² | `demand.geojson` |
 | all others | plot-specific (rent, conversion, units, funding, availability, planning, synergy, manoeuvring) or route-specific (barriers, sensitive feeder metres): `null`, so neutral at half points | – |
