@@ -441,7 +441,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
               const label = failed ? fill(t.markerKo, { name }) : fill(t.markerLabel, { r: r.rank ?? '–', name, s: num(lang, r.score ?? 0) })
               return (
                 <Marker key={s.properties.id} longitude={s.geometry.coordinates[0]} latitude={s.geometry.coordinates[1]} anchor="center" style={{ zIndex: on ? 3 : failed ? 1 : 2 }}>
-                  <button type="button" aria-label={label} aria-pressed={on} onClick={() => onSelect(on ? null : s.properties.id)} className="group relative block rounded-full">
+                  <button type="button" aria-label={label} aria-pressed={on} onClick={() => onSelect(on ? null : s.properties.id)} className="group relative block">
                     <RankMark rank={r.rank} selected={on} failed={failed} size={sizeOf(s)} />
                     <Schablone
                       className={cn(on ? 'hidden lg:flex' : 'hidden lg:group-hover:flex lg:group-focus-visible:flex', SIDE_CLASS[sides[s.properties.id] ?? 'right'])}

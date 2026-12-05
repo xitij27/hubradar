@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, type KeyboardEvent } from 'react'
-import { ChevronDown, Hexagon, Pin, RotateCcw } from 'lucide-react'
+import { ChevronDown, Pin, RotateCcw } from 'lucide-react'
 import { DIMENSIONS, DIMENSION_LABELS, PROFILES, KO_KEYS, KO_LABELS, normaliseWeights } from '@/lib/scoring.js'
 import { PARTICIPATION } from '@/lib/model.js'
 import { Segmented } from '@/components/ui/toggle-group'
@@ -177,14 +177,13 @@ export function Ranking({ lang, t, results, scored, byId, selected, onSelect, on
                   {add ? (
                     <button type="button" aria-label={fill(t.rankAdd, { name: site.name, r: r.rank ?? '–' })} title={t.rankAddHint}
                       onClick={(e) => { e.stopPropagation(); add(byId.get(r.id)!.geometry.coordinates as [number, number]) }}
-                      className="group block cursor-pointer rounded-full">
+                      className="group block cursor-pointer">
                       <RankMark rank={r.rank} selected={on} failed={failed} addable size={26} />
                     </button>
                   ) : <RankMark rank={r.rank} selected={on} failed={failed} size={26} />}
                 </td>
                 <td className="min-w-0 py-1.5 pr-1 align-middle">
                   <div className="flex min-w-0 items-center gap-1.5">
-                    {site.type === 'hex' && <Hexagon role="img" aria-label={t.type_hex} className="size-3.5 shrink-0 text-ink-2" />}
                     <button
                       type="button"
                       ref={(el) => { if (el) buttons.current.set(r.id, el); else buttons.current.delete(r.id) }}

@@ -162,7 +162,7 @@ components:
   rank-mark:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.planzeichen}"
+    shape: "pointy-top hexagon"
     size: "26px"
   rank-mark-selected:
     backgroundColor: "{colors.ink}"
@@ -194,7 +194,7 @@ components:
 
 **Creative North Star: "The Bebauungsplan Sheet"**
 
-Hamm Hub is drawn as a German land-use plan drawn to the Planzeichenverordnung. The screen is one plan sheet: paper inside a double frame, lying on a grey drafting table. Sites are plan entries in plan notation: circle Planzeichen carrying their rank, each with a Nutzungsschablone (the plan's ruled key-value tag). The selected site's 2 km bike catchment is drawn as the plan's thick dashed Geltungsbereich. The basemap is redrawn in PlanZV colours: rose Wohnbaufläche, hatched Gewerbe and rail land, green Grünfläche, blue water. Below the drawing field, as on a real sheet, sit the Planzeichenerklärung (legend) and the Schriftfeld (title block) with its Maßstabsleiste.
+Hamm Hub is drawn as a German land-use plan drawn to the Planzeichenverordnung. The screen is one plan sheet: paper inside a double frame, lying on a grey drafting table. Sites are plan entries in plan notation: hexagon Planzeichen carrying their rank (the areas are hexes), each with a Nutzungsschablone (the plan's ruled key-value tag). The selected site's 2 km bike catchment is drawn as the plan's thick dashed Geltungsbereich. The basemap is redrawn in PlanZV colours: rose Wohnbaufläche, hatched Gewerbe and rail land, green Grünfläche, blue water. Below the drawing field, as on a real sheet, sit the Planzeichenerklärung (legend) and the Schriftfeld (title block) with its Maßstabsleiste.
 
 The density is a planner's working sheet, not a pitch slide: three columns of ruled tables, meters and key-value rows, every figure set in technical lettering and every computed figure one hover away from its working. Structure comes from 1 px ink rules alone. There is no radius, no box shadow and no tinted card. Colour carries data only. Every hue is a PlanZV fill or a money status; the chrome is ink on paper.
 
@@ -297,9 +297,9 @@ On the map, stacking is fixed: knocked-out site symbols lowest (1), other sites 
 
 ## Shapes
 
-All corners are square: every Tailwind radius token resolves to 0, and MapLibre controls and attribution are squared to match. There is one shape exception, and it belongs to the world. A site is a circle Planzeichen (rank mark), which is fully round. A network hub carries a second concentric ring, as plan notation encloses a designated area. Tour stops and the break-even markers are small circles as well. Line style carries meaning: solid lines for what is fixed, dashed lines for boundaries and provisional matter, and a dotted underline for figures that explain themselves.
+All corners are square: every Tailwind radius token resolves to 0, and MapLibre controls and attribution are squared to match. There are two shape exceptions, and they belong to the world. A ranked area is a hexagon Planzeichen (rank mark), the shape of the hexes it stands for. Placed hubs, tour stops and the break-even markers are small circles. Line style carries meaning: solid lines for what is fixed, dashed lines for boundaries and provisional matter, and a dotted underline for figures that explain themselves.
 
-**The Square-Except-Planzeichen Rule.** Every box, button, field, tag and tooltip has 0 radius. A circle is used only for a point symbol on the plan: a site, a stop or a curve marker.
+**The Square-Except-Planzeichen Rule.** Every box, button, field, tag and tooltip has 0 radius. A hexagon is used only for a ranked area's rank mark; a circle only for a point symbol on the plan: a placed hub, a stop or a curve marker.
 
 ## Components
 
@@ -337,7 +337,7 @@ A ruled scale.
 - **Variants:** A knock-out badge uses a cost border and cost text. "To verify" and unverified location use a dashed ink border.
 
 ### Planzeichen (Rank Mark)
-The site symbol, shared by the ranking table, the map and the legend: a circle with a 1.5 px ink border and its bold tabular rank. The numeral is about 46% of the diameter. On the map the diameter scales from 26 to 38 px with demand; in the table it is a fixed 26 px. Selected is ink with paper numerals. Knocked out is a dashed ink-3 ring around an X. A network hub adds a second ring 2 px outside.
+The site symbol, shared by the ranking table, the map and the legend: a pointy-top hexagon with a 1.5 px ink outline (SVG, so the outline stays crisp) and its bold tabular rank. The numeral is about 46% of the box. On the map the size scales from 26 to 38 px with demand; in the table it is a fixed 26 px. Selected is ink with paper numerals. Knocked out is a dashed ink-3 hexagon around an X. In the ranking, on a device that can hover, hovering it inks the hexagon and turns the rank into "+" (a click places a hub there).
 
 ### Nutzungsschablone
 The signature tag. On the map it sits 8 px from its Planzeichen and is placed by collision: after every map move, each site's tag opens right, left, below or above (in that preference), on the first side that covers no other site symbol, no map control and stays inside the field; failing that, the side that covers least. It shows on hover or focus and stays open for the selected site. It is shown on screens 1024 px and wider only. It is a paper box with a 1 px ink border and a 230 px maximum width, ruled like the B-Plan key. The site name sits on top. Below it are two cells (rank and points) divided by an ink rule. Below those, a ruled line gives € per bike parcel in cost or saving. In the site entry the same Schablone grows to full width, with the display-score points on the left and the display € figure on the right. It is announced to screen readers through a polite live region.
@@ -361,7 +361,7 @@ Two moves are choreographed. First, ranking rows travel to their new rank when t
 
 ### Do:
 - **Do** separate everything with drawn lines: hairline (#cfccc5) within a group, 1 px ink between sections and cells, 2 px ink for the tray top, and the double frame for the sheet.
-- **Do** keep every corner at 0 radius. Use a circle only for a plan point symbol (site Planzeichen, tour stop, curve marker).
+- **Do** keep every corner at 0 radius. Use a hexagon only for the rank mark and a circle only for a plan point symbol (placed hub, tour stop, curve marker).
 - **Do** give every computed figure its working: the dotted-underline Explain treatment opening on hover or keyboard focus.
 - **Do** set figures in columns and rows with tabular figures, and leave the two hero figures proportional.
 - **Do** mark provisional matter as a plan marks it: diagonal hatch for missing values, dashed borders for "to verify" and unverified locations.
