@@ -402,7 +402,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             {showLogistics && <LogisticsMarkers sites={logistics} zoom={view.zoom} lang={lang} t={t} />}
             {/* the plan's own signs, from street zoom: at city scale they would cover the routes */}
             {layers.trucks && view.zoom >= SIGN_ZOOM && <TruckSigns signs={signs} zoom={view.zoom} lang={lang} t={t} />}
-            {/* new hubs: a dashed site circle (proposed, not a plot) with a tag of what it adds, and its reach dashed */}
+            {/* new hubs: a dashed site circle (proposed, not a plot) with its name tag, and its reach dashed */}
             {hubReach && (
               <Source id="new-hubs" type="geojson" data={hubReach}>
                 <Layer id="new-hub-reach" type="line" paint={{ 'line-color': C.ink, 'line-width': 1.5, 'line-dasharray': [3, 2] }} />
@@ -413,10 +413,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
                 <span className="flex items-center gap-1.5">
                   <span aria-hidden className="num grid size-[26px] place-items-center rounded-full border-[1.5px] border-dashed border-ink bg-paper text-[0.75rem] font-bold">+{i + 1}</span>
                   <span className="flex items-stretch border border-ink bg-paper text-[0.75rem] leading-tight text-ink">
-                    <span className="flex flex-col px-1.5 py-0.5">
-                      <b>{fill(t.hubName, { n: i + 1 })}</b>
-                      <span className="num">{fill(t.hubAdds, { pd: num(lang, h.added) })}</span>
-                    </span>
+                    <b className="px-1.5 py-0.5">{fill(t.hubName, { n: i + 1 })}</b>
                     {/* the marker ignores the pointer so the map stays draggable under the tag; only the × takes clicks */}
                     <Button type="button" variant="ghost" size="icon" className="pointer-events-auto h-auto w-6 border-0 border-l border-l-ink"
                       aria-label={fill(t.hubRemove, { n: i + 1 })} title={fill(t.hubRemove, { n: i + 1 })} onClick={() => onRemoveHub(i)}>
@@ -536,7 +533,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
                     {hubs.map((h, i) => (
                       <li key={i} className="flex flex-wrap items-center gap-x-2">
                         <b>{fill(t.hubName, { n: i + 1 })}</b>
-                        <span className="num">{fill(t.lgHubLine, { pd: num(lang, h.added), P: num(lang, h.econ.P) })}</span>
+                        <span className="num">{fill(t.lgHubLine, { P: num(lang, h.econ.P) })}</span>
                         <span className={cn('num', h.econ.net > 0 ? 'text-cost' : 'text-saving')}>
                           {fill(h.econ.net > 0 ? t.hubCostYear : t.hubSaveYear, { v: eur(lang, Math.abs(h.econ.net)) })}
                         </span>
