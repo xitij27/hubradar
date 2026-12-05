@@ -1,1 +1,1 @@
-[{"k":1,"site_ids":["banning"],"covered_pd":600,"share":0.452},{"k":2,"site_ids":["ortsgueterbahnhof","hbf_mobility_station"],"covered_pd":1017.1,"share":0.766},{"k":3,"site_ids":["ortsgueterbahnhof","hbf_mobility_station","osm_brownfield_1"],"covered_pd":1164.6,"share":0.877}]
+[{"k":1,"site_ids":["santa_monica_tg"],"covered_pd":600.0,"share":0.184},{"k":2,"site_ids":["banning","koenigstrasse_ph"],"covered_pd":877.3,"share":0.269},{"k":3,"site_ids":["banning","oststrasse65","santa_monica_tg"],"covered_pd":899.1,"share":0.276}]

@@ -33,13 +33,19 @@ test('hexCells: one cell per demand hex, area and spacing of an H3 res-9 grid', 
   assert.ok(grid.nn > 250 && grid.nn < 350, `spacing ${grid.nn}`);
 });
 
-test('calibrateRadius: recovers the 2 km radius the mock sites were summed with', () => {
+test('calibrateRadius: recovers the radius the sites were summed with', () => {
   const { cells, proj } = hexCells(demand);
-  const r = calibrateRadius(cells, sites, proj);
+  // Stand-in sites whose demand_2km is the straight-line 2 km sum (as the mock data's were); real sites sum a bike-network
+  // catchment, which reaches less far, so their straight-line equivalent is smaller.
+  const within = (c, r) => cells.reduce((s, o) => s + (Math.hypot(o.xy[0] - c.xy[0], o.xy[1] - c.xy[1]) <= r ? o.pd : 0), 0);
+  const stand = [...cells].sort((a, b) => b.pd - a.pd).slice(0, 5)
+    .map((c) => ({ geometry: { coordinates: c.ll }, properties: { m: { demand_2km: within(c, 2000) } } }));
+  const r = calibrateRadius(cells, stand, proj);
   assert.equal(r.calibrated, true);
   assert.equal(r.r, 2000);
   assert.ok(r.err < 0.01);
-  assert.equal(calibrateRadius(cells, sites.slice(0, 2), proj).calibrated, false, 'needs ≥ 3 sites');
+  assert.ok(calibrateRadius(cells, sites, proj).r <= 2000, 'network catchments reach no further than the straight radius');
+  assert.equal(calibrateRadius(cells, stand.slice(0, 2), proj).calibrated, false, 'needs ≥ 3 sites');
 });
 
 test('hexSites: stand-in sites with contract metric keys; plot-specific criteria stay null (neutral)', () => {

@@ -138,9 +138,11 @@ OSM auto-candidates (Could): surface car parks ≥ 600 m², multi-storey car par
 
 Save `site_metrics.parquet` and `catchments.parquet`.
 
+As built (5 Dec 2026): a candidate without coordinates is named and left out, never placed. The nature knock-out (see 05_export) runs here, because 04 needs the final knock-outs: `site_metrics.parquet` holds the CSV hand fields, the final `ko_*` and the metrics, and 04 and 05 read only it. Bike distances use the bike graph as undirected. `barriers` counts crossings: a run of consecutive `bridge`/`tunnel` edges counts once, so a bridge split into several OSM edges is one. `neighbours_50m` weights each Zensus cell by the share of its 100 m square inside the 50 m disk. `feeder_min` starts only at junctions with an exit number (`ref`). Nearest nodes come from a shapely STRtree (the venv has neither scipy nor scikit-learn, which `ox.distance.nearest_nodes` needs). Pressure without `data/raw/model_quarters.geojson` counts pedestrian and living streets only. OSM auto-candidates are not built.
+
 ## 04_network_tour.py (A3)
 
-**Network (maximal covering location, PuLP + CBC):**
+**Network (maximal covering location, CBC via OR-Tools):**
 
 - Demand points: hexes with `pd_total × 0.16` (bike-suitable, full participation).
 - Candidates: sites with no failed knock-out.
@@ -157,6 +159,8 @@ Save `site_metrics.parquet` and `catchments.parquet`.
 - Van tour: from the nearest depot/junction through the same stops on the drive network. Minutes = drive time + 7 min per stop (incl. parking search).
 - Write `tour.json` with `synthetic: true` and the `assumptions` object. Geometry: concatenate node coordinates of the shortest paths.
 
+As built (5 Dec 2026): `a_ij = 1` when hex i's centre lies in site j's 2 km catchment polygon, the same hexes `demand_2km` sums. The tour runs from the k = 1 site (or `--site`), because the ranking lives in `scoring.js` and Python does not re-implement it. Van minutes = km / `van_kmh_city` + 7 min per stop, so `tour.json` agrees with its own `assumptions`; the van starts at the carrier depot (`depot` points) nearest the hub by drive distance. Solver: CBC through OR-Tools (PuLP 4 no longer bundles CBC); when several sets cover the same demand (for k = 1 every central site fills its 600 parcels), the set with more bike-suitable demand in reach wins.
+
 ## 05_export.py (A3)
 
 - Merge CSV hand fields + metrics; compute `conv_eur` and `units` (rules in `02_data_contract.md`).
@@ -168,6 +172,8 @@ Save `site_metrics.parquet` and `catchments.parquet`.
 - Write `meta.json`, `sites.geojson`, `catchments.geojson`, `demand.geojson` (cells with `pd_total > 0` only, round to 1 decimal), `context.geojson` (simplify `streets` to ≈ 10 m, major roads only, to keep the file < 3 MB), `network.json`, `tour.json`.
 - Round coordinates to 6 decimals; convert NaN to null.
 - Run `validate_contract.py`; fail loudly on errors.
+
+As built (5 Dec 2026): `pedestrian_zone` = pedestrian and living streets inside the city, buffered by 5 m (the geometry `pressure` uses, so the heat map and the sites agree); `bike_main_route` = the `route=bicycle` relations clipped to the city; `water` = water areas ≥ 2,000 m² and canal/river lines within the city + 1 km; `streets` = motorway to tertiary roads of the drive graph, merged per name; `junction` = every motorway junction node. `model_quarter` only once `data/raw/model_quarters.geojson` is drawn.
 
 ## Performance and gotchas
 
