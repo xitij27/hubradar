@@ -305,8 +305,10 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             onResize={(e) => { measure(e.target); keepInView() }}
             interactiveLayerIds={[...(showSuit ? ['suit-fill'] : []), ...(showNature ? [NATURE_HIT] : []), ...(showTraffic ? [TRAFFIC_HIT] : []), ...(layers.trucks ? [TRUCK_HIT] : []), PLOT_HIT]}
             onMouseMove={(e) => {
-              // a marker (site, logistics site, sign) shows its own card, so nothing beneath it is tagged
-              if ((e.originalEvent.target as Element | null)?.closest('.maplibregl-marker')) {
+              // a marker (site, logistics site, sign) shows its own card, so nothing beneath it is tagged; that includes
+              // the gap a Radix card stays open across while the pointer heads for it (data-state delayed-/instant-open)
+              if ((e.originalEvent.target as Element | null)?.closest('.maplibregl-marker')
+                || e.target.getContainer().querySelector('.maplibregl-marker [data-state$="open"]')) {
                 setHexHover(null); setTrafficTip(null); setNatureTip(null); setTruckTip(null); setPlotTip(null)
                 return
               }
