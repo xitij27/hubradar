@@ -4,6 +4,7 @@ import { date } from '@/format'
 import type { Meta } from '@/data'
 import type { Weights } from '@/plan'
 import { ScoringFormula, type ScoredHex } from '@/components/ScoringFormula'
+import { DataSources } from '@/components/DataSources'
 
 export function Header({ lang, t, meta, onLang, weights, radius, example, results }: {
   lang: Lang; t: Dict; meta: Meta | null; onLang: (l: Lang) => void; weights: Weights; radius: number | null
@@ -18,6 +19,7 @@ export function Header({ lang, t, meta, onLang, weights, radius, example, result
       <p className="border-l border-rule pl-5 text-[0.9375rem] text-ink-2 max-md:hidden">{t.subtitle}</p>
       <div className="ml-auto flex items-center gap-3">
         <ScoringFormula lang={lang} t={t} weights={weights} radius={radius} example={example} results={results} />
+        {meta && <DataSources lang={lang} t={t} meta={meta} />}
         {meta && <span className="text-sm text-ink-2">{fill(t.dataAsOf, { date: date(lang, meta.generated_at) })}</span>}
         <Segmented size="sm" className="w-[92px]" label={t.language} value={lang} onChange={onLang}
           options={[{ value: 'de', label: 'DE', title: 'Deutsch' }, { value: 'en', label: 'EN', title: 'English' }]} />

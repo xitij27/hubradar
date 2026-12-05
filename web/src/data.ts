@@ -48,7 +48,10 @@ export type LogisticsProps = {
   operator?: string | null; osm?: string | null; source?: string | null; note_en?: string | null; note_de?: string | null; coord_verified?: boolean
 }
 /** reach_sample: 2 km bike-network demand at sample hexes (pipeline/03_access.py), for the reach-radius fit */
-export type Meta = { generated_at: string; sources: string[]; reach_sample: { coordinates: [number, number]; demand_2km: number }[] }
+export type Meta = {
+  generated_at: string; sources: string[]
+  calibration: { parcels_per_day_2018: number; growth: number; split: Record<'b2c' | 'b2b' | 'c2c', number> }
+  reach_sample: { coordinates: [number, number]; demand_2km: number }[] }
 export type Layers = {
   demand: FeatureCollection | null
   context: FeatureCollection | null
