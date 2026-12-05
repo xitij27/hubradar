@@ -80,7 +80,7 @@ export function LogisticsLegend({ sites, t }: { sites: LogisticsSite[]; t: Dict 
     <li className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <span className="flex items-center gap-1.5"><LogisticsSymbol depot />{t.lgLogDepot}</span>
       <span className="flex items-center gap-1.5"><LogisticsSymbol depot={false} />{t.lgLogOther}</span>
-      {sites.some((f) => !f.properties.coord_verified) && <span className="rounded-xs border border-dashed border-ink-2 px-1.5">{t.lgLogUnverified}</span>}
+      {sites.some((f) => !f.properties.coord_verified) && <span className="border border-dashed border-ink px-1.5">{t.lgLogUnverified}</span>}
     </li>
   )
 }

@@ -1,41 +1,18 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource/ibm-plex-sans/400.css";
-@import "@fontsource/ibm-plex-sans/500.css";
-@import "@fontsource/ibm-plex-sans/600.css";
 @import "@fontsource/barlow-semi-condensed/400.css";
 @import "@fontsource/barlow-semi-condensed/500.css";
 @import "@fontsource/barlow-semi-condensed/600.css";
 @import "@fontsource/barlow-semi-condensed/700.css";
 
-/* Hamm Hub: the map is the plan, the interface around it is its typeset annex.
-   Two families with two jobs: IBM Plex Sans sets the interface (tabular figures, legible on a projector);
-   Barlow Semi Condensed stays the plan lettering, used for everything drawn on the map, the rank symbols that
-   repeat it in the ranking and legend, and the scale. Light only: office daylight and a projector. */
+/* Hamm Hub: a Bebauungsplan sheet. Plan paper, ink hairlines, PlanZV colours as data roles.
+   Light only: planners at office desks in daylight, the jury in front of a projector. */
 
 @theme inline {
-  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-sans: 'Barlow Semi Condensed', system-ui, sans-serif;
   --font-heading: var(--font-sans);
-  --font-plan: 'Barlow Semi Condensed', system-ui, sans-serif;
 
-  /* Type scale (rem at 16 px): micro 11 · caption 12 · meta 13 · body 14 · lead 16 · title 20 · hero 34 */
-  --text-micro: 0.6875rem;
-  --text-micro--line-height: 1rem;
-  --text-caption: 0.75rem;
-  --text-caption--line-height: 1.0625rem;
-  --text-meta: 0.8125rem;
-  --text-meta--line-height: 1.25rem;
-  --text-body: 0.875rem;
-  --text-body--line-height: 1.375rem;
-  --text-lead: 1rem;
-  --text-lead--line-height: 1.5rem;
-  --text-title: 1.25rem;
-  --text-title--line-height: 1.625rem;
-  --text-hero: 2.125rem;
-  --text-hero--line-height: 2.25rem;
-
-  /* Plan colours: the map and its overlays use these; their values must not change (the map stays as it is). */
   --color-table: var(--table);
   --color-paper: var(--paper);
   --color-ink: var(--ink);
@@ -49,18 +26,6 @@
   --color-saving: var(--saving);
   --color-ochre: var(--ochre);
   --color-green: var(--green);
-
-  /* Interface colours */
-  --color-panel: var(--panel);
-  --color-line: var(--line);
-  --color-hair: var(--hair);
-  --color-hover: var(--hover);
-  --color-select: var(--select);
-  --color-cat-logistics: var(--cat-logistics);
-  --color-cat-infrastructure: var(--cat-infrastructure);
-  --color-cat-economics: var(--cat-economics);
-  --color-cat-community: var(--cat-community);
-  --color-cat-sustainability: var(--cat-sustainability);
 
   --color-background: var(--paper);
   --color-foreground: var(--ink);
@@ -77,61 +42,41 @@
   --color-accent: var(--wash);
   --color-accent-foreground: var(--ink);
   --color-destructive: var(--cost);
-  --color-border: var(--line);
+  --color-border: var(--rule);
   --color-input: var(--ink);
   --color-ring: var(--ink);
 
-  /* Restrained radii: tags 2 px, controls 3 px, nothing larger. Panels and sections stay square. */
-  --radius-xs: 2px;
-  --radius-sm: 3px;
-  --radius-md: 3px;
-  --radius-lg: 4px;
-  --radius-xl: 4px;
-  --radius-2xl: 4px;
-  --radius-3xl: 4px;
-  --radius-4xl: 4px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
 }
 
 :root {
-  /* plan (unchanged) */
-  --table: #e9e9e4;
-  --paper: #fdfdfb;      /* plan paper; also the interface's main surface */
-  --wash: #f2f1ec;
-  --ink: #1a1a1a;        /* 17:1 on paper */
-  --ink-2: #5d5d5d;      /* 6.5:1 on paper: secondary text */
-  --ink-3: #8c8c8c;      /* 3.3:1: non-text marks and disabled only */
-  --rule: #cfccc5;
-  --rose: #efc2c0;
-  --rose-wash: #f8e6e5;
-  --boundary: #8c8c8c;
-  --cost: #b3261e;       /* money: extra cost, knock-out (6.4:1) */
-  --saving: #1d4fa3;     /* money: saving (7.6:1) */
-  --ochre: #b8890f;
-  --green: #2f7d3a;
-  --radius: 0.1875rem;
-
-  /* interface */
-  --panel: #f7f7f4;      /* control surface (sidebar); inputs sit on paper over it */
-  --line: #d9d7d0;       /* structural divider: panels, sections */
-  --hair: #e8e6e0;       /* row divider inside a list or table */
-  --hover: #f0efea;
-  --select: #ebeae4;     /* selected row; always paired with the inked rank symbol and a 2 px ink edge */
-
-  /* The four scoring dimensions (and CO2), one hue each, used as marks only (bars, swatches, slider ranges),
-     never as text. Validated as an adjacent categorical set on paper (dataviz validator, 5 Dec 2026):
-     lightness band, chroma floor, CVD ΔE ≥ 10.2, normal-vision ΔE ≥ 16.8, ≥ 3:1 contrast. The sustainability green
-     only marks the labelled CO2 row and never stacks with the others. None of them is a money tone or a heat-map stop. */
-  --cat-logistics: #6a45b5;       /* demand & bike productivity */
-  --cat-infrastructure: #1a7ea6;  /* feeder access & network */
-  --cat-economics: #b07a0c;       /* cost & economics */
-  --cat-community: #b03f78;       /* city fit & availability */
-  --cat-sustainability: #4a7d22;  /* CO2 avoided */
+  --table: #e9e9e4;      /* drafting table around the sheet */
+  --paper: #fdfdfb;      /* plan paper */
+  --wash: #f2f1ec;       /* second neutral layer: hover, tracks */
+  --ink: #1a1a1a;
+  --ink-2: #5d5d5d;      /* 6.5:1 on paper */
+  --ink-3: #8c8c8c;      /* large text, disabled, boundary */
+  --rule: #cfccc5;       /* row hairlines */
+  --rose: #efc2c0;       /* PlanZV Wohnbaufläche */
+  --rose-wash: #f8e6e5;  /* selected row */
+  --boundary: #8c8c8c;   /* Grenze des räumlichen Geltungsbereichs */
+  --cost: #b3261e;       /* extra cost, knock-out */
+  --saving: #1d4fa3;     /* saving */
+  --ochre: #b8890f;      /* pedestrian zone (validated with green, all pairs) */
+  --green: #2f7d3a;      /* bike routes, protected land */
+  --radius: 0rem;
 }
 
 @layer base {
   * { @apply border-border; }
-  html { font-family: var(--font-sans); color: var(--ink); background: var(--paper); caret-color: var(--ink); }
-  body { font-size: 0.875rem; line-height: 1.5; -webkit-font-smoothing: antialiased; font-feature-settings: "kern" 1; }
+  html { font-family: var(--font-sans); color: var(--ink); background: var(--table); caret-color: var(--ink); }
+  body { font-size: 0.9375rem; line-height: 1.4; -webkit-font-smoothing: antialiased; }
   ::selection { background: var(--rose); color: var(--ink); }
   :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   a { text-underline-offset: 3px; }
@@ -139,40 +84,25 @@
   @media (pointer: coarse) {
     button, [role="radio"], [role="slider"], input[type="checkbox"] { min-height: 44px; min-width: 44px; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
-  }
 }
 
 @layer components {
-  /* The application frame: full bleed on desktop, normal page flow below 1024 px. */
-  .app { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--paper); overflow: hidden; }
-  @media (max-width: 1023px) { .app { position: relative; inset: auto; min-height: 100dvh; overflow: visible; } }
+  /* The sheet: double frame (thick outer line, thin inner line) on the drafting table. */
+  .sheet { position: fixed; inset: 9px; display: flex; flex-direction: column; background: var(--paper); border: 1px solid var(--ink); outline: 2px solid var(--ink); outline-offset: 3px; overflow: hidden; }
+  @media (max-width: 1023px) { .sheet { position: relative; inset: auto; margin: 9px; min-height: calc(100dvh - 18px); overflow: visible; } }
 
-  /* Everything drawn on the map keeps the plan lettering and the base size it was designed at. */
-  .plan-scope { --line: var(--rule); font-family: var(--font-plan); font-size: 0.9375rem; line-height: 1.4; }
-
+  /* Tracked technical lettering for section heads. */
+  .caps { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
   .num { font-variant-numeric: tabular-nums; }
 
   /* Provisional matter (a missing value) is hatched, as plan notation marks it. */
   .hatch { background-image: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--ink) 22%, transparent) 4px 5px); }
 
   /* A figure that explains itself: dotted underline opens its working. */
-  .explain { text-decoration: underline dotted color-mix(in srgb, currentColor 50%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; cursor: help; }
-
-  /* Square check box in ink, for the map layer switches. */
-  .check { appearance: none; display: inline-grid; place-content: center; flex-shrink: 0; width: 1rem; height: 1rem; border: 1.5px solid var(--ink-2); border-radius: 3px; background: var(--paper); cursor: pointer; transition: background-color 150ms, border-color 150ms; }
-  .check::after { content: ""; width: 0.5rem; height: 0.3rem; border: solid var(--paper); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); opacity: 0; }
-  .check:hover { border-color: var(--ink); }
-  .check:checked { background: var(--ink); border-color: var(--ink); }
-  .check:checked::after { opacity: 1; }
-
-  /* Disclosure triangle for <details>: hidden native marker, our chevron turns. */
-  summary { list-style: none; }
-  summary::-webkit-details-marker { display: none; }
+  .explain { text-decoration: underline dotted color-mix(in srgb, currentColor 55%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: 0.18em; cursor: help; }
 }
 
-/* MapLibre chrome in plan language. maplibre-gl.css loads after this file, so every rule here out-specifies it. */
+/* MapLibre chrome in sheet language. maplibre-gl.css loads after this file, so every rule here out-specifies it. */
 .maplibregl-map.maplibregl-map { font: inherit; }
 .maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact,
 .maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact-show,

@@ -1,15 +1,12 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
-import { CRITERIA, DIMENSION_LABELS } from '@/lib/scoring.js'
+import { CRITERIA, DIMENSIONS, DIMENSION_LABELS } from '@/lib/scoring.js'
 import { DEFAULTS } from '@/lib/model.js'
 import { Button } from '@/components/ui/button'
-import { RankMark } from '@/components/RankMark'
-import { StackedBar, Swatch } from '@/components/DimBar'
-import { DIMS, DIM_COLOR, dimTotals } from '@/dims'
 import { fill, type Dict, type Lang } from '@/i18n'
 import { eur, num } from '@/format'
 import { formatHexCriterion } from '@/criteria'
-import { PROFILE_IDS, type Econ, type Result, type Robust } from '@/plan'
+import { PROFILE_IDS, type Dim, type Econ, type Result, type Robust } from '@/plan'
 import type { Site } from '@/data'
 import { cn } from '@/lib/utils'
 
@@ -28,30 +25,29 @@ export function CompareTray({ lang, t, ids, byId, results, econ, robust, selecte
   const cols = ids.map((id) => ({ id, site: byId.get(id)!, r: results.get(id)!, e: econ.get(id)! }))
 
   return (
-    <section aria-labelledby="compare-head" className="flex max-h-[46vh] min-h-0 flex-col border-t border-ink bg-paper lg:max-h-[34%]">
-      <div className="flex items-center gap-3 border-b border-line px-4 py-1.5">
-        <h2 id="compare-head" className="text-body font-semibold">{t.compareHead} <span className="num font-normal text-ink-2">{ids.length}/4</span></h2>
-        {ids.length === 1 && <p className="truncate text-meta text-ink-2">{t.compareOne}</p>}
+    <section aria-labelledby="compare-head" className="flex max-h-[46vh] min-h-0 flex-col border-t-2 border-ink bg-paper lg:max-h-[30%]">
+      <div className="flex items-center gap-3 border-b border-ink px-4 py-1.5">
+        <h2 id="compare-head" className="caps">{t.compareHead} · {ids.length}/4</h2>
+        {ids.length === 1 && <p className="text-sm text-ink-2">{t.compareOne}</p>}
         <div className="ml-auto flex gap-1">
           <Button size="sm" variant="ghost" onClick={onClear}>{t.clearAll}</Button>
-          <Button size="icon" variant="ghost" aria-expanded={open} aria-label={open ? t.collapse : t.expand} title={open ? t.collapse : t.expand} onClick={() => setOpen(!open)}>
+          <Button size="icon" variant="ghost" aria-expanded={open} aria-label={open ? t.collapse : t.expand} onClick={() => setOpen(!open)}>
             {open ? <ChevronDown aria-hidden /> : <ChevronUp aria-hidden />}
           </Button>
         </div>
       </div>
       {open && ids.length > 1 && (
         <div className="min-h-0 overflow-auto">
-          <table className="w-full min-w-[640px] table-fixed border-collapse text-body">
-            <colgroup><col className="w-[196px]" />{cols.map((c) => <col key={c.id} />)}</colgroup>
+          <table className="w-full min-w-[640px] table-fixed border-collapse text-[0.9375rem]">
+            <colgroup><col className="w-[200px]" />{cols.map((c) => <col key={c.id} />)}</colgroup>
             <thead>
-              <tr className="border-b border-line">
-                <th scope="col" className="sticky left-0 bg-paper px-4 py-2 text-left"><span className="sr-only">{t.colSite}</span></th>
+              <tr className="border-b border-ink">
+                <th scope="col" className="px-4 py-2 text-left"><span className="sr-only">{t.colSite}</span></th>
                 {cols.map(({ id, site, r }) => (
-                  <th key={id} scope="col" className={cn('border-l border-line px-3 py-2 text-left align-top font-normal', id === selected && 'bg-select')}>
+                  <th key={id} scope="col" className={cn('border-l border-ink px-3 py-2 text-left align-top', id === selected && 'bg-rose-wash')}>
                     <div className="flex items-start gap-2">
-                      <RankMark rank={r.rank} failed={r.ko === 'fail'} selected={id === selected} size={22} className="mt-px" />
-                      <button type="button" onClick={() => onSelect(id)} className="min-w-0 flex-1 rounded-xs text-left leading-snug font-semibold underline-offset-2 hover:underline">
-                        {site.properties.name}
+                      <button type="button" onClick={() => onSelect(id)} className="min-w-0 flex-1 text-left font-bold underline-offset-2 hover:underline">
+                        <span className="num mr-1.5">{r.rank ?? '–'}</span>{site.properties.name}
                       </button>
                       <Button size="icon" variant="ghost" className="-mt-1 -mr-2 size-7" aria-label={`${t.remove}: ${site.properties.name}`} onClick={() => onRemove(id)}><X aria-hidden /></Button>
                     </div>
@@ -60,38 +56,21 @@ export function CompareTray({ lang, t, ids, byId, results, econ, robust, selecte
               </tr>
             </thead>
             <tbody>
-              <Tr label={t.points} cells={cols.map((c) => (
-                <span key={c.id} className="flex items-center gap-3">
-                  <b className="num w-7 text-lead font-semibold">{c.r.score === null ? '–' : num(lang, c.r.score)}</b>
-                  {c.r.score !== null && <StackedBar className="max-w-28" height={5} scale={100}
-                    segments={DIMS.map((d) => ({ key: d, value: dimTotals(c.r.contributions, d).points, color: DIM_COLOR[d] }))} />}
-                </span>
-              ))} />
+              <Tr label={t.points} cells={cols.map((c) => <b key={c.id} className="num text-lg">{c.r.score === null ? '–' : num(lang, c.r.score)}</b>)} />
               <Tr label={t.compareRank} cells={cols.map((c) => (
-                <span key={c.id} className="grid grid-cols-2 gap-x-3 text-meta">
-                  {PROFILE_IDS.map((p) => (
-                    <span key={p} className="flex justify-between gap-2"><span className="truncate text-ink-2">{t[`profile_${p}`]}</span><b className="num font-semibold">{robust[c.id]?.ranks[p] ?? '–'}</b></span>
-                  ))}
-                </span>
+                <span key={c.id} className="num text-sm">{PROFILE_IDS.map((p) => `${t[`profile_${p}`]} ${robust[c.id]?.ranks[p] ?? '–'}`).join(' · ')}</span>
               ))} />
-              {DIMS.map((d) => (
-                <Tr key={d} label={<><Swatch color={DIM_COLOR[d]} className="mt-[5px]" /><span>{DIMENSION_LABELS[d][lang]}</span></>} cells={cols.map((c) => {
-                  const x = dimTotals(c.r.contributions, d)
-                  return (
-                    <span key={c.id} className="flex items-center gap-3">
-                      <span className="num w-[76px] shrink-0">{num(lang, x.points, 1)} / {num(lang, x.max, 1)}</span>
-                      <span aria-hidden className="h-1.5 max-w-24 flex-1 overflow-hidden rounded-full bg-ink/8">
-                        <span className="block h-full rounded-full" style={{ width: `${(x.points / Math.max(x.max, 1e-9)) * 100}%`, background: DIM_COLOR[d] }} />
-                      </span>
-                    </span>
-                  )
+              {(DIMENSIONS as Dim[]).map((d) => (
+                <Tr key={d} label={DIMENSION_LABELS[d][lang]} cells={cols.map((c) => {
+                  const rows = c.r.contributions.filter((x) => x.dim === d)
+                  return <span key={c.id} className="num">{num(lang, rows.reduce((a, x) => a + x.points, 0), 1)} / {num(lang, rows.reduce((a, x) => a + x.max, 0), 1)}</span>
                 })} />
               ))}
-              <Tr label={t.tipEur} cells={cols.map((c) => <b key={c.id} className={cn('num font-semibold', c.e.per > 0 ? 'text-cost' : 'text-saving')}>{eur(lang, c.e.per, 2, true)}</b>)} />
+              <Tr label={t.tipEur} cells={cols.map((c) => <b key={c.id} className={cn('num', c.e.per > 0 ? 'text-cost' : 'text-saving')}>{eur(lang, c.e.per, 2, true)}</b>)} />
               <Tr label={fill(t.compareNet, { h: H })} cells={cols.map((c) => <span key={c.id} className="num">{eur(lang, c.e.netH, 0, true)}</span>)} />
-              <Tr label={<><Swatch color="var(--cat-sustainability)" className="mt-[5px]" /><span>{fill(t.compareCo2, { h: H })}</span></>} cells={cols.map((c) => <span key={c.id} className="num">{num(lang, c.e.co2tH * 1000)} kg</span>)} />
-              <Tr label={t.strengths} cells={cols.map((c) => <List key={c.id} lang={lang} t={t} r={c.r} keys={c.r.strengths} none={t.none} sign="+" />)} />
-              <Tr label={t.weaknesses} cells={cols.map((c) => <List key={c.id} lang={lang} t={t} r={c.r} keys={c.r.weaknesses} none={t.none} sign="−" />)} />
+              <Tr label={fill(t.compareCo2, { h: H })} cells={cols.map((c) => <span key={c.id} className="num">{num(lang, c.e.co2tH * 1000)} kg</span>)} />
+              <Tr label={t.strengths} cells={cols.map((c) => <List key={c.id} lang={lang} t={t} r={c.r} keys={c.r.strengths} none={t.none} />)} />
+              <Tr label={t.weaknesses} cells={cols.map((c) => <List key={c.id} lang={lang} t={t} r={c.r} keys={c.r.weaknesses} none={t.none} />)} />
             </tbody>
           </table>
         </div>
@@ -100,25 +79,20 @@ export function CompareTray({ lang, t, ids, byId, results, econ, robust, selecte
   )
 }
 
-function Tr({ label, cells }: { label: ReactNode; cells: ReactNode[] }) {
+function Tr({ label, cells }: { label: string; cells: React.ReactNode[] }) {
   return (
-    <tr className="border-b border-hair align-top">
-      <th scope="row" className="sticky left-0 bg-paper px-4 py-1.5 text-left text-meta font-normal text-ink-2"><span className="flex gap-1.5">{label}</span></th>
-      {cells.map((c, i) => <td key={i} className="border-l border-line px-3 py-1.5">{c}</td>)}
+    <tr className="border-b border-rule align-top">
+      <th scope="row" className="px-4 py-1 text-left font-normal text-ink-2">{label}</th>
+      {cells.map((c, i) => <td key={i} className="border-l border-ink px-3 py-1">{c}</td>)}
     </tr>
   )
 }
 
-function List({ lang, t, r, keys, none, sign }: { lang: Lang; t: Dict; r: Result; keys: string[]; none: string; sign: '+' | '−' }) {
-  if (keys.length === 0) return <span className="text-meta text-ink-2">{none}</span>
+function List({ lang, t, r, keys, none }: { lang: Lang; t: Dict; r: Result; keys: string[]; none: string }) {
+  if (keys.length === 0) return <span className="text-ink-2">{none}</span>
   return (
-    <ul className="grid gap-1 text-meta leading-snug">
-      {keys.map((k) => (
-        <li key={k} className="flex gap-1.5">
-          <b aria-hidden className={cn('w-2.5 shrink-0', sign === '+' ? 'text-ink' : 'text-cost')}>{sign}</b>
-          <span>{CRIT_LABEL[k][lang]}: <b className="num font-semibold">{formatHexCriterion(lang, t, k, r.contributions.find((x) => x.key === k)?.value ?? null)}</b></span>
-        </li>
-      ))}
+    <ul className="grid gap-0.5 text-sm">
+      {keys.map((k) => <li key={k}>{CRIT_LABEL[k][lang]}: <b>{formatHexCriterion(lang, t, k, r.contributions.find((x) => x.key === k)?.value ?? null)}</b></li>)}
     </ul>
   )
 }

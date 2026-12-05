@@ -203,7 +203,6 @@ const de = {
   hexTag: 'Wabe',
   hexBetterThan: 'besser als {p} % der Waben',
   hexOpenHint: 'Klicken: alle Kriterien und die Wirtschaftlichkeit',
-  hexUnranked: 'Nicht unter den {n} besten · besser als {p} % der Waben',
   lgSelectedHex: 'gewählte Wabe (jede Wabe öffnet per Klick)',
   hexStraight: '{v} km Luftlinie',
   ptsUnit: 'Pkt.',
@@ -296,28 +295,6 @@ const de = {
   collapse: 'Einklappen',
   expand: 'Ausklappen',
   clearAll: 'Alle entfernen',
-
-  // Interface (redesign, 5 Dec 2026)
-  composition: 'So setzt sich die Punktzahl zusammen',
-  weightOff: 'zählt nicht',
-  rankingWeighting: 'nach {w}',
-  scoreBar: 'Punkte je Dimension: {list}',
-  hidePanel: 'Details ausblenden',
-  showPanel: 'Details zu {name} einblenden',
-  feasHead: 'Machbarkeit',
-  feasPass: 'Erfüllt alle sechs Anforderungen',
-  feasVerify: '{n} von 6 Anforderungen noch zu prüfen',
-  feasFail: 'Scheitert an: {list}',
-  estimateTag: 'Modellschätzung',
-  estimateNote: 'Vom Kostenmodell für das gewählte Szenario berechnet, nicht gemessen.',
-  grpMoney: 'Kosten und Ersparnis',
-  grpOps: 'Betrieb',
-  grpSustain: 'Nachhaltigkeit',
-  limitsHead: 'Daten und Grenzen',
-  limitLocation: 'Lage noch nicht auf der Karte geprüft',
-  limitVerify: '{n} K.-o.-Kriterien ohne Angabe, noch zu prüfen',
-  limitMissing: '{n} von {m} Kriterien ohne Wert',
-  perYearValue: '{v} pro Jahr',
 }
 
 export type Dict = { [K in keyof typeof de]: string }
@@ -523,7 +500,6 @@ const en: Dict = {
   hexTag: 'Hex',
   hexBetterThan: 'better than {p} % of hexes',
   hexOpenHint: 'Click for every criterion and the economics',
-  hexUnranked: 'Not in the top {n} · better than {p} % of hexes',
   lgSelectedHex: 'selected hex (click any hex to open it)',
   hexStraight: '{v} km straight-line',
   ptsUnit: 'pts',
@@ -616,28 +592,6 @@ const en: Dict = {
   collapse: 'Collapse',
   expand: 'Expand',
   clearAll: 'Remove all',
-
-  // Interface (redesign, 5 Dec 2026)
-  composition: 'How the score is made up',
-  weightOff: 'not counted',
-  rankingWeighting: 'by {w}',
-  scoreBar: 'Points by dimension: {list}',
-  hidePanel: 'Hide details',
-  showPanel: 'Show details for {name}',
-  feasHead: 'Feasibility',
-  feasPass: 'Meets all six requirements',
-  feasVerify: '{n} of 6 requirements still to verify',
-  feasFail: 'Fails: {list}',
-  estimateTag: 'Model estimate',
-  estimateNote: 'Calculated by the cost model for the chosen scenario, not measured.',
-  grpMoney: 'Costs and savings',
-  grpOps: 'Operations',
-  grpSustain: 'Sustainability',
-  limitsHead: 'Data and limitations',
-  limitLocation: 'Position not yet checked on a map',
-  limitVerify: '{n} knock-out criteria without data, still to verify',
-  limitMissing: '{n} of {m} criteria without a value',
-  perYearValue: '{v} per year',
 }
 
 export const STRINGS: Record<Lang, Dict> = { de, en }

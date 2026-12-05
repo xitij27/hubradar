@@ -252,10 +252,10 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* Layer toolbar: one row above the field it scopes; each switch carries its layer's key in the layer's own style */}
-      <div role="group" aria-label={t.layersHead} className="@container flex min-h-11 shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-line bg-paper px-3 py-1.5 text-meta">
+      {/* Layer toolbar: standard controls in one ruled row above the field they scope */}
+      <div role="group" aria-label={t.layersHead} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-ink px-3 py-1.5 text-sm">
         <span className="flex items-center gap-2">
-          <span className="text-ink-2">{t.hexLabel}</span>
+          <span className="font-semibold">{t.hexLabel}</span>
           <Segmented
             size="sm" fit className="w-auto min-w-[200px]" label={t.hexLabel} value={layers.hexes}
             onChange={(v) => set({ hexes: v as HexLayer })}
@@ -267,27 +267,22 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             ]}
           />
         </span>
-        {/* narrow field (site entry open, tablet): shading and "Place a hub" on the first row, the layer switches below */}
-        <span aria-hidden className="h-5 w-px bg-line @max-[52rem]:hidden" />
-        <span className="flex flex-wrap items-center gap-x-4 gap-y-1 @max-[52rem]:order-last @max-[52rem]:basis-full">
-          {([...(hasNature ? [['nature', t.layerNature]] : []), ['trucks', t.layerTrucks], ...(hasTraffic ? [['traffic', t.layerTraffic]] : [])] as [ToggleKey, string][]).map(([k, label]) => (
-            <label key={k} className={cn('flex cursor-pointer items-center gap-2 py-1 transition-colors duration-150', layers[k] ? 'text-ink' : 'text-ink-2 hover:text-ink')}>
-              <input type="checkbox" className="check" checked={layers[k]}
-                onChange={(ev) => set({ [k]: ev.target.checked })} />
-              <LayerKey layer={k} />
-              {label}
-            </label>
-          ))}
-        </span>
-        <span className="ml-auto flex items-center gap-2">
-          {placing && <span role="status" className="text-ink-2">{t.placeHubHint}</span>}
+        {([...(hasNature ? [['nature', t.layerNature]] : []), ['trucks', t.layerTrucks], ...(hasTraffic ? [['traffic', t.layerTraffic]] : [])] as [ToggleKey, string][]).map(([k, label]) => (
+          <label key={k} className="flex cursor-pointer items-center gap-1.5 py-0.5">
+            <input type="checkbox" className="size-4 accent-ink" checked={layers[k]}
+              onChange={(ev) => set({ [k]: ev.target.checked })} />
+            {label}
+          </label>
+        ))}
+        <span className="flex items-center gap-2">
           <Button type="button" variant="outline" size="sm" aria-pressed={placing} title={t.placeHubTitle} disabled={!suit} onClick={() => setPlacing(!placing)}>
             <Plus aria-hidden />{t.placeHub}
           </Button>
+          {placing && <span role="status" className="text-ink-2">{t.placeHubHint}</span>}
         </span>
       </div>
 
-      <div className="plan-scope relative min-h-[50vh] flex-1 lg:min-h-[300px]" onMouseLeave={() => { setHexHover(null); setTrafficTip(null); setNatureTip(null); setTruckTip(null); setPlotTip(null) }}>
+      <div className="relative min-h-[50vh] flex-1 lg:min-h-[300px]" onMouseLeave={() => { setHexHover(null); setTrafficTip(null); setNatureTip(null); setTruckTip(null); setPlotTip(null) }}>
         {mapStyle && (
           <MapGL
             ref={attach}
@@ -320,10 +315,9 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             }}
             onMouseLeave={() => { setHexHover(null); setTrafficTip(null); setNatureTip(null); setTruckTip(null); setPlotTip(null) }}
             onClick={(e) => {
-              // A click on a hex opens its entry, the same as a ranked site's (again on the open hex closes it). A truck
-              // restriction dot or a traffic band takes the click for its own tag; a plot or a nature area shows its tag
-              // and still opens the hex beneath. A click where no hex is drawn closes the entry; clicks on site symbols,
-              // bottleneck diamonds and map controls are theirs.
+              // a tap on a truck restriction dot, a traffic band, a nature area or a hex shows its tag (touch has no hover);
+              // a click where no hex is drawn closes the site entry; clicks on site symbols, bottleneck diamonds and map
+              // controls are theirs
               if ((e.originalEvent.target as Element | null)?.closest('button, .maplibregl-marker, .maplibregl-ctrl')) return
               if (placing) { onPlace([e.lngLat.lng, e.lngLat.lat]); return }
               const rf = e.features?.find((f) => f.layer.id === TRUCK_HIT)
@@ -337,8 +331,9 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
               const nh = pf ? [] : natureHits(e.features)
               setNatureTip(nh.length ? { hits: nh, x: e.point.x, y: e.point.y } : null)
               const h3 = (e.features?.find((f) => f.layer.id === 'suit-fill')?.properties?.h3 as string | undefined) ?? null
+              // A click on a hex opens its entry, the same as a ranked site's (again on the open hex closes it). A plot or
+              // a nature area shows its tag and still opens the hex beneath; a click where no hex is drawn closes the entry.
               const area = !!pf || nh.length > 0
-              // a click inside an area's tag never closes the hex it lies in; a click on the open hex itself does
               const next = !h3 ? null : area ? h3 : h3 === selected ? null : h3
               setHexHover(area || !next ? null : h3)
               onSelect(next)
@@ -425,7 +420,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
                       <span className="num">{fill(t.hubAdds, { pd: num(lang, h.added) })}</span>
                     </span>
                     {/* the marker ignores the pointer so the map stays draggable under the tag; only the × takes clicks */}
-                    <Button type="button" variant="plan" size="icon" className="pointer-events-auto h-auto w-6 border-0 border-l border-l-ink"
+                    <Button type="button" variant="ghost" size="icon" className="pointer-events-auto h-auto w-6 border-0 border-l border-l-ink"
                       aria-label={fill(t.hubRemove, { n: i + 1 })} title={fill(t.hubRemove, { n: i + 1 })} onClick={() => onRemoveHub(i)}>
                       <X aria-hidden className="size-3.5" />
                     </Button>
@@ -478,18 +473,18 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
       </div>
 
       {/* Below the drawing field, as on a plan sheet: the legend beside the title block */}
-      <div className="@container flex max-h-[26vh] shrink-0 border-t border-line bg-paper text-meta max-lg:max-h-none max-sm:flex-col">
+      <div className="flex max-h-[26vh] shrink-0 border-t border-ink text-[0.8125rem] max-lg:max-h-none max-sm:flex-col">
         <section aria-labelledby="legend-head" className="min-w-0 flex-1 overflow-y-auto px-3 py-1.5">
-          <div className="flex min-h-7 flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <button type="button" id="legend-head" aria-expanded={legendOpen} aria-controls="legend-list" onClick={() => setLegendOpen(!legendOpen)}
-              className="-ml-1 flex items-center gap-1 rounded-sm px-1 py-0.5 font-medium transition-colors duration-150 hover:bg-hover">
-              <ChevronDown aria-hidden className={cn('size-4 text-ink-2 transition-transform duration-150', !legendOpen && '-rotate-90')} />
-              <span>{t.legendHead}</span>
+              className="flex items-center gap-1 hover:underline">
+              <ChevronDown aria-hidden className={cn('size-4 transition-transform duration-150', legendOpen && 'rotate-180')} />
+              <span className="caps">{t.legendHead}</span>
             </button>
             {/* folded: only the key needed to read the hex colours */}
             {!legendOpen && showSuit && (
-              <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                <span className="whitespace-nowrap">{t.lgSuit}</span>
+              <span className="flex items-center gap-1.5">
+                {t.lgSuit}
                 <Ramp colors={SUIT_RAMP} continuous={SUIT_GRADIENT} low={t.lgSuitLow} high={t.lgSuitHigh} />
               </span>
             )}
@@ -498,7 +493,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             )}
           </div>
           {legendOpen && (
-            <ul id="legend-list" className="mt-1.5 mb-1 flex flex-col gap-2 border-t border-hair pt-2">
+            <ul id="legend-list" className="mt-1 flex flex-col gap-1.5">
               <li className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <Key sym={<RankMark rank={1} size={18} />}>{t.lgSite}</Key>
                 <Key sym={<RankMark rank={1} size={18} selected />}>{t.lgSelected}</Key>
@@ -562,19 +557,19 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
         </section>
         {!legendOpen ? (
           // folded band: the Schriftfeld on one line
-          <dl className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-l border-line px-3 py-1.5 text-ink-2 max-sm:border-t max-sm:border-l-0">
-            <dt className="sr-only">{t.tbWeighting}</dt><dd className="text-ink @max-[44rem]:sr-only">{weightingLabel}</dd>
-            <dt className="sr-only">{t.tbData}</dt><dd className="num @max-[44rem]:sr-only">{meta ? date(lang, meta.generated_at) : '–'}</dd>
-            <dt className="sr-only">{t.tbScale}</dt><dd className="flex items-end gap-2 font-plan whitespace-nowrap text-ink"><span className="num">1 : {scaleDenominator(lang, view.zoom, view.lat)}</span><ScaleBar zoom={view.zoom} lat={view.lat} lang={lang} /></dd>
+          <dl className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-l border-ink px-3 py-1.5 max-sm:border-t max-sm:border-l-0">
+            <dt className="sr-only">{t.tbWeighting}</dt><dd>{weightingLabel}</dd>
+            <dt className="sr-only">{t.tbData}</dt><dd>{meta ? date(lang, meta.generated_at) : '–'}</dd>
+            <dt className="sr-only">{t.tbScale}</dt><dd className="flex items-end gap-2 whitespace-nowrap"><span className="num">1 : {scaleDenominator(lang, view.zoom, view.lat)}</span><ScaleBar zoom={view.zoom} lat={view.lat} lang={lang} /></dd>
           </dl>
         ) : (
-        <dl className="grid w-[260px] shrink-0 grid-cols-[auto_1fr] content-start border-l border-line max-sm:w-full max-sm:border-t max-sm:border-l-0">
-          <dt className="col-span-2 border-b border-line px-3 py-1.5 font-semibold">{t.tbTitle}</dt>
-          <dt className="border-r border-b border-hair px-3 py-1 text-ink-2">{t.tbWeighting}</dt><dd className="border-b border-hair px-3 py-1">{weightingLabel}</dd>
-          <dt className="border-r border-b border-hair px-3 py-1 text-ink-2">{t.tbData}</dt>
-          <dd className="num border-b border-hair px-3 py-1">{meta ? date(lang, meta.generated_at) : '–'}</dd>
-          <dt className="border-r border-hair px-3 py-1 text-ink-2">{t.tbScale}</dt>
-          <dd className="px-3 py-1 font-plan">
+        <dl className="grid w-[252px] shrink-0 grid-cols-[auto_1fr] content-start border-l border-ink max-sm:w-full max-sm:border-t max-sm:border-l-0">
+          <dt className="col-span-2 border-b border-ink px-3 py-1.5 font-bold">{t.tbTitle}</dt>
+          <dt className="border-r border-b border-ink px-3 py-1 text-ink-2">{t.tbWeighting}</dt><dd className="border-b border-ink px-3 py-1">{weightingLabel}</dd>
+          <dt className="border-r border-b border-ink px-3 py-1 text-ink-2">{t.tbData}</dt>
+          <dd className="border-b border-ink px-3 py-1">{meta ? date(lang, meta.generated_at) : '–'}</dd>
+          <dt className="border-r border-ink px-3 py-1 text-ink-2">{t.tbScale}</dt>
+          <dd className="px-3 py-1">
             <span className="num">1 : {scaleDenominator(lang, view.zoom, view.lat)}</span>
             <ScaleBar zoom={view.zoom} lat={view.lat} lang={lang} />
           </dd>
@@ -710,17 +705,6 @@ function ScaleBar({ zoom, lat, lang }: { zoom: number; lat: number; lang: Lang }
         {[0, 1, 2, 3].map((i) => <span key={i} className={cn('h-full w-1/4', i % 2 ? 'bg-paper' : 'bg-ink')} />)}
       </span>
       <span className="num text-[0.6875rem] leading-none whitespace-nowrap">{metres >= 1000 ? `${num(lang, metres / 1000)} km` : `${metres} m`}</span>
-    </span>
-  )
-}
-
-/** The key of a switchable layer, drawn as the layer and its legend draw it, for the toolbar switch. */
-function LayerKey({ layer }: { layer: ToggleKey }) {
-  if (layer === 'nature') return <span aria-hidden className="block h-2.5 w-4 shrink-0 border-[1.5px] border-dashed border-green bg-green/10" />
-  if (layer === 'trucks') return <span aria-hidden className="block h-0 w-4 shrink-0 border-t-[3px]" style={{ borderColor: C.truck }} />
-  return (
-    <span aria-hidden className="grid h-2 w-4 shrink-0 place-items-center" style={{ background: 'rgba(26,26,26,0.16)' }}>
-      <span className="block h-1 w-4" style={{ background: 'rgba(26,26,26,0.5)' }} />
     </span>
   )
 }
