@@ -49,7 +49,7 @@ test('rankHits: city forest first, then the strictest protection; one entry per 
 });
 
 test('hexSites: a hex centre in a reserve, Natura 2000 site, city forest or mock shape fails `allowed`; in a landscape protection area it does not', () => {
-  const demand = data('demand.geojson'), sites = data('sites.geojson').features;
+  const demand = data('demand.geojson');
   const { cells } = hexCells(demand);
   const [a, b, c, d, e, free] = [cells[0], cells[10], cells[20], cells[30], cells[40], cells[50]];
   const context = { type: 'FeatureCollection', features: [
@@ -59,7 +59,7 @@ test('hexSites: a hex centre in a reserve, Natura 2000 site, city forest or mock
     feature(square(d.ll), { layer: 'forest', id: 'w', wald_nr: 'W 1', schutz: null, leitziel: null, area_m2: 100 }),
     feature({ type: 'MultiPolygon', coordinates: [square(e.ll).coordinates] }, { layer: 'protected', name: 'mock shape' }),
   ] };
-  const ko = new Map(hexSites(demand, context, sites).features.map((f) => [f.properties.h3, f.properties.ko.allowed]));
+  const ko = new Map(hexSites(demand, context, []).features.map((f) => [f.properties.h3, f.properties.ko.allowed]));
   assert.equal(ko.get(a.id), false, 'nature reserve');
   assert.equal(ko.get(b.id), false, 'Natura 2000');
   assert.equal(ko.get(c.id), null, 'landscape protection area: check, no knock-out');

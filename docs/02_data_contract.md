@@ -10,13 +10,11 @@ General rules:
 
 | File | Content | Written by |
 |---|---|---|
-| `meta.json` | generation info, mock flag, calibration | 05_export |
-| `sites.geojson` | candidate sites with knock-outs and metrics | 05_export (A2/A3 metrics + CSV hand fields) |
-| `catchments.geojson` | 1/2/3 km bike-network catchments per site | A2 |
+| `meta.json` | generation info, mock flag, calibration, reach sample | 05_export |
 | `demand.geojson` | H3 resolution-10 demand hexes | A2 |
 | `context.geojson` | map context layers | A1/A2 |
-| `network.json` | best 1, 2, 3 hub sets | A3 |
-| `tour.json` | synthetic example tour, bike vs van | A3 |
+
+Since v1.8 there is no candidate list: the web app ranks the hexes themselves (the 5 best, a reach radius apart; `web/src/lib/suitability.js` `pickHexes`), and placed hubs move that list on. `sites.geojson`, `catchments.geojson`, `network.json` and `tour.json` are retired.
 
 ## meta.json
 
@@ -25,6 +23,7 @@ General rules:
   "version": 1,
   "generated_at": "2026-12-04T18:30:00+01:00",
   "mock": false,
+  "reach_sample": [ { "coordinates": [7.8165, 51.6805], "demand_2km": 4120.5 }, ... ],
   "calibration": { "area": "Hamm-Mitte", "parcels_per_day_2018": 4000, "growth": 1.3, "parcels_per_day": 5200,
                    "split": { "b2c": 0.50, "b2b": 0.45, "c2c": 0.05 } },
   "sources": ["OpenStreetMap contributors (ODbL)", "Zensus 2022 (Destatis)", "ICEM 2018", "Stadt Hamm, LKW-Routenplan (Stand 06/2013)",
@@ -32,9 +31,11 @@ General rules:
 }
 ```
 
-## sites.geojson
+`reach_sample` (since v1.8): parcels/day inside the real 2 km bike-network catchment at 30 hexes drawn by demand (seed 7; `pipeline/03_access.py`). The web app fits its straight-line reach radius r* to it (`calibrateRadius`); with fewer than 3 points it uses 2 km. The mock's sample is the straight-line 2 km sum, so r* = 2 km there.
 
-FeatureCollection of `Point` features. `properties`:
+## Criteria (formerly `sites.geojson`, retired in v1.8)
+
+The file is gone, but its `ko` and `m` keys are still what `lib/scoring.js` reads: `lib/suitability.js` computes them per hex, with straight-line distances, and plot-specific fields stay `null` (neutral). The definitions below are those of the retired per-site file. Former `properties`:
 
 | Field | Type | Unit / values | Filled by |
 |---|---|---|---|
@@ -98,10 +99,6 @@ Example feature:
 
 (Values in the example are illustrative.)
 
-## catchments.geojson
-
-`Polygon` or `MultiPolygon` features. Properties: `site_id` (string), `r_km` (1, 2 or 3), `demand_pd` (parcels/day), `people`, `biz`. Built as the union of reachable bike-network edges buffered by 60 m.
-
 ## demand.geojson
 
 `Polygon` features, one per H3 resolution-10 cell with demand > 0. Properties: `h3` (cell id), `pd_b2c`, `pd_b2b`, `pd_c2c`, `pd_total` (parcels/day), `people`, `biz`.
@@ -120,27 +117,6 @@ Features with properties `layer` and optional `name`. `layer` is one of:
 - `depot`, `multihub`, `logistics`: logistics sites from the hand-kept `data/raw/points.csv`, read by `pipeline/points.py`: carrier depots (`depot`), MultiHub Westfalen (`multihub`) and other logistics sites such as terminals, ports, warehouses and distribution centres (`logistics`). Positions come from OpenStreetMap and stay `coord_verified: false` until a human has checked them on a map. Extra properties: `id`, `category` = `parcel_depot` | `intermodal_terminal` | `port` | `distribution_centre` | `warehouse` | `logistics_park`, `status` = `operating` | `planned`, `operator` (or `null`), `osm` (`<element>/<id>`, the OSM object the position comes from), `source` (the pages the facts come from, separated by `; `), `note_en`, `note_de`, `coord_verified`. A `logistics` point always has them; a `depot` or `multihub` point without them is a mock position (`make_mock.py` keeps one only for a layer the file does not fill). Info only: no score uses them (`03_scoring.md`); the example tour's van starts at the depot nearest the hub.
 - `truck_restriction`: OSM roads a 7.5 t feeder may not use, one point per road section. Extra properties: `kind` = `ban` (hgv=no) | `height` (maxheight < 3.5 m) | `weight` (maxweight < 7.5 t), `value` = the limit in m or t (`null` for `ban`).
 
-## network.json
-
-Array, one entry per k:
-
-```json
-[ { "k": 1, "site_ids": ["banning"], "covered_pd": 640, "share": 0.38 },
-  { "k": 2, "site_ids": ["banning", "oststrasse65"], "covered_pd": 980, "share": 0.58 } ]
-```
-
-`covered_pd` = bike-suitable parcels/day covered (uses s = 0.16 and full participation in the pipeline); `share` = covered / bike-suitable demand in the study area.
-
-## tour.json
-
-```json
-{ "site_id": "banning", "synthetic": true,
-  "stops": [[7.8101, 51.6795], ...],
-  "bike": { "km": 18.4, "min": 312, "geometry": [[lon, lat], ...] },
-  "van":  { "km": 41.0, "min": 365, "geometry": [[lon, lat], ...] },
-  "assumptions": { "stops": 60, "bike_kmh": 15, "van_kmh_city": 25, "min_per_stop_bike": 4, "min_per_stop_van": 7 } }
-```
-
 ## Changelog
 
 - v1 (4 Dec 2026, 16:45): initial contract. `meta.json`, `tour.assumptions` and `status: idea` added on top of the version on the team brief page.
@@ -151,3 +127,4 @@ Array, one entry per k:
 - v1.5 (5 Dec 2026, 01:00): logistics sites. New context layer `logistics`; `depot`, `multihub` and `logistics` points from `data/raw/points.csv` (`pipeline/points.py`) carry `id`, `category`, `status`, `operator`, `osm`, `source`, `note_en`, `note_de`, `coord_verified`; OpenStreetMap added to `meta.sources` for their positions. Existing files stay valid; the mocks now carry the real points instead of the mock depot and MultiHub.
 - v1.6 (5 Dec 2026, 02:00): first real export (`05_export.py`, `mock: false`). Data shape unchanged; schemas unchanged. `pedestrian_zone` there holds OSM pedestrian and living streets buffered by 5 m, the same geometry the site metric `pressure` uses (see `docs/05_pipeline.md`, 05_export).
 - v1.7 (5 Dec 2026, 02:30): demand hexes at H3 resolution 10 instead of 9 (smaller hexes on the map, asked for by the team): about 120 m across instead of 320 m, 4,323 hexes instead of 1,282. Shape and schemas unchanged; `pipeline/config.py` `H3_RES` and `web/src/lib/suitability.js` `H3_RES` must agree. Site metrics that count hexes move slightly (`demand_2km` within 4 %, `pressure` up by about 0.06; `barriers` uses the 20 highest-demand hexes, now a smaller area). One hex now averages 1.3 Zensus 100 m cells, below the 2 the hex-size check asks for; the legend says so (`03_scoring.md`, Hex size).
+- v1.8 (5 Dec 2026, 03:30): no candidate sites. The ranking is the 5 best hexes, picked in the browser, and placed hubs move it on (user's decision: hubs are chosen from the hexes, not from a list). Retired: `sites.geojson`, `catchments.geojson`, `network.json`, `tour.json` (schemas deleted; `validate_contract.py`, `make_mock.py` and `05_export.py` follow). New: `meta.reach_sample`, the 2 km bike-network demand at 30 sample hexes, so the web app's reach radius stays calibrated without sites.

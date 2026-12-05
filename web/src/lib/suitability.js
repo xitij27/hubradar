@@ -1,7 +1,7 @@
 // web/src/lib/suitability.js
 // Location suitability per H3 hex: the heat map behind "why a hub belongs here". Tested in web/tests/suitability.test.mjs.
 // Pure functions, no DOM. Inputs are contract files only (docs/02_data_contract.md): demand.geojson, context.geojson,
-// sites.geojson. The ranking itself is lib/scoring.js scoreSites(), used unchanged: every hex is scored as a stand-in
+// meta.json reach_sample. The ranking itself is lib/scoring.js scoreSites(), used unchanged: every hex is scored as a stand-in
 // site. Spec: docs/03_scoring.md, section "Location heat map".
 //
 // What a hex can know and a plot cannot (and the reverse):
@@ -10,7 +10,8 @@
 //   plot-specific, unknown for an area, so null = neutral (half points) in scoreSites():
 //     barriers, feeder_sensitive_m, manoeuvre, rent_m2, conv_eur, units, funding, available, planning, synergy
 // Two corrections keep the map from drawing the data instead of the city: hexes whose catchment runs off the data are
-// not scored (MAX_OUTSIDE), and with a hub network shown, demand those hubs already reach does not count again.
+// not scored (MAX_OUTSIDE), and with hubs placed on the map, demand those hubs already reach does not count again.
+// The ranked list is the best hexes, a reach radius apart (pickHexes); there is no fixed candidate list (contract v1.8).
 // Min-max normalisation is invariant to any increasing affine transform, so a straight-line proxy that is a
 // + b × (network value) ranks hexes exactly as the network value would. That is the assumption behind the proxies.
 import { scoreSites } from './scoring.js';
@@ -137,10 +138,11 @@ const demandWithin = (p, cells, r) => {
 };
 
 /**
- * Calibrate the straight-line radius that reproduces the pipeline's 2 km bike-network demand at the candidate sites:
- * r* = argmin Σ_sites (ln(straight-line demand within r) − ln(demand_2km))², r from 1.0 to 3.0 km in 50 m steps.
+ * Calibrate the straight-line radius that reproduces the pipeline's 2 km bike-network demand at sample points (meta.json
+ * reach_sample, as { geometry: { coordinates }, properties: { m: { demand_2km } } }):
+ * r* = argmin Σ_points (ln(straight-line demand within r) − ln(demand_2km))², r from 1.0 to 3.0 km in 50 m steps.
  * Bike networks detour, so with real data r* < 2 km; the gap is the network's circuity (2 km / r*).
- * Fewer than 3 usable sites: no calibration, r = 2 km.
+ * Fewer than 3 usable points: no calibration, r = 2 km.
  */
 export function calibrateRadius(cells, sites, proj) {
   const pts = (sites || [])
@@ -177,24 +179,15 @@ export function outsideShare(d, r) {
   return (th - Math.sin(th)) / (2 * Math.PI);
 }
 
-/** The 2 km catchments (catchments.geojson) of the hubs in the k-hub set of network.json; null when k is 0 or unknown. */
-export function servedCatchments(network, catchments, k) {
-  const entry = k > 0 ? (network || []).find((e) => e.k === k) : null;
-  if (!entry || !catchments) return null;
-  const ids = new Set(entry.site_ids);
-  const feats = catchments.features.filter((f) => f.properties && ids.has(f.properties.site_id) && f.properties.r_km === 2);
-  return feats.length ? { k, site_ids: entry.site_ids, features: feats } : null;
-}
-
 /**
- * The part of hexSites() that depends on the data only, not on served or placed hubs: the cells, the calibrated radius
+ * The part of hexSites() that depends on the data only, not on placed hubs: the cells, the calibrated radius
  * and, per cell, the distances, the knock-outs from data, the pressure flag and the data-edge flag. Compute it once per
  * data load and pass it to hexSites(), so placing a hub only redoes the demand sums.
  */
-export function hexBase(demand, context, sites) {
+export function hexBase(demand, context, reach) {
   const { cells, proj } = hexCells(demand);
   if (!cells.length) return { cells, proj, radius: { r: NETWORK_RADIUS_M, n: 0, calibrated: false, err: null }, info: [], pressured: [], hasPressureData: false };
-  const radius = calibrateRadius(cells, sites, proj);
+  const radius = calibrateRadius(cells, reach, proj);
 
   const ped = shapes(context, proj, ['pedestrian_zone']).polys;
   const quarter = shapes(context, proj, ['model_quarter']).polys;
@@ -229,27 +222,24 @@ export function hexBase(demand, context, sites) {
  * Knock-outs from data: centre inside a nature reserve, a Natura 2000 site or the city's forest → allowed false
  * (lib/nature.js excludes(); a landscape protection area is not a knock-out); inside a water polygon → space false;
  * no demand within reach → reach false. The rest is unknown for an area (null, "to verify").
- * served (from servedCatchments): demand inside those hubs' catchments is already reached and does not count, so the
- * map shows where one more hub adds the most (IML Herne 2022 p. 20: a second search area once the first is set).
- * placed: hubs the user set on the map ([lon, lat], in the order set). Demand within r* of one counts as reached too,
- * and each gets `added`: the parcels/day within its r* that neither the network's hubs nor an earlier placed hub reach.
- * coverage: parcels/day reached by the network and the placed hubs together, of all parcels/day in the data.
- * base: hexBase() of the same demand, context and sites, when the caller keeps it between calls.
- * @param {{ k: number, site_ids: string[], features: object[] } | null} [served]
+ * placed: hubs the user set on the map ([lon, lat], in the order set). Demand within r* of one counts as reached and
+ * no longer counts for the hexes around it, so the map shows where one more hub adds the most (IML Herne 2022 p. 20: a
+ * second search area once the first is set); each hub gets `added`: the parcels/day within its r* that no earlier
+ * placed hub reaches. coverage: parcels/day the placed hubs reach together, of all parcels/day in the data.
+ * reach: the radius calibration points (calibrateRadius). base: hexBase() of the same demand, context and reach, when
+ * the caller keeps it between calls.
  * @param {[number, number][]} [placed]
  */
-export function hexSites(demand, context, sites, served = null, placed = [], base = hexBase(demand, context, sites)) {
+export function hexSites(demand, context, reach, placed = [], base = hexBase(demand, context, reach)) {
   const { cells, proj, radius, info, pressured, hasPressureData } = base;
   if (!cells.length) return { features: [], cells, radius, placed: [], coverage: { covered: 0, total: 0 } };
   const r2 = radius.r * radius.r;
 
-  const servedPolys = served ? shapes({ features: served.features }, proj).polys : [];
-  const byNetwork = cells.map((c) => servedPolys.some((q) => inPoly(c.xy, q)));
   const hubs = placed.map((ll) => proj(ll));
   const near = (c, h) => (c.xy[0] - h[0]) ** 2 + (c.xy[1] - h[1]) ** 2 <= r2;
-  const open = cells.map((c, j) => !byNetwork[j] && !hubs.some((h) => near(c, h)));
+  const open = cells.map((c) => !hubs.some((h) => near(c, h)));
   const placedStats = hubs.map((h, i) => {
-    const mine = cells.filter((c, j) => near(c, h) && !byNetwork[j] && !hubs.slice(0, i).some((e) => near(c, e)));
+    const mine = cells.filter((c) => near(c, h) && !hubs.slice(0, i).some((e) => near(c, e)));
     return { added: mine.reduce((a, c) => a + c.pd, 0), people: mine.reduce((a, c) => a + (c.people ?? 0), 0) };
   });
   const coverage = { covered: cells.reduce((a, c, j) => a + (open[j] ? 0 : c.pd), 0), total: cells.reduce((a, c) => a + c.pd, 0) };
@@ -519,4 +509,64 @@ export function resolutionCheck(grid, results, breaks) {
     finer_too_fine: cellsPerHex / H3_APERTURE < MIN_CENSUS_CELLS,
     coarser_blurs: coarserMixed !== null && coarserMixed >= MAX_MIXED_SHARE,
   };
+}
+
+/**
+ * The n best hexes as hub locations (user's choice, 5 Dec 2026: the ranking lists hexes, not a fixed candidate list).
+ * Highest score first (scoreHexes() results, i.e. lib/scoring.js over all hexes), each at least `spacing` metres from
+ * every better pick, so the list names n separate areas rather than n neighbouring hexes; hexes that fail a knock-out or
+ * have no score are skipped. features: hexSites() stand-in sites. Returns [{ id, result, feature, xy }] best first.
+ */
+export function pickHexes(results, features, spacing, n = 5) {
+  if (!features.length) return [];
+  const proj = projector(features[0].properties.centre[1]);
+  const byId = new Map(features.map((f) => [f.properties.id, f]));
+  const ranked = [...results.values()].filter((r) => isNum(r.score) && r.ko !== 'fail').sort((a, b) => b.score - a.score);
+  const picks = [];
+  for (const r of ranked) {
+    if (picks.length === n) break;
+    const f = byId.get(r.id), xy = proj(f.properties.centre);
+    if (picks.every((p) => Math.hypot(p.xy[0] - xy[0], p.xy[1] - xy[1]) >= spacing)) picks.push({ id: r.id, result: r, feature: f, xy });
+  }
+  return picks;
+}
+
+/**
+ * The picks of each weighting profile (pickHexes under that profile's weights). Depends on the hexes, not on the
+ * sliders, so compute it once per data load and placed hubs.
+ * @returns {Record<string, { xy: number[] }[]>}
+ */
+export function profilePicks(features, spacing, profiles, n = 5) {
+  return Object.fromEntries(Object.entries(profiles).map(([name, w]) => [name, pickHexes(scoreHexes(features, w).results, features, spacing, n)]));
+}
+
+/**
+ * lib/scoring.js robustness() for areas: a pick's rank under a profile is the rank of that profile's pick within
+ * `spacing` of it (the same area), else null; robust = rank ≤ topN under every profile.
+ */
+export function pickRobustness(picks, perProfile, spacing, topN = 3) {
+  const out = {};
+  for (const p of picks) {
+    const ranks = {};
+    for (const [name, pp] of Object.entries(perProfile)) {
+      const i = pp.findIndex((q) => Math.hypot(q.xy[0] - p.xy[0], q.xy[1] - p.xy[1]) < spacing);
+      ranks[name] = i < 0 ? null : i + 1;
+    }
+    out[p.id] = { ranks, robust: Object.values(ranks).every((r) => r !== null && r <= topN) };
+  }
+  return out;
+}
+
+/** Name of the nearest named `streets` line in context.geojson within maxM metres of ll ([lon, lat]), else null. */
+export function streetNear(context, ll, maxM = 400) {
+  const proj = projector(ll[1]), p = proj(ll);
+  let best = null, d = maxM;
+  for (const f of (context && context.features) || []) {
+    const pr = f.properties || {}, g = f.geometry;
+    if (pr.layer !== 'streets' || !pr.name || !g) continue;
+    const lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
+    const dd = distToLines(p, lines.map((l) => l.map(proj)));
+    if (dd < d) { d = dd; best = pr.name; }
+  }
+  return best;
 }

@@ -5,10 +5,9 @@ import { DEFAULTS } from '@/lib/model.js'
 import { Button } from '@/components/ui/button'
 import { fill, type Dict, type Lang } from '@/i18n'
 import { eur, num } from '@/format'
-import { formatCriterion } from '@/criteria'
+import { formatHexCriterion } from '@/criteria'
 import { PROFILE_IDS, type Dim, type Econ, type Result, type Robust } from '@/plan'
 import type { Site } from '@/data'
-import { siteName } from '@/siteNames'
 import { cn } from '@/lib/utils'
 
 const CRIT_LABEL = Object.fromEntries((CRITERIA as { key: string; label: Record<Lang, string> }[]).map((c) => [c.key, c.label]))
@@ -48,9 +47,9 @@ export function CompareTray({ lang, t, ids, byId, results, econ, robust, selecte
                   <th key={id} scope="col" className={cn('border-l border-ink px-3 py-2 text-left align-top', id === selected && 'bg-rose-wash')}>
                     <div className="flex items-start gap-2">
                       <button type="button" onClick={() => onSelect(id)} className="min-w-0 flex-1 text-left font-bold underline-offset-2 hover:underline">
-                        <span className="num mr-1.5">{r.rank ?? '–'}</span>{siteName(lang, site.properties)}
+                        <span className="num mr-1.5">{r.rank ?? '–'}</span>{site.properties.name}
                       </button>
-                      <Button size="icon" variant="ghost" className="-mt-1 -mr-2 size-7" aria-label={`${t.remove}: ${siteName(lang, site.properties)}`} onClick={() => onRemove(id)}><X aria-hidden /></Button>
+                      <Button size="icon" variant="ghost" className="-mt-1 -mr-2 size-7" aria-label={`${t.remove}: ${site.properties.name}`} onClick={() => onRemove(id)}><X aria-hidden /></Button>
                     </div>
                   </th>
                 ))}
@@ -70,8 +69,8 @@ export function CompareTray({ lang, t, ids, byId, results, econ, robust, selecte
               <Tr label={t.tipEur} cells={cols.map((c) => <b key={c.id} className={cn('num', c.e.per > 0 ? 'text-cost' : 'text-saving')}>{eur(lang, c.e.per, 2, true)}</b>)} />
               <Tr label={fill(t.compareNet, { h: H })} cells={cols.map((c) => <span key={c.id} className="num">{eur(lang, c.e.netH, 0, true)}</span>)} />
               <Tr label={fill(t.compareCo2, { h: H })} cells={cols.map((c) => <span key={c.id} className="num">{num(lang, c.e.co2tH * 1000)} kg</span>)} />
-              <Tr label={t.strengths} cells={cols.map((c) => <List key={c.id} lang={lang} r={c.r} keys={c.r.strengths} none={t.none} />)} />
-              <Tr label={t.weaknesses} cells={cols.map((c) => <List key={c.id} lang={lang} r={c.r} keys={c.r.weaknesses} none={t.none} />)} />
+              <Tr label={t.strengths} cells={cols.map((c) => <List key={c.id} lang={lang} t={t} r={c.r} keys={c.r.strengths} none={t.none} />)} />
+              <Tr label={t.weaknesses} cells={cols.map((c) => <List key={c.id} lang={lang} t={t} r={c.r} keys={c.r.weaknesses} none={t.none} />)} />
             </tbody>
           </table>
         </div>
@@ -89,11 +88,11 @@ function Tr({ label, cells }: { label: string; cells: React.ReactNode[] }) {
   )
 }
 
-function List({ lang, r, keys, none }: { lang: Lang; r: Result; keys: string[]; none: string }) {
+function List({ lang, t, r, keys, none }: { lang: Lang; t: Dict; r: Result; keys: string[]; none: string }) {
   if (keys.length === 0) return <span className="text-ink-2">{none}</span>
   return (
     <ul className="grid gap-0.5 text-sm">
-      {keys.map((k) => <li key={k}>{CRIT_LABEL[k][lang]}: <b>{formatCriterion(lang, k, r.contributions.find((x) => x.key === k)?.value ?? null)}</b></li>)}
+      {keys.map((k) => <li key={k}>{CRIT_LABEL[k][lang]}: <b>{formatHexCriterion(lang, t, k, r.contributions.find((x) => x.key === k)?.value ?? null)}</b></li>)}
     </ul>
   )
 }

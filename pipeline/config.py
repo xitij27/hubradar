@@ -40,7 +40,7 @@ SPLIT = {"b2c": 0.50, "b2b": 0.45, "c2c": 0.05}
 H3_RES = 10
 
 # Access
-CATCHMENT_RADII_M = (1000, 2000, 3000)
+REACH_SAMPLE = 30                               # hexes with a real 2 km bike catchment, for the web's radius fit (03_access)
 EDGE_BUFFER_M = 60
 MIN_CLEARANCE_M = 3.5                           # feeder vans/trucks up to 7.5 t
 FEEDER_MAX_WEIGHT_T = 7.5                       # feeder trucks up to 7.5 t (docs/01_context.md)
@@ -64,21 +64,6 @@ POINTS = RAW / "points.csv"                     # carrier depots, MultiHub Westf
 NATURE_CLIP_M = 1000                            # keep protected areas within the city boundary + 1 km (map edge)
 NATURE_SIMPLIFY_M = 5                           # geometry simplification, metres (keeps the file small)
 NATURE_MIN_AREA_M2 = 500                        # drop slivers left by clipping
-SENSITIVE_HIGHWAYS = {"residential", "living_street", "pedestrian"}
-SCHOOL_BUFFER_M = 100
 PRESSURE_BUFFER_M = 300
 
-# Network and tour
-BIKE_SHARE_FOR_NETWORK = 0.16                   # ICEM
-HUB_CAPACITY_PD = 5 * 120                       # 5 bikes x 120 parcels (DPD max bikes, IML productivity)
-NETWORK_RADIUS_M = 2000
-TOUR_STOPS = 60
-TOUR_ASSUMPTIONS = {"stops": TOUR_STOPS, "bike_kmh": 15, "van_kmh_city": 25,
-                    "min_per_stop_bike": 4, "min_per_stop_van": 7}
-
-# Export rules (docs/02_data_contract.md)
-CONV_LOT_EUR = 302000                           # ICEM 2018 pilot
-FIT_OUT_EUR_M2 = 300                            # IML 150-500
-M2_PER_BIKE = 20                                # IML
-LOT_MANOEUVRE_M2 = 300
-MAX_UNITS = 20
+NETWORK_RADIUS_M = 2000                         # bike catchment radius of demand_2km (IML tour radius)

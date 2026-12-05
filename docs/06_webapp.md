@@ -39,7 +39,7 @@ state = {
 }
 ```
 
-On any change: `results = scoreSites(sites.features, state.weights)`; recolour the map; re-render list, card, compare. Recompute `robustness()` once on load (it does not depend on sliders).
+On any change: score every hex (`scoreHexes`, i.e. `scoreSites` per hex), recolour the map, and take the 5 best hexes a reach radius r* apart (`pickHexes`) as the ranked list; re-render list, card, compare (`plan.ts` `usePicks`). Placed hubs lower the demand around them, so the list moves on. Robust = the same area (a pick within r*) is top 3 under every profile (`profilePicks`, once per data load and placed hubs; `pickRobustness`). Since contract v1.8 there is no candidate list (user's decision, 5 Dec 2026).
 
 ## Layout
 
@@ -71,7 +71,7 @@ Click a site → select; click it again (map or ranking) or use the × in the si
 
 ## Site card ("Steckbrief")
 
-1. Name, type, status, owner, area; residents in the 2 km catchment (`people_2km`); badges (verify location, to verify, robust).
+1. Name ("Area <nearest named major street>", else the hex's coordinates), type "hex area"; badges (verify location, to verify, robust). Distances read as straight-line km (`formatHexCriterion`); a note says the hex is an area, not a plot.
 2. Score (big) and rank; "why" bars per criterion grouped by dimension: points vs max (missing values marked).
 3. Strengths (top 3) and weaknesses (top 3) as plain sentences using criterion labels and values.
 4. Knock-out checklist with ✓ / ✗ / ? per `KO_LABELS`.

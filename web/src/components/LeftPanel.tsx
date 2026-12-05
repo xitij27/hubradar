@@ -9,7 +9,6 @@ import { fill, type Dict, type Lang } from '@/i18n'
 import { num, pct } from '@/format'
 import { PROFILE_IDS, type Dim, type Econ, type ProfileId, type Result, type Robust, type Scenario, type Weights } from '@/plan'
 import type { Site } from '@/data'
-import { siteName } from '@/siteNames'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -185,7 +184,7 @@ export function Ranking({ lang, t, results, scored, byId, robust, selected, onSe
                     onKeyDown={(ev) => step(ev, i)}
                     className={cn('line-clamp-2 block w-full text-left leading-snug font-semibold', failed && 'text-ink-2')}
                   >
-                    {siteName(lang, site)}
+                    {site.name}
                   </button>
                   <span className="flex min-w-0 items-center gap-1.5 truncate text-[0.8125rem] text-ink-2">
                     {failed ? fill(t.koFailReason, { list: reasons }) : t[`type_${site.type}`]}

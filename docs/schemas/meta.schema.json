@@ -33,6 +33,32 @@
       "items": {
         "type": "string"
       }
+    },
+    "reach_sample": {
+      "description": "2 km bike-network demand at sample hexes (pipeline/03_access.py); the web app fits its straight-line reach radius to it",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "coordinates",
+          "demand_2km"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "coordinates": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "demand_2km": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
     }
   }
 }

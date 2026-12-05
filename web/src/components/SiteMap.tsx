@@ -23,7 +23,6 @@ import { HATCH_ID, ROADS_BELOW, hatchImage, offlineStyle, useBasemap } from '@/b
 import { fill, type Dict, type Lang } from '@/i18n'
 import { date, eur, num, numUpTo, pct, scaleDenominator } from '@/format'
 import { type Layers, type Meta, type Site, type TruckRestrictionProps } from '@/data'
-import { siteName } from '@/siteNames'
 import type { Econ, HexResult, PlacedHub, Result, Suitability } from '@/plan'
 import { cn } from '@/lib/utils'
 
@@ -75,7 +74,7 @@ const C = { ink: '#1a1a1a', boundary: '#8c8c8c', ochre: '#b8890f', green: '#2f7d
 const TRUCK_HIT = 'truck-restriction'
 
 export type HexLayer = 'off' | 'hex' | 'heat' | 'demand' | 'people'
-export type MapLayers = { hexes: HexLayer; nature: boolean; trucks: boolean; traffic: boolean; network: 0 | 1 | 2 | 3 }
+export type MapLayers = { hexes: HexLayer; nature: boolean; trucks: boolean; traffic: boolean }
 type ToggleKey = 'nature' | 'trucks' | 'traffic'
 const vis = (on: boolean): 'visible' | 'none' => (on ? 'visible' : 'none')
 
@@ -390,7 +389,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
 
             {hoverId && hoverAt && suit?.results.get(hoverId) && (
               <Marker longitude={hoverAt[0]} latitude={hoverAt[1]} anchor="left" offset={[20, 0]} style={{ zIndex: 4, pointerEvents: 'none' }}>
-                <HexTag r={suit.results.get(hoverId)!} lang={lang} t={t} served={!!suit.served} />
+                <HexTag r={suit.results.get(hoverId)!} lang={lang} t={t} served={suit.placed.length > 0} />
               </Marker>
             )}
 
@@ -398,7 +397,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
               const r = results.get(s.properties.id)
               if (!r) return null
               const on = s.properties.id === selected, failed = r.ko === 'fail'
-              const name = siteName(lang, s.properties)
+              const name = s.properties.name
               const label = failed ? fill(t.markerKo, { name }) : fill(t.markerLabel, { r: r.rank ?? '–', name, s: num(lang, r.score ?? 0) })
               return (
                 <Marker key={s.properties.id} longitude={s.geometry.coordinates[0]} latitude={s.geometry.coordinates[1]} anchor="center" style={{ zIndex: on ? 3 : failed ? 1 : 2 }}>
@@ -441,7 +440,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             {/* folded: only the key needed to read the hex colours */}
             {!legendOpen && showSuit && (
               <span className="flex items-center gap-1.5">
-                {suit.served ? fill(t.lgSuitServedShort, { k: suit.served.k }) : t.lgSuit}
+                {t.lgSuit}
                 <Ramp colors={SUIT_RAMP} continuous={SUIT_GRADIENT} low={t.lgSuitLow} high={t.lgSuitHigh} />
               </span>
             )}
@@ -456,7 +455,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
                 <Key sym={<RankMark rank={1} size={18} selected />}>{t.lgSelected}</Key>
                 <Key sym={<RankMark rank={null} size={18} failed />}>{t.lgKo}</Key>
               </li>
-              {showSuit && suit.breaks && <SuitLegend suit={suit} sites={sites} lang={lang} t={t} />}
+              {showSuit && suit.breaks && <SuitLegend suit={suit} lang={lang} t={t} />}
               {magnitude && demandBreaks && (
                 <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span>{magnitude === 'people' ? t.lgPeople : t.lgDemand}</span>
@@ -503,7 +502,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
                     ))}
                   </ul>
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    {fill(suit.served ? t.lgHubCover : t.lgHubCoverOnly, { p: pct(lang, suit.coverage.total > 0 ? suit.coverage.covered / suit.coverage.total : 0) })}
+                    {fill(t.lgHubCoverOnly, { p: pct(lang, suit.coverage.total > 0 ? suit.coverage.covered / suit.coverage.total : 0) })}
                     <Button type="button" variant="outline" size="sm" onClick={onClearHubs}>{t.clearHubs}</Button>
                   </span>
                 </li>
@@ -587,10 +586,9 @@ function HexTag({ r, lang, t, served }: { r: HexResult; lang: Lang; t: Dict; ser
   )
 }
 
-/** Legend for hub potential: the ramp with its end scores, served hubs, what separates high from low, and the hex size. */
-function SuitLegend({ suit, sites, lang, t }: { suit: Suitability; sites: Site[]; lang: Lang; t: Dict }) {
+/** Legend for hub potential: the ramp with its end scores, what separates high from low, and the hex size. */
+function SuitLegend({ suit, lang, t }: { suit: Suitability; lang: Lang; t: Dict }) {
   const rc = suit.check, rad = suit.radius, [lo, hi] = suit.range
-  const names = suit.served?.site_ids.map((id) => { const s = sites.find((x) => x.properties.id === id); return s ? siteName(lang, s.properties) : id }).join(', ')
   const anyFail = [...suit.results.values()].some((r) => r.cls < 0)
   const radius = rad.calibrated && rad.err !== null
     ? fill(t.lgSuitRadius, { r: num(lang, rad.r / 1000, 2), n: rad.n, err: num(lang, rad.err * 100, 1) })
@@ -620,12 +618,11 @@ function SuitLegend({ suit, sites, lang, t }: { suit: Suitability; sites: Site[]
           </Explain>
         )}
       </li>
-      {suit.served && <li className="text-ink-2">{fill(t.lgSuitServed, { k: suit.served.k, names: names! })}</li>}
       {suit.drivers.length > 0 && (
         <li className="text-ink-2">
           {t.lgSuitWhy}:{' '}
           {suit.drivers.map((d, i) => (
-            <span key={d.key}>{i > 0 && ' · '}<span className="text-ink">{suit.served && d.key === 'demand_2km' ? t.hexUnserved : criterionLabel(lang, d.key)}</span> <span className="num">{d.diff > 0 ? '+' : '−'}{num(lang, Math.abs(d.diff))}</span></span>
+            <span key={d.key}>{i > 0 && ' · '}<span className="text-ink">{suit.placed.length > 0 && d.key === 'demand_2km' ? t.hexUnserved : criterionLabel(lang, d.key)}</span> <span className="num">{d.diff > 0 ? '+' : '−'}{num(lang, Math.abs(d.diff))}</span></span>
           ))}{' '}{t.ptsUnit}
         </li>
       )}

@@ -104,76 +104,25 @@ Newer plan? The city's dataset "Lkw-Routenplan der Stadt Hamm" on geoportal.ruhr
 3. Apply the rates to every cell in Hamm: `pd_b2c = 0.50/0.55 × people × rate_pop`, `pd_c2c = 0.05/0.55 × people × rate_pop`, `pd_b2b = pois × rate_poi`, `pd_total` = sum.
 4. Save `demand_hex.parquet` (polygon via `h3.cell_to_boundary`). Check: Hamm-Mitte sums to 5,200 ± 1%.
 
-As built (5 Dec 2026): a hex belongs to Hamm, or to Hamm-Mitte, when its centre lies inside that polygon, and the rates are calibrated on exactly those Mitte hexes. The grid covers the **city of Hamm only** (1,282 hexes with residents or POIs), not the +5 km study area. So `network.json` `share` is relative to Hamm's bike-suitable demand. Extra column `in_mitte`. First real run: Hamm-Mitte (OSM district, 99 hexes, 36,271 residents, 586 POIs) gives 0.0789 parcels per resident and 3.99 per business POI per day; all of Hamm comes to 20,366 parcels/day. If ICEM's "Hamm-Mitte" was a smaller area than the district, these rates are too low.
+As built (5 Dec 2026): a hex belongs to Hamm, or to Hamm-Mitte, when its centre lies inside that polygon, and the rates are calibrated on exactly those Mitte hexes. The grid covers the **city of Hamm only** (1,282 hexes with residents or POIs), not the +5 km study area. Extra column `in_mitte`. First real run: Hamm-Mitte (OSM district, 99 hexes, 36,271 residents, 586 POIs) gives 0.0789 parcels per resident and 3.99 per business POI per day; all of Hamm comes to 20,366 parcels/day. If ICEM's "Hamm-Mitte" was a smaller area than the district, these rates are too low.
 
-## 03_access.py (A2 catchments, A3 feeder)
+## 03_access.py (A2) · reach sample
 
-Read `data/raw/candidates.csv` (+ OSM finds, see below). Snap each site to the nearest bike node and drive node (`ox.distance.nearest_nodes(G, X=lon, Y=lat)`).
+Since contract v1.8 (5 Dec 2026) there are no candidate sites: the web app ranks the hexes itself. What it cannot do in the browser is route on the bike network, so its straight-line reach radius r* is fitted to real catchments. This step draws `config.REACH_SAMPLE` (30) hexes by demand (seed 7), snaps each centre to the nearest bike node (shapely STRtree; the venv has neither scipy nor scikit-learn), runs Dijkstra on the undirected bike graph with cutoff 2 km, buffers the reachable edges by 60 m and sums `pd_total` of the hexes whose centre lies inside. Output `data/cache/reach_sample.json`, which 05 writes to `meta.json` `reach_sample`. First run (H3 level 10): 944–4,410 parcels/day, median 2,119.
 
-Catchments (A2):
-
-```python
-dist = nx.single_source_dijkstra_path_length(G_bike, node, cutoff=3000, weight="length")
-for r in (1000, 2000, 3000):
-    nodes = [n for n, d in dist.items() if d <= r]
-    edges = subgraph edges between those nodes → GeoDataFrame → to_crs(25832).buffer(60).union_all() → polygon
-    demand_pd, people, biz = sums over hexes whose centroid lies in the polygon
-```
-
-- `stem_km`: bike distance from the site node to the node nearest the demand-weighted centroid of its 2 km catchment.
-- `barriers`: mean number of edges with `bridge` or `tunnel` set on shortest bike paths to the 20 highest-demand hexes.
-- `bike_route_m`: distance to the nearest `bike_routes` geometry (fallback: `highway=cycleway`).
-- `pressure`: share of 2 km demand in hexes within 300 m of `pedestrian.parquet` or inside `model_quarter` polygons (hand-drawn in `data/raw/model_quarters.geojson`: Hammer Westen, southern city centre).
-- `neighbours_50m`: residents of Zensus cells within 50 m of the site.
-
-Feeder (A3):
-
-- Feeder graph: drop the drive edges `trucks.blocked(edges)` flags: `hgv=no`, parsed `maxheight` < 3.5 m, `maxweight` < 7.5 t (strings like "3.5", "3,5 m"; unparsable → keep).
-- For every motorway junction: `nx.shortest_path_length(G_drive, j, site_node, weight="travel_time")`; take the minimum → `feeder_min`.
-- `feeder_sensitive_m`: metres of that route on `highway` in (residential, living_street, pedestrian) or within 100 m of `schools.parquet`.
-- `truck_route_m`: `trucks.truck_route_m(G_feeder, read_parquet("truck_routes.parquet"), site_nodes)`, drive metres from the nearest signed LKW route to the site (0 = on a route).
-- `depot_km`: drive km to the nearest `depot`/`multihub` point from `data/raw/points.csv` (fill when mentors tell us depot locations); fallback: nearest junction. Info only since contract v1.2 (not scored): lowest priority.
-
-OSM auto-candidates (Could): surface car parks ≥ 600 m², multi-storey car parks and brownfields within 3 km of the centre, `status: "osm"`, `coord_verified: false`, hand fields null.
-
-Save `site_metrics.parquet` and `catchments.parquet`.
-
-As built (5 Dec 2026): a candidate without coordinates is named and left out, never placed. The nature knock-out (see 05_export) runs here, because 04 needs the final knock-outs: `site_metrics.parquet` holds the CSV hand fields, the final `ko_*` and the metrics, and 04 and 05 read only it. Bike distances use the bike graph as undirected. `barriers` counts crossings: a run of consecutive `bridge`/`tunnel` edges counts once, so a bridge split into several OSM edges is one. `neighbours_50m` weights each Zensus cell by the share of its 100 m square inside the 50 m disk. `feeder_min` starts only at junctions with an exit number (`ref`). Nearest nodes come from a shapely STRtree (the venv has neither scipy nor scikit-learn, which `ox.distance.nearest_nodes` needs). Pressure without `data/raw/model_quarters.geojson` counts pedestrian and living streets only. OSM auto-candidates are not built.
-
-## 04_network_tour.py (A3)
-
-**Network (maximal covering location, CBC via OR-Tools):**
-
-- Demand points: hexes with `pd_total × 0.16` (bike-suitable, full participation).
-- Candidates: sites with no failed knock-out.
-- `a_ij = 1` if bike distance hex i → site j ≤ 2 km.
-- Variables: `y_j` binary (open site), `x_ij` in [0, 1] (share of hex i served by j).
-- Maximise Σ d_i x_ij subject to Σ_j x_ij ≤ 1, x_ij ≤ a_ij y_j, Σ_i d_i x_ij ≤ 600 y_j (5 bikes × 120), Σ_j y_j = k.
-- Solve for k = 1, 2, 3 → `network.json` (`covered_pd`, `share` of total bike-suitable demand in the study area).
-
-**Example tour (OR-Tools):**
-
-- Site: the top-ranked site under the balanced profile (or `--site <id>`).
-- 60 stops: sample hexes in its 2 km catchment weighted by `pd_total` (seed 7), random point inside each, snap to bike nodes.
-- Bike tour: TSP from the site on bike-network distances (`pywrapcp`, 10 s limit). Minutes = km / 15 km/h × 60 + 4 min per stop.
-- Van tour: from the nearest depot/junction through the same stops on the drive network. Minutes = drive time + 7 min per stop (incl. parking search).
-- Write `tour.json` with `synthetic: true` and the `assumptions` object. Geometry: concatenate node coordinates of the shortest paths.
-
-As built (5 Dec 2026): `a_ij = 1` when hex i's centre lies in site j's 2 km catchment polygon, the same hexes `demand_2km` sums. The tour runs from the k = 1 site (or `--site`), because the ranking lives in `scoring.js` and Python does not re-implement it. Van minutes = km / `van_kmh_city` + 7 min per stop, so `tour.json` agrees with its own `assumptions`; the van starts at the carrier depot (`depot` points) nearest the hub by drive distance. Solver: CBC through OR-Tools (PuLP 4 no longer bundles CBC); when several sets cover the same demand (for k = 1 every central site fills its 600 parcels), the set with more bike-suitable demand in reach wins.
+The per-site metrics, the feeder routes, the k = 1–3 network and the example tour (former 03 and 04) were removed with the candidate list; git history up to commit 918cde5 has them.
 
 ## 05_export.py (A3)
 
-- Merge CSV hand fields + metrics; compute `conv_eur` and `units` (rules in `02_data_contract.md`).
 - `context.geojson` also gets the features of `data/raw/truck_network.geojson`: `truck_route` lines and `truck_restriction` points. Add "Stadt Hamm, LKW-Routenplan (Stand 06/2013)" to `meta.sources`.
 - `context.geojson` also gets the features of `data/raw/traffic_2018.geojson` (`traffic` lines, `bottleneck` points) when it exists. Add "Stadt Hamm, Verkehrsbericht 2018 (August 2018)" to `meta.sources`.
 - `context.geojson` also gets `points.features()` (depots, MultiHub, other logistics sites from `data/raw/points.csv`); they replace any mock `depot` and `multihub` points. Add "OpenStreetMap contributors (ODbL): positions of the carrier depots, MultiHub Westfalen and other logistics sites (unverified)" to `meta.sources`.
 - `context.geojson` also gets the features of `data/raw/nature.geojson` (`protected` areas with `protect`, `forest` parcels) when it exists; they replace any other `protected` features. Add "Stadt Hamm, Wald der Stadt Hamm (Open Data, dl-de/by-2-0)" to `meta.sources` (OSM is already there).
-- Sites: `ko.allowed = false` when `nature.site_status(lon, lat, *nature.load_output())["inside"]` is set (a nature reserve, Natura 2000 site or city forest), whatever the CSV says; append which area to `note_en` / `note_de`. Otherwise keep the CSV value.
-- Write `meta.json`, `sites.geojson`, `catchments.geojson`, `demand.geojson` (cells with `pd_total > 0` only, round to 1 decimal), `context.geojson` (simplify `streets` to ≈ 10 m, major roads only, to keep the file < 3 MB), `network.json`, `tour.json`.
+- Write `meta.json` (with `reach_sample`), `demand.geojson` (cells with `pd_total > 0` only, round to 1 decimal), `context.geojson` (simplify `streets` to ≈ 10 m, major roads only, to keep the file < 3 MB); delete retired files (`sites.geojson`, `catchments.geojson`, `network.json`, `tour.json`) if present.
 - Round coordinates to 6 decimals; convert NaN to null.
 - Run `validate_contract.py`; fail loudly on errors.
 
-As built (5 Dec 2026): `pedestrian_zone` = pedestrian and living streets inside the city, buffered by 5 m (the geometry `pressure` uses, so the heat map and the sites agree); `bike_main_route` = the `route=bicycle` relations clipped to the city; `water` = water areas ≥ 2,000 m² and canal/river lines within the city + 1 km; `streets` = motorway to tertiary roads of the drive graph, merged per name; `junction` = every motorway junction node. `model_quarter` only once `data/raw/model_quarters.geojson` is drawn.
+As built (5 Dec 2026): `pedestrian_zone` = pedestrian and living streets inside the city, buffered by 5 m (the geometry the heat map's `pressure` uses); `bike_main_route` = the `route=bicycle` relations clipped to the city; `water` = water areas ≥ 2,000 m² and canal/river lines within the city + 1 km; `streets` = motorway to tertiary roads of the drive graph, merged per name; `junction` = every motorway junction node. `model_quarter` only once `data/raw/model_quarters.geojson` is drawn.
 
 ## Performance and gotchas
 

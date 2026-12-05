@@ -48,7 +48,7 @@ Paste one per agent session (each in its own branch or folder):
 > You are agent A2. Read AGENTS.md, docs/02_data_contract.md, docs/05_pipeline.md (02_demand and the catchment part of 03_access) and docs/07_tasks.md (A2). Implement pipeline/02_demand.py and the catchment functions in pipeline/03_access.py using only data/cache/. Do not change the contract. Stop when the A2 checklist passes.
 
 **A3 · feeder, network, tour, export**
-> You are agent A3. Read AGENTS.md, docs/02_data_contract.md, docs/05_pipeline.md (feeder part of 03_access, 04_network_tour, 05_export) and docs/07_tasks.md (A3). Implement them using only data/cache/. 05_export.py must write every file in web/public/data/ and pass pipeline/validate_contract.py with "mock": false. Do not change the contract.
+> You are agent A3. Read AGENTS.md, docs/02_data_contract.md, docs/05_pipeline.md (03_access, 05_export) and docs/07_tasks.md (A3). Implement them using only data/cache/. 05_export.py must write every file in web/public/data/ and pass pipeline/validate_contract.py with "mock": false. Do not change the contract.
 
 **A4 · web app**
 > You are agent A4. Read AGENTS.md, docs/06_webapp.md, docs/03_scoring.md, docs/04_economics.md, docs/02_data_contract.md and docs/08_demo.md. Build the Vite + React + TypeScript app in web/ (Tailwind + shadcn/ui, react-map-gl/maplibre), starting from web/src/App.tsx, against the mock data already in web/public/data/. Use web/src/lib/scoring.js and web/src/lib/model.js unchanged. Work in the order given in docs/07_tasks.md (A4) and stop for review after the map + ranking list + site card work end to end.

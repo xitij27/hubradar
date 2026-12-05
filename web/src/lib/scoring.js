@@ -1,6 +1,7 @@
 // web/src/lib/scoring.js
 // Site ranking for HubCheck Hamm. Spec: docs/03_scoring.md. Tested in web/tests/scoring.test.mjs.
-// Pure functions, no DOM. Input: features from web/public/data/sites.geojson.
+// Pure functions, no DOM. Input: features with properties { id, ko, m } (docs/02_data_contract.md, criteria); since contract
+// v1.8 these are the hex stand-ins of lib/suitability.js, not a sites file.
 
 export const DIMENSIONS = ['demand', 'feeder', 'cost', 'city'];
 

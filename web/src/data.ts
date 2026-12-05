@@ -1,13 +1,15 @@
-// Loads the contract files from public/data (docs/02_data_contract.md). Sites and meta are required;
-// the map layers are optional, so a missing layer file only logs.
+// Loads the contract files from public/data (docs/02_data_contract.md, v1.8). meta.json is required; the map layers are
+// optional, so a missing layer file only logs.
 import { useEffect, useState } from 'react'
 import type { Feature, FeatureCollection, LineString, Point } from 'geojson'
 
 export type KoKey = 'space' | 'feeder' | 'building' | 'power' | 'reach' | 'allowed'
+/** A ranked hub location: since contract v1.8 one of the best hexes (plan.ts usePicks), in the shape the ranking, entry
+ *  and compare tray read. Plot fields (area, owner, notes) are unknown for a hex and stay empty. */
 export type SiteProps = {
   id: string
   name: string
-  type: 'lot' | 'building' | 'garage' | 'station' | 'ring' | 'other'
+  type: 'hex'
   status: 'known' | 'planned' | 'blocked' | 'idea' | 'osm'
   area_m2: number | null
   owner: string | null
@@ -47,13 +49,11 @@ export type LogisticsProps = {
   layer: 'depot' | 'multihub' | 'logistics'; name: string; id?: string; category?: LogisticsCategory | null; status?: 'operating' | 'planned' | null
   operator?: string | null; osm?: string | null; source?: string | null; note_en?: string | null; note_de?: string | null; coord_verified?: boolean
 }
-export type Meta ={ generated_at: string; mock: boolean; sources: string[] }
-export type NetworkEntry = { k: number; site_ids: string[]; covered_pd: number; share: number }
+/** reach_sample: 2 km bike-network demand at sample hexes (pipeline/03_access.py), for the reach-radius fit */
+export type Meta = { generated_at: string; mock: boolean; sources: string[]; reach_sample?: { coordinates: [number, number]; demand_2km: number }[] }
 export type Layers = {
   demand: FeatureCollection | null
-  catchments: FeatureCollection | null
   context: FeatureCollection | null
-  network: NetworkEntry[] | null
 }
 
 const get = async <T,>(file: string): Promise<T> => {
@@ -65,23 +65,20 @@ const optional = <T,>(file: string) => get<T>(file).catch((e: unknown) => { cons
 
 export function usePlanData() {
   const [meta, setMeta] = useState<Meta | null>(null)
-  const [sites, setSites] = useState<Site[] | null>(null)
-  const [layers, setLayers] = useState<Layers>({ demand: null, catchments: null, context: null, network: null })
+  const [layers, setLayers] = useState<Layers>({ demand: null, context: null })
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    Promise.all([get<Meta>('meta.json'), get<FeatureCollection<Point, SiteProps>>('sites.geojson')])
-      .then(([m, s]) => { setMeta(m); setSites(s.features) })
+    get<Meta>('meta.json')
+      .then(setMeta)
       .catch((e: unknown) => { console.error(e); setError(e instanceof Error ? e.message : String(e)) })
     Promise.all([
       optional<FeatureCollection>('demand.geojson'),
-      optional<FeatureCollection>('catchments.geojson'),
       optional<FeatureCollection>('context.geojson'),
-      optional<NetworkEntry[]>('network.json'),
-    ]).then(([demand, catchments, context, network]) => setLayers({ demand, catchments, context, network }))
+    ]).then(([demand, context]) => setLayers({ demand, context }))
   }, [])
 
-  return { meta, sites, layers, error }
+  return { meta, layers, error }
 }
 
 export const lineFeature = (coords: [number, number][], properties: Record<string, unknown> = {}): Feature<LineString> =>

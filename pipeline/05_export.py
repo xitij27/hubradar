@@ -1,9 +1,9 @@
-"""[A3] Merge hand fields and metrics, compute conv_eur and units, write all web/public/data/* files, validate.
+"""[A3] Write the contract files web/public/data/{meta.json, demand.geojson, context.geojson}, then validate.
 
-Spec: docs/05_pipeline.md (05_export) and docs/02_data_contract.md. Must end with validate_contract.main() == 0.
-meta.json says "mock": false.
-Sites come from data/cache/site_metrics.parquet (03_access: CSV hand fields, final knock-outs incl. the nature check,
-metrics); candidates without coordinates are not in it and so not exported (03_access names them).
+Spec: docs/05_pipeline.md (05_export) and docs/02_data_contract.md (v1.8). Must end with validate_contract.main() == 0.
+meta.json says "mock": false and carries `reach_sample` (03_access), the 2 km bike-network demand at sample hexes that
+the web app calibrates its reach radius against. Since v1.8 there are no candidate sites: the web app ranks the hexes,
+so sites.geojson, catchments.geojson, network.json and tour.json are no longer written (old copies are deleted).
 context.geojson: pedestrian and living streets (`pedestrian_zone`, the geometry `pressure` uses), model quarters if
 data/raw/model_quarters.geojson exists, bicycle route relations (`bike_main_route`), water, major roads (`streets`),
 motorway junctions, and the frozen layers data/raw/truck_network.geojson, traffic_2018.geojson, nature.geojson and
@@ -22,13 +22,9 @@ import shapely
 import config
 import points
 import validate_contract
-from make_mock import conv_eur, units
 from trucks import _round6, _values
 
-KO = ("space", "feeder", "building", "power", "reach", "allowed")
-M = ("demand_2km", "people_2km", "biz_2km", "pressure", "stem_km", "barriers", "bike_route_m", "feeder_min",
-     "feeder_sensitive_m", "truck_route_m", "depot_km", "manoeuvre", "rent_m2", "conv_eur", "units", "funding",
-     "available", "neighbours_50m", "planning", "synergy")
+RETIRED = ("sites.geojson", "catchments.geojson", "network.json", "tour.json")   # no longer in the contract (v1.8)
 STREETS = {"motorway", "trunk", "primary", "secondary", "tertiary"}     # major roads for the offline basemap
 WATER_MIN_M2 = 2000                                                     # drop ponds from the water layer
 
@@ -54,22 +50,6 @@ def _parts(geom, kinds):
     """The parts of geom of the given geometry types (a clip can return a collection)."""
     parts = getattr(geom, "geoms", [geom])
     return [g for g in parts if g.geom_type in kinds and not g.is_empty]
-
-
-def build_sites():
-    s = gpd.read_parquet(config.CACHE / "site_metrics.parquet")
-    feats = []
-    for _, r in s.iterrows():
-        area = _json(r["area_m2"])
-        m = {k: _json(r.get(k)) for k in M}
-        m.update(conv_eur=conv_eur(r["type"], area), units=units(r["type"], area))
-        feats.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(r.lon, 6), round(r.lat, 6)]},
-                      "properties": {"id": r["id"], "name": r["name"], "type": r["type"], "status": r["status"],
-                                     "area_m2": area, "owner": r["owner"] or None, "source": r["source"],
-                                     "note_en": r["note_en"], "note_de": r["note_de"],
-                                     "coord_verified": bool(r["coord_verified"]), "mock": False,
-                                     "ko": {k: _json(r[f"ko_{k}"]) for k in KO}, "m": m}})
-    return feats
 
 
 def build_context():
@@ -124,13 +104,6 @@ def write_all(files):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.parse_args()
-    sites = build_sites()
-
-    c = gpd.read_parquet(config.CACHE / "catchments.parquet")
-    catchments = _features(c.geometry.values, [{"site_id": r.site_id, "r_km": int(r.r_km), "demand_pd": float(r.demand_pd),
-                                                "people": int(r.people), "biz": int(r.biz)} for r in c.itertuples()],
-                           simplify_m=5)
-
     d = gpd.read_parquet(config.CACHE / "demand_hex.parquet")
     d = d[d.pd_total > 0]
     demand = [{"type": "Feature", "geometry": shapely.geometry.mapping(_round6(g)),
@@ -140,24 +113,21 @@ def main() -> None:
     context = build_context()
     meta = {"version": 1, "generated_at": dt.datetime.now(ZoneInfo("Europe/Berlin")).isoformat(timespec="seconds"),
             "mock": False,
+            "reach_sample": json.loads((config.CACHE / "reach_sample.json").read_text(encoding="utf-8")),
             "calibration": {"area": "Hamm-Mitte", "parcels_per_day_2018": config.MITTE_PARCELS_PER_DAY_2018,
                             "growth": config.GROWTH, "parcels_per_day": config.MITTE_PARCELS_PER_DAY, "split": config.SPLIT},
             "sources": ["OpenStreetMap contributors (ODbL)", "Zensus 2022 (Destatis), 100 m population grid",
-                        "ICEM 2018 (Banning-Parkplatz coordinates, candidate list)",
-                        "OpenStreetMap contributors (ODbL): 5 site positions geocoded 5 Dec 2026, unverified",
                         "Stadt Hamm, LKW-Routenplan (Stand 06/2013)"]
                        + (["Stadt Hamm, Verkehrsbericht 2018 (August 2018)"] if config.TRAFFIC_NETWORK.exists() else [])
                        + (["Stadt Hamm, Wald der Stadt Hamm (Open Data, dl-de/by-2-0)"] if config.NATURE_NETWORK.exists() else [])
                        + ["OpenStreetMap contributors (ODbL): positions of the carrier depots, MultiHub Westfalen and other "
                           "logistics sites (unverified); facts from the sources named per site"]}
-    write_all({"meta.json": meta, "sites.geojson": {"type": "FeatureCollection", "features": sites},
-               "catchments.geojson": {"type": "FeatureCollection", "features": catchments},
-               "demand.geojson": {"type": "FeatureCollection", "features": demand},
-               "context.geojson": {"type": "FeatureCollection", "features": context},
-               "network.json": json.loads((config.CACHE / "network.json").read_text(encoding="utf-8")),
-               "tour.json": json.loads((config.CACHE / "tour.json").read_text(encoding="utf-8"))})
-    print(f"wrote {config.WEB_DATA}: {len(sites)} sites, {len(demand)} hexes, {len(catchments)} catchments, "
-          f"{len(context)} context features")
+    write_all({"meta.json": meta, "demand.geojson": {"type": "FeatureCollection", "features": demand},
+               "context.geojson": {"type": "FeatureCollection", "features": context}})
+    for fn in RETIRED:
+        (config.WEB_DATA / fn).unlink(missing_ok=True)
+    print(f"wrote {config.WEB_DATA}: {len(demand)} hexes, {len(context)} context features, "
+          f"reach sample of {len(meta['reach_sample'])}")
     if validate_contract.main() != 0:
         raise SystemExit("validate_contract failed: see the errors above")
 

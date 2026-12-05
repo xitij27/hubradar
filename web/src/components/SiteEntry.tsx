@@ -6,8 +6,7 @@ import { Explain } from '@/components/Explain'
 import { BreakEvenChart } from '@/components/BreakEvenChart'
 import { fill, type Dict, type Lang } from '@/i18n'
 import { eur, num, pct } from '@/format'
-import { formatCriterion } from '@/criteria'
-import { siteName } from '@/siteNames'
+import { formatHexCriterion } from '@/criteria'
 import type { Contribution, Dim, Result, Robust, Scenario, useSiteEconomics } from '@/plan'
 import type { KoKey, Site } from '@/data'
 import { cn } from '@/lib/utils'
@@ -32,7 +31,7 @@ export function SiteEntry({ lang, t, site, result, detail, scored, robust, scena
   const verify = KO_KEYS.filter((k: string) => p.ko[k as KoKey] == null).length
   const days = DEFAULTS.days, H = DEFAULTS.H
   const cost = e.net > 0
-  const meta = [t[`type_${p.type}`], p.area_m2 ? fill(t.area, { a: num(lang, p.area_m2) }) : t.areaUnknown, (t as Record<string, string>)[`owner_${p.owner ?? 'unknown'}`] ?? p.owner]
+  const meta = [t[`type_${p.type}`]]
   const units = p.m.units ?? null
   const dims = (DIMENSIONS as Dim[]).map((d) => ({ d, rows: result.contributions.filter((c) => c.dim === d) })).filter((x) => sum(x.rows, 'max') > 0)
 
@@ -41,7 +40,7 @@ export function SiteEntry({ lang, t, site, result, detail, scored, robust, scena
       <div className="min-h-0 flex-1 overflow-y-auto">
         <header className="border-b border-ink px-4 pt-3 pb-2.5">
           <div className="flex items-start justify-between gap-2">
-            <h2 id="entry-head" className="text-[1.375rem] leading-tight font-bold [text-wrap:balance]">{siteName(lang, p)}</h2>
+            <h2 id="entry-head" className="text-[1.375rem] leading-tight font-bold [text-wrap:balance]">{p.name}</h2>
             <Button variant="ghost" size="icon" className="-mr-2 shrink-0" aria-label={t.closeEntry} title={t.closeEntry} onClick={onClose}>
               <X aria-hidden className="size-4" />
             </Button>
@@ -83,8 +82,8 @@ export function SiteEntry({ lang, t, site, result, detail, scored, robust, scena
               {dims.map(({ d, rows }) => <Meter key={d} label={DIMENSION_LABELS[d][lang]} got={sum(rows, 'points')} max={sum(rows, 'max')} lang={lang} strong />)}
             </ul>
             <div className="mt-2 grid grid-cols-2 gap-4 text-sm">
-              <Findings title={t.strengths} keys={result.strengths} result={result} lang={lang} none={t.none} />
-              <Findings title={t.weaknesses} keys={result.weaknesses} result={result} lang={lang} none={t.none} />
+              <Findings title={t.strengths} keys={result.strengths} result={result} lang={lang} t={t} none={t.none} />
+              <Findings title={t.weaknesses} keys={result.weaknesses} result={result} lang={lang} t={t} none={t.none} />
             </div>
             <details className="group mt-2 text-sm">
               <summary className="flex cursor-pointer list-none items-center gap-1 font-semibold hover:underline">
@@ -97,7 +96,7 @@ export function SiteEntry({ lang, t, site, result, detail, scored, robust, scena
                   <p className="border-b border-ink pb-0.5 font-semibold">{DIMENSION_LABELS[d][lang]}</p>
                   <ul>
                     {rows.map((c) => {
-                      const value = formatCriterion(lang, c.key, c.value)
+                      const value = formatHexCriterion(lang, t, c.key, c.value)
                       return (
                         <Meter key={c.key} label={CRIT_LABEL[c.key][lang]} got={c.points} max={c.max} lang={lang} missing={c.missing ? t.missing : undefined}
                           working={fill(t.explainWhy, { v: value ?? '–', p: num(lang, c.points, 1), max: num(lang, c.max, 1) })} />
@@ -170,8 +169,7 @@ export function SiteEntry({ lang, t, site, result, detail, scored, robust, scena
 
         <section className="px-4 pt-2.5 pb-4">
           <h3 className="caps mb-1">{t.noteHead}</h3>
-          <p className="max-w-[60ch] text-[0.9375rem]">{lang === 'de' ? p.note_de : p.note_en}</p>
-          <p className="mt-1.5 text-[0.8125rem] text-ink-2">{t.source}: {p.source}</p>
+          <p className="max-w-[60ch] text-[0.9375rem]">{t.hexNote}</p>
         </section>
       </div>
 
@@ -213,7 +211,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   )
 }
 
-function Findings({ title, keys, result, lang, none }: { title: string; keys: string[]; result: Result; lang: Lang; none: string }) {
+function Findings({ title, keys, result, lang, t, none }: { title: string; keys: string[]; result: Result; lang: Lang; t: Dict; none: string }) {
   return (
     <div>
       <h4 className="mb-0.5 font-semibold">{title}</h4>
@@ -221,7 +219,7 @@ function Findings({ title, keys, result, lang, none }: { title: string; keys: st
         <ul className="grid gap-0.5 leading-snug">
           {keys.map((k) => {
             const c = result.contributions.find((x) => x.key === k)!
-            return <li key={k}>{CRIT_LABEL[k][lang]}: <span className="font-semibold">{formatCriterion(lang, k, c.value)}</span></li>
+            return <li key={k}>{CRIT_LABEL[k][lang]}: <span className="font-semibold">{formatHexCriterion(lang, t, k, c.value)}</span></li>
           })}
         </ul>
       )}

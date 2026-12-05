@@ -5,12 +5,13 @@ import { readFileSync } from 'node:fs';
 import { PROFILES, scoreSites } from '../src/lib/scoring.js';
 import {
   CLASSES, H3_RES, MAX_OUTSIDE, calibrateRadius, classOf, convexHull, drivers, h3Parent, hexBase, hexCells, hexGrid, hexSites, outsideShare, projector,
-  quantileBreaks, resolutionCheck, scoreHexes, scoreSurface, servedCatchments,
+  pickHexes, pickRobustness, profilePicks, quantileBreaks, resolutionCheck, scoreHexes, scoreSurface, streetNear,
 } from '../src/lib/suitability.js';
 
 const data = (f) => JSON.parse(readFileSync(new URL(`../public/data/${f}`, import.meta.url)));
-const demand = data('demand.geojson'), context = data('context.geojson'), sites = data('sites.geojson').features;
-const network = data('network.json'), catchments = data('catchments.geojson');
+const demand = data('demand.geojson'), context = data('context.geojson');
+// meta.json reach_sample in the shape calibrateRadius() reads, as plan.ts useSuitability() passes it
+const reach = (data('meta.json').reach_sample ?? []).map((s) => ({ geometry: { coordinates: s.coordinates }, properties: { m: { demand_2km: s.demand_2km } } }));
 
 test('h3Parent: ids map to parents one level up, of at most 7 children that sit together', () => {
   assert.equal(h3Parent('891f1211547ffff', 8), '881f121155fffff');
@@ -45,12 +46,12 @@ test('calibrateRadius: recovers the radius the sites were summed with', () => {
   assert.equal(r.calibrated, true);
   assert.equal(r.r, 2000);
   assert.ok(r.err < 0.01);
-  assert.ok(calibrateRadius(cells, sites, proj).r <= 2000, 'network catchments reach no further than the straight radius');
+  assert.ok(calibrateRadius(cells, reach, proj).r <= 2000, 'network catchments reach no further than the straight radius');
   assert.equal(calibrateRadius(cells, stand.slice(0, 2), proj).calibrated, false, 'needs ≥ 3 sites');
 });
 
 test('hexSites: stand-in sites with contract metric keys; plot-specific criteria stay null (neutral)', () => {
-  const { features } = hexSites(demand, context, sites);
+  const { features } = hexSites(demand, context, reach);
   assert.equal(features.length, demand.features.length);
   for (const f of features) {
     assert.ok(f.properties.m.demand_2km > 0);
@@ -71,7 +72,7 @@ test('hexSites: stand-in sites with contract metric keys; plot-specific criteria
 });
 
 test('scoreHexes: same result as scoreSites over the hexes inside the data, quintiles, knocked-out hexes unclassed', () => {
-  const { features } = hexSites(demand, context, sites);
+  const { features } = hexSites(demand, context, reach);
   const s = scoreHexes(features, PROFILES.bal);
   const inData = features.filter((f) => !f.properties.edge);
   const ref = scoreSites(inData, PROFILES.bal);
@@ -101,7 +102,7 @@ test('outsideShare and convexHull: the share of a catchment disk beyond a straig
 });
 
 test('edge hexes: no hex is scored whose catchment runs off the data by more than MAX_OUTSIDE', () => {
-  const { features, cells, radius } = hexSites(demand, context, sites);
+  const { features, cells, radius } = hexSites(demand, context, reach);
   const hull = convexHull(cells.flatMap((c) => c.corners));
   const edge = features.filter((f) => f.properties.edge);
   assert.ok(edge.length > 0 && edge.length < features.length);
@@ -118,36 +119,6 @@ test('edge hexes: no hex is scored whose catchment runs off the data by more tha
   }
 });
 
-test('servedCatchments and hexSites(served): demand the shown hubs already reach does not count again', () => {
-  assert.equal(servedCatchments(network, catchments, 0), null);
-  assert.equal(servedCatchments(network, catchments, 9), null);
-  const served = servedCatchments(network, catchments, 1);
-  assert.deepEqual(served.site_ids, network.find((e) => e.k === 1).site_ids);
-  assert.ok(served.features.every((f) => f.properties.r_km === 2));
-  const all = hexSites(demand, context, sites), next = hexSites(demand, context, sites, served);
-  let lower = 0;
-  for (let i = 0; i < all.features.length; i++) {
-    const a = all.features[i].properties, b = next.features[i].properties;
-    assert.ok(b.m.demand_2km <= a.m.demand_2km + 1e-9);
-    if (b.m.demand_2km < a.m.demand_2km) lower++;
-    assert.equal(b.ko.reach, a.ko.reach, 'served parcels make a hex weak, not knocked out');
-  }
-  assert.ok(lower > 0);
-  // the best hex for one more hub lies outside the served catchment
-  const best = (fs) => [...scoreHexes(fs, PROFILES.bal).results.values()].filter((r) => r.score !== null).sort((x, y) => y.score - x.score)[0].id;
-  const { cells } = hexCells(demand);
-  const p = projector(cells[0].ll[1]);
-  const top = cells.find((c) => c.id === best(next.features));
-  const ring = served.features[0].geometry.coordinates[0].map(p);
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i], [xj, yj] = ring[j];
-    if (yi > top.xy[1] !== yj > top.xy[1] && top.xy[0] < ((xj - xi) * (top.xy[1] - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  assert.equal(inside, false);
-  assert.notEqual(best(next.features), best(all.features));
-});
-
 test('quantileBreaks and classOf', () => {
   const b = quantileBreaks([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   assert.equal(b.length, 4);
@@ -158,7 +129,7 @@ test('quantileBreaks and classOf', () => {
 });
 
 test('drivers: demand separates green from red hexes under the balanced profile', () => {
-  const { features } = hexSites(demand, context, sites);
+  const { features } = hexSites(demand, context, reach);
   const d = drivers(scoreHexes(features, PROFILES.bal).results);
   assert.ok(d.length > 0 && d.length <= 3);
   assert.equal(d[0].key, 'demand_2km');
@@ -166,7 +137,7 @@ test('drivers: demand separates green from red hexes under the balanced profile'
 });
 
 test('resolutionCheck: res 10 is finer than the census grid and says so; one level coarser would blur the classes', () => {
-  const { features, cells } = hexSites(demand, context, sites);
+  const { features, cells } = hexSites(demand, context, reach);
   const s = scoreHexes(features, PROFILES.bal);
   const rc = resolutionCheck(hexGrid(cells), s.results, s.breaks);
   assert.ok(rc.census_cells > 1 && rc.census_cells < 2, `census cells ${rc.census_cells}`);
@@ -187,9 +158,9 @@ test('hexGrid: bucketed neighbours match a search over all pairs; hexSites with 
   let pairs = 0;
   for (let i = 0; i < cells.length; i++) for (let j = i + 1; j < cells.length; j++) if (dist(cells[i], cells[j]) <= 1.5 * nn) pairs++;
   assert.equal(g.pairs.length, pairs);
-  const served = servedCatchments(network, catchments, 2), placed = [[7.82, 51.68], [7.8, 51.67]];
-  const kept = hexSites(demand, context, sites, served, placed, hexBase(demand, context, sites));
-  const fresh = hexSites(demand, context, sites, served, placed);
+  const placed = [[7.82, 51.68], [7.8, 51.67]];
+  const kept = hexSites(demand, context, reach, placed, hexBase(demand, context, reach));
+  const fresh = hexSites(demand, context, reach, placed);
   assert.deepEqual(kept.features.map((f) => f.properties), fresh.features.map((f) => f.properties));
   assert.deepEqual(kept.placed, fresh.placed);
   assert.deepEqual(kept.coverage, fresh.coverage);
@@ -254,13 +225,13 @@ test('scoreSurface: a knocked-out hex is cut out, though its neighbours would pa
 });
 
 test('hexSites(placed): a hub set on the map reaches the demand within r*; a second one adds only what the first misses', () => {
-  const before = hexSites(demand, context, sites);
+  const before = hexSites(demand, context, reach);
   const top = before.cells.reduce((a, b) => (b.pd > a.pd ? b : a));
   const r = before.radius.r;
   const within = (c, p) => Math.hypot(c.xy[0] - p.xy[0], c.xy[1] - p.xy[1]) <= r;
   const expected = before.cells.filter((c) => within(c, top)).reduce((a, c) => a + c.pd, 0);
 
-  const one = hexSites(demand, context, sites, null, [top.ll]);
+  const one = hexSites(demand, context, reach, [top.ll]);
   assert.ok(Math.abs(one.placed[0].added - expected) < 1e-6);
   assert.ok(Math.abs(one.coverage.covered - expected) < 1e-6);
   assert.ok(Math.abs(one.coverage.total - before.cells.reduce((a, c) => a + c.pd, 0)) < 1e-6);
@@ -268,7 +239,40 @@ test('hexSites(placed): a hub set on the map reaches the demand within r*; a sec
   const m = (res, id) => res.features.find((f) => f.properties.id === id).properties.m.demand_2km;
   assert.ok(m(one, top.id) < m(before, top.id));
 
-  const twice = hexSites(demand, context, sites, null, [top.ll, top.ll]);
+  const twice = hexSites(demand, context, reach, [top.ll, top.ll]);
   assert.equal(twice.placed[1].added, 0);
   assert.ok(Math.abs(twice.coverage.covered - expected) < 1e-6);
+});
+
+test('pickHexes: the n best scored hexes, best first, at least the spacing apart, no knock-outs; a placed hub moves the list on', () => {
+  const { features, radius } = hexSites(demand, context, reach);
+  const { results } = scoreHexes(features, PROFILES.bal);
+  const picks = pickHexes(results, features, radius.r, 5);
+  assert.equal(picks.length, 5);
+  for (let i = 1; i < picks.length; i++) assert.ok(picks[i].result.score <= picks[i - 1].result.score);
+  for (const a of picks) for (const b of picks) if (a !== b) assert.ok(Math.hypot(a.xy[0] - b.xy[0], a.xy[1] - b.xy[1]) >= radius.r);
+  assert.ok(picks.every((p) => p.result.ko !== 'fail'));
+  const best = [...results.values()].filter((r) => r.score !== null && r.ko !== 'fail').sort((a, b) => b.score - a.score)[0];
+  assert.equal(picks[0].id, best.id);
+  const after = hexSites(demand, context, reach, [picks[0].feature.properties.centre]);
+  assert.notEqual(pickHexes(scoreHexes(after.features, PROFILES.bal).results, after.features, radius.r, 5)[0].id, picks[0].id);
+});
+
+test('pickRobustness: rank per profile by area (a pick within the spacing), robust only if top 3 under every profile', () => {
+  const at = (x) => [x, 0];
+  const picks = [{ id: 'a', xy: at(0) }, { id: 'b', xy: at(5000) }];
+  const per = { p1: [{ xy: at(100) }, { xy: at(5000) }], p2: [{ xy: at(9000) }, { xy: at(8000) }, { xy: at(7000) }, { xy: at(0) }] };
+  const r = pickRobustness(picks, per, 1000);
+  assert.deepEqual(r.a, { ranks: { p1: 1, p2: 4 }, robust: false });
+  assert.deepEqual(r.b, { ranks: { p1: 2, p2: null }, robust: false });
+  assert.equal(pickRobustness([picks[0]], { p1: per.p1 }, 1000).a.robust, true);
+  const { features, radius } = hexSites(demand, context, reach);
+  assert.deepEqual(Object.keys(profilePicks(features, radius.r, PROFILES, 3)), Object.keys(PROFILES));
+});
+
+test('streetNear: the nearest named street within the limit, else null', () => {
+  const line = (lat, name) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[7.8, lat], [7.82, lat]] }, properties: { layer: 'streets', name } });
+  const ctx = { type: 'FeatureCollection', features: [line(51.68, 'Near'), line(51.69, 'Far'), line(51.6809, null)] };
+  assert.equal(streetNear(ctx, [7.81, 51.681]), 'Near'); // ~111 m; the closer unnamed line does not count
+  assert.equal(streetNear(ctx, [7.81, 51.685]), null); // ~556 m from both
 });

@@ -17,12 +17,12 @@ Hard deadlines (Europe/Berlin):
 ## Architecture (fixed, do not change)
 
 ```
-OpenStreetMap, Zensus 2022 grid, candidates.csv
+OpenStreetMap, Zensus 2022 grid
         │  pipeline/01_fetch.py (the only step that uses the network), then pipeline/trucks.py (LKW-Routenplan PDF)
         │  and pipeline/traffic.py (Verkehrsbericht 2018 figures on OSM) and pipeline/nature.py (OSM reserves + city forest)
         ▼
 data/cache/*.parquet, *.graphml
-        │  pipeline/02_demand.py → 03_access.py → 04_network_tour.py → 05_export.py
+        │  pipeline/02_demand.py → 03_access.py (reach sample) → 05_export.py
         ▼
 web/public/data/*.json        ← THE DATA CONTRACT (docs/02_data_contract.md)
         │  fetched by the browser
@@ -46,7 +46,7 @@ Details, acceptance criteria and time boxes are in `docs/07_tasks.md`.
 | A2 | Demand grid and bike catchments | Python | after A1 (prototype earlier) |
 | A3 | Feeder routes, hub network, example tour, export | Python | after A1 |
 | A4 | Web app | TypeScript / React | now, on mock data |
-| H  | Humans: verify coordinates, fill `candidates.csv`, slides | – | now |
+| H  | Humans: verify coordinates, slides | – | now |
 
 ## Rules
 
@@ -79,7 +79,7 @@ docs/
   08_demo.md                 the 90-second demo the app must support
   schemas/*.schema.json      JSON Schemas for web/public/data/*
 data/
-  raw/candidates.csv         seed list of candidate sites (hand-maintained)
+  raw/candidates.csv         former candidate list (ICEM 2018 etc.); no step reads it since contract v1.8
   cache/                     pipeline cache (git-ignored)
 pipeline/
   config.py                  constants and paths
@@ -113,7 +113,6 @@ python pipeline/traffic.py            # place the Verkehrsbericht 2018 figures o
 python pipeline/nature.py             # nature reserves (OSM) + city forest (Stadt Hamm open data) -> data/raw/nature.geojson
 python pipeline/02_demand.py
 python pipeline/03_access.py
-python pipeline/04_network_tour.py
 python pipeline/05_export.py          # writes web/public/data/*, validates
 python pipeline/validate_contract.py
 
@@ -128,10 +127,9 @@ VS Code: the same commands exist as tasks (Terminal → Run Task).
 
 ## Definition of done (Sat 10:00)
 
-- The web app loads **real** data and ranks at least 8 candidates; knock-outs grey sites out.
-- Switching the weight profile (balanced / carriers / city / ICEM 2018) re-ranks live; a "robust" badge marks sites that stay top 3 under all profiles.
+- The web app loads **real** data and ranks the 5 best hexes (contract v1.8: no candidate list); knocked-out hexes are greyed and never ranked; placing a hub moves the list on.
+- Switching the weight profile (balanced / carriers / city / ICEM 2018) re-ranks live; a "robust" badge marks areas that stay top 3 under all profiles.
 - The site card shows score breakdown, top 3 strengths and weaknesses, economics incl. 7-year totals and "what it would take".
-- Network view (k = 1–3) is viewable.
 - Works offline from a local copy (fallback basemap) and online at a deployed URL.
 
 ## Glossary (EN / DE)

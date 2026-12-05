@@ -11,12 +11,8 @@ from config import SCHEMAS, WEB_DATA
 
 FILES = {
     "meta": "meta.json",
-    "sites": "sites.geojson",
-    "catchments": "catchments.geojson",
     "demand": "demand.geojson",
     "context": "context.geojson",
-    "network": "network.json",
-    "tour": "tour.json",
 }
 
 
@@ -42,36 +38,16 @@ def main() -> int:
         size_kb = path.stat().st_size / 1024
         print(f"{'OK ' if not errs else 'ERR'}  {fn}  ({len(errs)} errors, {size_kb:.0f} KB)")
 
-    # Cross-file checks
-    if "sites" in data:
-        ids = [f["properties"]["id"] for f in data["sites"]["features"]]
-        if len(ids) != len(set(ids)):
-            print("ERR  sites.geojson: duplicate ids")
+    # Cross-file checks: the reach sample lies in Hamm and is large enough for the web app's radius fit (≥ 3 points).
+    if "meta" in data:
+        sample = data["meta"].get("reach_sample", [])
+        if not data["meta"]["mock"] and len(sample) < 3:
+            print(f"ERR  meta.json: reach_sample has {len(sample)} points, the radius fit needs at least 3")
             errors += 1
-        idset = set(ids)
-        for f in data["sites"]["features"]:
-            lon, lat = f["geometry"]["coordinates"]
+        for pt in sample:
+            lon, lat = pt["coordinates"]
             if not (7.5 < lon < 8.1 and 51.5 < lat < 51.85):
-                print(f"ERR  sites.geojson: {f['properties']['id']} lies outside the Hamm area ({lon}, {lat})")
-                errors += 1
-        if "catchments" in data:
-            bad = {f["properties"]["site_id"] for f in data["catchments"]["features"]} - idset
-            if bad:
-                print(f"ERR  catchments.geojson: unknown site_ids {sorted(bad)}")
-                errors += 1
-        if "network" in data:
-            for n in data["network"]:
-                bad = set(n["site_ids"]) - idset
-                if bad or len(n["site_ids"]) != n["k"]:
-                    print(f"ERR  network.json: k={n['k']} has unknown ids {sorted(bad)} or wrong length")
-                    errors += 1
-        if "tour" in data and data["tour"]["site_id"] not in idset:
-            print("ERR  tour.json: site_id not in sites")
-            errors += 1
-        if "meta" in data:
-            mock_flags = {f["properties"]["mock"] for f in data["sites"]["features"]}
-            if data["meta"]["mock"] is False and True in mock_flags:
-                print("ERR  meta.json says real data but sites.geojson still contains mock sites")
+                print(f"ERR  meta.json: reach_sample point outside the Hamm area ({lon}, {lat})")
                 errors += 1
 
     print("PASS" if errors == 0 else f"FAIL ({errors} errors)")

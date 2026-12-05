@@ -9,7 +9,7 @@ import { CompareTray } from '@/components/CompareTray'
 import { STRINGS, fill, type Lang } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { usePlanData } from '@/data'
-import { DEFAULT_SCENARIO, usePlacedHubs, usePlan, useSiteEconomics, useSuitability, type Dim, type ProfileId, type Scenario, type Weights } from '@/plan'
+import { DEFAULT_SCENARIO, usePicks, usePlacedHubs, useSiteEconomics, useSuitability, type Dim, type ProfileId, type Scenario, type Weights } from '@/plan'
 
 const LANG_KEY = 'hh-lang'
 const storedLang = (): Lang => (localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'de') // German unless English was chosen
@@ -17,7 +17,7 @@ const storedLang = (): Lang => (localStorage.getItem(LANG_KEY) === 'en' ? 'en' :
 export default function App() {
   const [lang, setLang] = useState<Lang>(storedLang)
   const t = STRINGS[lang]
-  const { meta, sites, layers: data, error } = usePlanData()
+  const { meta, layers: data, error } = usePlanData()
 
   const [profile, setProfile] = useState<ProfileId>('bal')
   const [weights, setWeights] = useState<Weights>({ ...PROFILES.bal })
@@ -26,14 +26,16 @@ export default function App() {
   const [compare, setCompare] = useState<string[]>([])
   // The truck layers are real even in the mock (the city's LKW-Routenplan, digitised), so they start on. Nature & forest
   // (pipeline/nature.py) is real too but starts off, like traffic: the heat map already greys out what it excludes.
-  const [mapLayers, setMapLayers] = useState<MapLayers>({ hexes: 'hex', nature: false, trucks: true, traffic: false, network: 0 })
+  const [mapLayers, setMapLayers] = useState<MapLayers>({ hexes: 'hex', nature: false, trucks: true, traffic: false })
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null)
   // New hubs set on the map ([lon, lat], in the order set): each counts as reaching its surroundings, so the heat map
   // shows where one more adds the most.
   const [placed, setPlaced] = useState<[number, number][]>([])
 
-  const plan = usePlan(sites, weights, scenario)
-  const suit = useSuitability(data.demand, data.context, sites, weights, data.network, data.catchments, mapLayers.network, placed)
+  const suit = useSuitability(data.demand, data.context, meta, weights, placed)
+  // The ranking is the best hexes (plan.ts usePicks); placing a hub changes them, so pins of hexes that left the list drop.
+  const plan = usePicks(suit, data.context, scenario, t)
+  const pins = compare.filter((id) => plan.byId.has(id))
   const hubs = usePlacedHubs(placed, suit, scenario)
   // Nothing is open until the user picks a site; picking it again (or the entry's close button) closes it,
   // so the map can show the whole area without a tag drawn over it.
@@ -56,7 +58,7 @@ export default function App() {
 
   const chooseProfile = (p: Exclude<ProfileId, 'custom'>) => { setProfile(p); setWeights({ ...PROFILES[p] }) }
   const moveWeight = (d: Dim, v: number) => { setProfile('custom'); setWeights((w) => ({ ...w, [d]: v })) }
-  const togglePin = (id: string) => setCompare((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length < 4 ? [...c, id] : c))
+  const togglePin = (id: string) => setCompare((c) => { c = c.filter((x) => plan.byId.has(x)); return c.includes(id) ? c.filter((x) => x !== id) : c.length < 4 ? [...c, id] : c })
 
   return (
     <TooltipProvider>
@@ -64,7 +66,7 @@ export default function App() {
         <Header lang={lang} t={t} meta={meta} onLang={setLang} />
         {error ? (
           <p role="alert" className="m-6 max-w-[70ch] border border-cost px-4 py-3 text-cost">{fill(t.loadError, { detail: error })}</p>
-        ) : !sites ? (
+        ) : !meta ? (
           <p role="status" className="m-6 text-ink-2">{t.loading}</p>
         ) : (
           // Desktop: controls over the ranking | map | entry. Phone: map, ranking, entry, controls.
@@ -76,7 +78,7 @@ export default function App() {
                 profile={profile} weights={weights} onProfile={chooseProfile} onWeight={moveWeight}
                 scenario={scenario} onScenario={setScenario}
                 results={plan.results} scored={plan.scored} byId={plan.byId} econ={plan.econ} robust={plan.robust}
-                selected={selected} onSelect={setSelected} onToggle={toggleSite} compare={compare}
+                selected={selected} onSelect={setSelected} onToggle={toggleSite} compare={pins}
               />
             </div>
             <div className="order-2 min-h-0 overflow-y-auto border-t border-ink lg:order-none lg:col-start-1 lg:row-start-2 lg:border-t-0 lg:border-r">
@@ -85,20 +87,20 @@ export default function App() {
                 profile={profile} weights={weights} onProfile={chooseProfile} onWeight={moveWeight}
                 scenario={scenario} onScenario={setScenario}
                 results={plan.results} scored={plan.scored} byId={plan.byId} econ={plan.econ} robust={plan.robust}
-                selected={selected} onSelect={setSelected} onToggle={toggleSite} compare={compare}
+                selected={selected} onSelect={setSelected} onToggle={toggleSite} compare={pins}
               />
             </div>
             <div className="order-1 flex min-h-0 flex-col lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1">
               <SiteMap
-                lang={lang} t={t} meta={meta} sites={sites} data={data} suit={suit}
+                lang={lang} t={t} meta={meta} sites={plan.sites} data={data} suit={suit}
                 results={plan.resultById} econ={plan.econ} weightingLabel={weightingLabel}
                 selected={selected} onSelect={setSelected}
-                layers={mapLayers} onLayers={setMapLayers} focus={focus} trayOpen={compare.length >= 2}
+                layers={mapLayers} onLayers={setMapLayers} focus={focus} trayOpen={pins.length >= 2}
                 hubs={hubs} onPlace={(ll) => setPlaced((p) => [...p, ll])}
                 onRemoveHub={(i) => setPlaced((p) => p.filter((_, j) => j !== i))} onClearHubs={() => setPlaced([])}
               />
               <CompareTray
-                lang={lang} t={t} ids={compare} byId={plan.byId} results={plan.resultById} econ={plan.econ} robust={plan.robust}
+                lang={lang} t={t} ids={pins} byId={plan.byId} results={plan.resultById} econ={plan.econ} robust={plan.robust}
                 selected={selected} onSelect={setSelected} onRemove={togglePin} onClear={() => setCompare([])}
               />
             </div>
@@ -107,7 +109,7 @@ export default function App() {
               <SiteEntry
                 lang={lang} t={t} site={site} result={selected ? plan.resultById.get(selected) : undefined} detail={detail}
                 scored={plan.scored} robust={plan.robust} scenario={scenario}
-                pinned={!!selected && compare.includes(selected)} compareFull={compare.length >= 4}
+                pinned={!!selected && pins.includes(selected)} compareFull={pins.length >= 4}
                 onPin={() => selected && togglePin(selected)}
                 onClose={() => setSelected(null)}
                 onZoom={() => selected && setFocus({ id: selected, n: Date.now() })}

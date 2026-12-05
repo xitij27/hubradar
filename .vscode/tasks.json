@@ -10,7 +10,6 @@
     { "label": "pipeline: nature (protected areas + city forest)", "type": "shell", "command": "python pipeline/nature.py", "problemMatcher": [] },
     { "label": "pipeline: 02 demand", "type": "shell", "command": "python pipeline/02_demand.py", "problemMatcher": [] },
     { "label": "pipeline: 03 access", "type": "shell", "command": "python pipeline/03_access.py", "problemMatcher": [] },
-    { "label": "pipeline: 04 network + tour", "type": "shell", "command": "python pipeline/04_network_tour.py", "problemMatcher": [] },
     { "label": "pipeline: 05 export", "type": "shell", "command": "python pipeline/05_export.py", "problemMatcher": [] },
     {
       "label": "pipeline: all (02 to 05)",
