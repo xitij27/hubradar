@@ -11,6 +11,7 @@ const de = {
   loadError: 'Die Planunterlagen konnten nicht geladen werden ({detail}). Prüfen Sie, ob web/public/data/ die Dateien der Pipeline enthält, und laden Sie die Seite neu.',
 
   weightsHead: 'Gewichtung',
+  weightsReset: 'Zurücksetzen',
   weightsHint: 'Wessen Prioritäten zählen?',
   profile_bal: 'Ausgewogen',
   profile_car: 'Paketdienste',
@@ -313,6 +314,7 @@ const en: Dict = {
   loadError: 'The plan data could not be loaded ({detail}). Check that web/public/data/ holds the pipeline files, then reload the page.',
 
   weightsHead: 'Weighting',
+  weightsReset: 'Reset',
   weightsHint: 'Whose priorities count?',
   profile_bal: 'Balanced',
   profile_car: 'Carriers',

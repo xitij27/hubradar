@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, type KeyboardEvent } from 'react'
-import { ChevronDown, Pin } from 'lucide-react'
-import { DIMENSIONS, DIMENSION_LABELS, KO_KEYS, KO_LABELS, normaliseWeights } from '@/lib/scoring.js'
+import { ChevronDown, Pin, RotateCcw } from 'lucide-react'
+import { DIMENSIONS, DIMENSION_LABELS, PROFILES, KO_KEYS, KO_LABELS, normaliseWeights } from '@/lib/scoring.js'
 import { EVIDENCE, PARTICIPATION } from '@/lib/model.js'
 import { Segmented } from '@/components/ui/toggle-group'
+import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import { RankMark } from '@/components/RankMark'
 import { fill, type Dict, type Lang } from '@/i18n'
@@ -13,7 +14,7 @@ import { cn } from '@/lib/utils'
 
 type Props = {
   lang: Lang; t: Dict
-  weights: Weights; onWeight: (d: Dim, v: number) => void
+  weights: Weights; onWeight: (d: Dim, v: number) => void; onResetWeights: () => void
   scenario: Scenario; onScenario: (s: Scenario) => void
   results: Result[]; scored: number; byId: Map<string, Site>; econ: Map<string, Econ>; robust: Robust
   selected: string | null; onSelect: (id: string) => void; compare: string[]
@@ -43,8 +44,9 @@ function Section({ title, aside, children, className }: { title: string; aside?:
   )
 }
 
-function Weighting({ lang, t, weights, onWeight }: Props) {
+function Weighting({ lang, t, weights, onWeight, onResetWeights }: Props) {
   const norm = normaliseWeights(weights) as Weights
+  const atStart = (DIMENSIONS as Dim[]).every((d) => weights[d] === PROFILES.bal[d])
   return (
     <Section title={t.weightsHead} aside={t.weightsHint}>
       <div className="grid grid-cols-2 gap-x-5 gap-y-1.5">
@@ -63,6 +65,11 @@ function Weighting({ lang, t, weights, onWeight }: Props) {
             </div>
           </div>
         ))}
+      </div>
+      <div className="mt-1.5 flex justify-end">
+        <Button type="button" variant="ghost" size="sm" className="-mr-2.5" disabled={atStart} onClick={onResetWeights}>
+          <RotateCcw aria-hidden />{t.weightsReset}
+        </Button>
       </div>
     </Section>
   )

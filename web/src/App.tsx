@@ -74,7 +74,7 @@ export default function App() {
             <div className="order-4 border-t border-ink lg:order-none lg:col-start-1 lg:row-start-1 lg:border-t-0 lg:border-r">
               <Controls
                 lang={lang} t={t}
-                weights={weights} onWeight={moveWeight}
+                weights={weights} onWeight={moveWeight} onResetWeights={() => setWeights({ ...PROFILES.bal })}
                 scenario={scenario} onScenario={setScenario}
                 results={plan.results} scored={plan.scored} byId={plan.byId} econ={plan.econ} robust={plan.robust}
                 selected={selected} onSelect={setSelected} onToggle={toggleSite} compare={pins}
@@ -83,7 +83,7 @@ export default function App() {
             <div className="order-2 min-h-0 overflow-y-auto border-t border-ink lg:order-none lg:col-start-1 lg:row-start-2 lg:border-t-0 lg:border-r">
               <Ranking
                 lang={lang} t={t}
-                weights={weights} onWeight={moveWeight}
+                weights={weights} onWeight={moveWeight} onResetWeights={() => setWeights({ ...PROFILES.bal })}
                 scenario={scenario} onScenario={setScenario}
                 results={plan.results} scored={plan.scored} byId={plan.byId} econ={plan.econ} robust={plan.robust}
                 selected={selected} onSelect={setSelected} onToggle={toggleSite} compare={pins}
