@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type KeyboardEvent } from 'react'
-import { ChevronDown, Pin, RotateCcw } from 'lucide-react'
+import { ChevronDown, Hexagon, Pin, RotateCcw } from 'lucide-react'
 import { DIMENSIONS, DIMENSION_LABELS, PROFILES, KO_KEYS, KO_LABELS, normaliseWeights } from '@/lib/scoring.js'
-import { EVIDENCE, PARTICIPATION } from '@/lib/model.js'
+import { PARTICIPATION } from '@/lib/model.js'
 import { Segmented } from '@/components/ui/toggle-group'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
@@ -79,16 +79,7 @@ function ScenarioBlock({ lang, t, scenario, onScenario }: Props) {
   const set = (patch: Partial<Scenario>) => onScenario({ ...scenario, ...patch })
   return (
     <Section title={t.scenarioHead} aside={t.scenarioHint}>
-      <p className="mb-1 text-sm font-semibold" title={t[`evidenceNote_${scenario.evidence}`]}>{t.evidenceLabel}</p>
-      <Segmented
-        size="sm"
-        label={t.evidenceLabel}
-        value={scenario.evidence}
-        // switching the evidence resets parcels per bike to that source's figure
-        onChange={(e) => set({ evidence: e, pb: EVIDENCE[e].pb })}
-        options={(['icem', 'bench'] as const).map((e) => ({ value: e, label: t[`evidence_${e}`], title: t[`evidenceNote_${e}`] }))}
-      />
-      <p className="mt-2.5 mb-1 flex justify-between text-sm"><span className="font-semibold">{t.participationLabel}</span><span className="text-ink-2">{fill(t.partNote, { p: pct(lang, PARTICIPATION[scenario.part]) })}</span></p>
+      <p className="mb-1 flex justify-between text-sm"><span className="font-semibold">{t.participationLabel}</span><span className="text-ink-2">{fill(t.partNote, { p: pct(lang, PARTICIPATION[scenario.part]) })}</span></p>
       <Segmented
         size="sm"
         label={t.participationLabel}
@@ -113,7 +104,7 @@ function ScenarioBlock({ lang, t, scenario, onScenario }: Props) {
         </div>
       </div>
       </details>
-      <p className="mt-1.5 text-[0.8125rem] leading-snug text-ink-2">{t[`evidenceNote_${scenario.evidence}`]}</p>
+      <p className="mt-1.5 text-[0.8125rem] leading-snug text-ink-2">{t.evidenceNote}</p>
     </Section>
   )
 }
@@ -176,19 +167,20 @@ export function Ranking({ lang, t, results, scored, byId, selected, onSelect, on
               >
                 <td className="py-1.5 align-middle"><RankMark rank={r.rank} selected={on} failed={failed} size={26} /></td>
                 <td className="min-w-0 py-1.5 pr-1 align-middle">
-                  <button
-                    type="button"
-                    ref={(el) => { if (el) buttons.current.set(r.id, el); else buttons.current.delete(r.id) }}
-                    aria-current={on ? 'true' : undefined}
-                    onKeyDown={(ev) => step(ev, i)}
-                    className={cn('line-clamp-2 block w-full text-left leading-snug font-semibold', failed && 'text-ink-2')}
-                  >
-                    {site.name}
-                  </button>
-                  <span className="flex min-w-0 items-center gap-1.5 truncate text-[0.8125rem] text-ink-2">
-                    {failed ? fill(t.koFailReason, { list: reasons }) : t[`type_${site.type}`]}
-                    {compare.includes(r.id) && <Pin aria-label={t.inComparison} className="size-3.5 text-ink" />}
-                  </span>
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    {site.type === 'hex' && <Hexagon role="img" aria-label={t.type_hex} className="size-3.5 shrink-0 text-ink-2" />}
+                    <button
+                      type="button"
+                      ref={(el) => { if (el) buttons.current.set(r.id, el); else buttons.current.delete(r.id) }}
+                      aria-current={on ? 'true' : undefined}
+                      onKeyDown={(ev) => step(ev, i)}
+                      className={cn('line-clamp-2 block min-w-0 flex-1 text-left leading-snug font-semibold', failed && 'text-ink-2')}
+                    >
+                      {site.name}
+                    </button>
+                    {compare.includes(r.id) && <Pin role="img" aria-label={t.inComparison} className="size-3.5 shrink-0 text-ink" />}
+                  </div>
+                  {failed && <span className="block truncate text-[0.8125rem] text-ink-2">{fill(t.koFailReason, { list: reasons })}</span>}
                 </td>
                 <td className="num py-1.5 pl-2 text-right align-middle text-base font-semibold">{r.score === null ? '–' : num(lang, r.score)}</td>
               </tr>

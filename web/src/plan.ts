@@ -9,7 +9,7 @@ import { fill, type Dict } from '@/i18n'
 
 export type Dim = 'demand' | 'feeder' | 'cost' | 'city'
 export type Weights = Record<Dim, number>
-export type Scenario = { evidence: keyof typeof EVIDENCE; part: keyof typeof PARTICIPATION; pb: number; lam: number }
+export type Scenario = { part: keyof typeof PARTICIPATION; pb: number; lam: number }
 export type Contribution = { key: string; dim: Dim; value: number | null; norm: number; points: number; max: number; missing: boolean }
 export type Result = {
   id: string; ko: 'pass' | 'verify' | 'fail'; score: number | null; rank: number | null
@@ -19,10 +19,10 @@ export type Result = {
 }
 export type Econ = ReturnType<typeof run>
 
-export const DEFAULT_SCENARIO: Scenario = { evidence: 'bench', part: 'dpd', pb: EVIDENCE.bench.pb, lam: 0 }
+export const DEFAULT_SCENARIO: Scenario = { part: 'dpd', pb: EVIDENCE.bench.pb, lam: 0 }
 
-/** Model input for the scenario, before the site's own demand is set. */
-export const scenarioInput = (s: Scenario) => ({ ...EVIDENCE[s.evidence], c: PARTICIPATION[s.part], pb: s.pb, lam: s.lam })
+/** Model input for the scenario, before the site's own demand is set. Figures from IML 2022, the newest source (Hamm 2018 toggle removed 5 Dec 2026). */
+export const scenarioInput = (s: Scenario) => ({ ...EVIDENCE.bench, c: PARTICIPATION[s.part], pb: s.pb, lam: s.lam })
 
 /** Hexes in the ranking (user's choice, 5 Dec 2026). */
 export const PICKS = 5

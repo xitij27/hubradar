@@ -31,7 +31,7 @@ The first version of the whole screen is built (4 Dec 2026). The visual world is
 state = {
   lang: 'en' | 'de',                       // localStorage 'hc-lang', default from navigator.language
   weights: { demand, feeder, cost, city }, // sliders; start and reset at PROFILES.bal
-  scenario: { ...EVIDENCE.icem, c: 0.19, lam: 0 },   // passed to siteScenario()
+  scenario: { part: 'dpd', pb: 120, lam: 0 },        // + EVIDENCE.bench, passed to siteScenario()
   selected: siteId | null,
   compare: [siteId, ...],                  // max 4
   layers: { hexes: 'hex', nature: false, trucks: true, traffic: false, network: 0 /*k*/ },
@@ -50,8 +50,8 @@ Below 1024 px: map 55 vh on top, panels below, card as a bottom sheet.
 **Left panel:**
 
 1. Weighting: four dimension sliders (0–100, shown as normalised %), starting at Balanced (`PROFILES.bal`); a Reset button returns to it. No profile buttons and no robust badge (user's decision, 5 Dec 2026).
-2. Scenario: "Numbers from" chips (Hamm 2018 / IML 2022 → `EVIDENCE`; default IML 2022), "Who uses the hub" chips (DPD alone 19% / 2 carriers 40% / 4 carriers 75% / All 100%), sliders for parcels per bike (40–250) and van slowdown in the centre (0–50%).
-3. Ranked list: rank, name, score bar, € per parcel (from `run(siteScenario(...))`), badges: Fails knock-out (grey), To verify, Verify location (`coord_verified: false`).
+2. Scenario: figures from IML 2022 (`EVIDENCE.bench`), named under the chips; no "Numbers from" toggle (Hamm 2018 removed, user's decision, 5 Dec 2026). "Who uses the hub" chips (DPD alone 19% / 2 carriers 40% / 4 carriers 75% / All 100%), sliders for parcels per bike (40–250) and van slowdown in the centre (0–50%).
+3. Ranked list: rank, name, score bar, € per parcel (from `run(siteScenario(...))`), badges: Excluded (grey), {n} to verify, Verify location (`coord_verified: false`).
 
 **Map layers (`<Source>`/`<Layer>` from react-map-gl):**
 
@@ -74,7 +74,7 @@ Click a site → select; click it again (map or ranking) or use the × in the si
 1. Name ("Area <nearest named major street>" not already used by a higher-ranked area or, for a hex opened from the map, by the list; else the hex's coordinates), type "hex area"; badges (verify location, to verify). Distances read as straight-line km (`formatHexCriterion`), and `feeder_min` is named "Distance to motorway exit", since for a hex it is not a drive time (`hexCriterionLabel`); a note says the hex is an area, not a plot. Below the knock-outs: the plots within 300 m (type, OSM name, m², distance; `plotsNear`), with the note that OSM does not know whether a plot is free.
 2. Score (big) and rank; "why" bars per criterion grouped by dimension: points vs max (missing values marked).
 3. Strengths (top 3) and weaknesses (top 3) as plain sentences using criterion labels and values.
-4. Knock-out checklist with ✓ / ✗ / ? per `KO_LABELS`.
+4. Requirements checklist (the knock-outs) with ✓ / ✗ / ? per `KO_LABELS`.
 5. Economics for this site (`run(siteScenario(site, state.scenario))`): € per parcel (big, red if extra cost, blue if saving), per year, over 5 years, bike parcels/day, bikes and riders, van rounds replaced, kg CO₂e per year and over 5 years (IML method), and "What it would take" (`whatItTakes`). Optional: chance of break-even from `monteCarlo`, labelled "assumption ranges".
 6. Note (EN/DE) and source. Buttons: "Pin to compare", "Zoom to".
 
@@ -84,7 +84,7 @@ Table for up to 4 pinned sites: score, the four dimension sub-scores, € per pa
 
 ## i18n
 
-`src/i18n.ts` exports `STRINGS = { en: {...}, de: {...} }` and `t(lang, key)` (typed: a key missing in DE is a compile error). Criterion, dimension and knock-out labels come from `scoring.js`. Numbers: `Intl.NumberFormat(lang === 'de' ? 'de-DE' : 'en-GB')`; currency EUR. Every visible string must exist in both languages.
+`src/i18n.ts` exports `STRINGS = { en: {...}, de: {...} }` and `t(lang, key)` (typed: a key missing in DE is a compile error). Criterion, dimension and knock-out labels come from `scoring.js`. The UI never says "knock-out": the checklist is "Requirements" / "Anforderungen", and a site or area that fails one is "excluded" / "ausgeschlossen". Numbers: `Intl.NumberFormat(lang === 'de' ? 'de-DE' : 'en-GB')`; currency EUR. Every visible string must exist in both languages.
 
 ## Quality bar
 

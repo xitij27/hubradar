@@ -69,7 +69,7 @@ export function SiteEntry({ lang, t, site, result, detail, scored, scenario, pin
             </div>
           </dl>
           <p className="border-t border-rule px-4 py-1 text-[0.8125rem] text-ink-2">
-            {fill(t.scenarioLine, { part: t[`part_${scenario.part}`], evidence: t[`evidence_${scenario.evidence}`], pb: scenario.pb, lam: pct(lang, scenario.lam) })}
+            {fill(t.scenarioLine, { part: t[`part_${scenario.part}`], pb: scenario.pb, lam: pct(lang, scenario.lam) })}
           </p>
         </div>
 

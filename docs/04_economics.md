@@ -53,7 +53,7 @@ For a site in the app: `siteScenario(feature, scenario)` sets `D = m.demand_2km`
 | `co2b` | 204 | g CO₂e per bike tour for charging | IML p. 30: 20 km × 25 Wh/km × 0.408 kg/kWh |
 | `H` | 5 | horizon in years | IHK handbook scenarios run five years (`01_context.md`); leases 2–5 years (`03_scoring.md`). Replaces 7, an example from a mentor note |
 
-Presets: `EVIDENCE.icem` ("Hamm 2018") and `EVIDENCE.bench` ("IML 2022", the app's default since 4 Dec 2026): pb 120, pv 180 and an existing building from Fraunhofer IML Herne 2022 (pp. 16, 25, 29); s 0.30 and M 21,000 from the IHK handbook 2019, because the Herne report gives no figure for them. Participation presets: DPD alone 0.19, two carriers 0.40, four carriers 0.75, all 1.0.
+Presets: `EVIDENCE.icem` ("Hamm 2018"; kept for the tests and the comparison below, not offered in the app since 5 Dec 2026) and `EVIDENCE.bench` ("IML 2022", the only one the app uses): pb 120, pv 180 and an existing building from Fraunhofer IML Herne 2022 (pp. 16, 25, 29); s 0.30 and M 21,000 from the IHK handbook 2019, because the Herne report gives no figure for them. Participation presets: DPD alone 0.19, two carriers 0.40, four carriers 0.75, all 1.0.
 
 ## Helper functions
 
