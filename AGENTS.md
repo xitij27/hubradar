@@ -1,4 +1,4 @@
-# Hub Radar: instructions for coding agents
+# HubRadar: instructions for coding agents
 
 Read this file first, then the doc for your workstream in `docs/`. If anything here conflicts with a doc, this file wins. If something is unclear, stop and ask the human; do not guess.
 
@@ -6,7 +6,7 @@ Read this file first, then the doc for your workstream in `docs/`. If anything h
 
 Hackathon "Mach mal! Hamm" (4–5 Dec 2026), Challenge 1 "Find the Hub": where should shared city-logistics micro-hubs go in Hamm (Germany)?
 
-We build **Hub Radar**, a map-based decision tool that ranks candidate hub sites by **location and economic viability** and explains why. Users: the city's economic development agency (Wirtschaftsförderung) choosing sites, and parcel carriers checking their cost per parcel.
+We build **HubRadar**, a map-based decision tool that ranks candidate hub sites by **location and economic viability** and explains why. Users: the city's economic development agency (Wirtschaftsförderung) choosing sites, and parcel carriers checking their cost per parcel.
 
 Hard deadlines (Europe/Berlin):
 

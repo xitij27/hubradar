@@ -5,7 +5,7 @@ primary_target: "web/src/App.tsx"
 related_targets: ["web/src/components/SiteMap.tsx","web/src/index.css"]
 ---
 
-# Surface brief: Hub Radar web app (main screen)
+# Surface brief: HubRadar web app (main screen)
 
 Scope: the single working screen of `web/` (map, ranking, site entry, compare tray). Visitor mode: **Operate**.
 Audience and job: planners at the Wirtschaftsförderung / planning office choosing and defending a short list of shared micro-hub sites; carriers checking € per parcel; the jury in a 90-second live demo (docs/08_demo.md).
@@ -15,7 +15,7 @@ Unresolved: real data (mock until the pipeline delivers).
 
 ## Direction contract
 
-THESIS: Hub Radar is drawn as a Bebauungsplan sheet. Sites are plan entries in plan notation; each site's Nutzungsschablone (the B-Plan's ruled key-value tag: rank, score, € per parcel) opens on hover or focus and stays open for the selected site, whose 2 km bike catchment is the plan's thick dashed Geltungsbereich. The basemap is drawn in PlanZV colours (Wohnbaufläche, hatched Gewerbe/Bahn, Grünfläche, Wasser). It refuses the category default: a white GIS dashboard with blue dots, soft cards and KPI tiles.
+THESIS: HubRadar is drawn as a Bebauungsplan sheet. Sites are plan entries in plan notation; each site's Nutzungsschablone (the B-Plan's ruled key-value tag: rank, score, € per parcel) opens on hover or focus and stays open for the selected site, whose 2 km bike catchment is the plan's thick dashed Geltungsbereich. The basemap is drawn in PlanZV colours (Wohnbaufläche, hatched Gewerbe/Bahn, Grünfläche, Wasser). It refuses the category default: a white GIS dashboard with blue dots, soft cards and KPI tiles.
 
 OWN-WORLD: Plan paper #fdfdfb inside a double sheet frame on drafting-table grey #e9e9e4; ink #1a1a1a hairlines; PlanZV fills as data roles: Wohnbaufläche rose ramp = parcel demand, Grünfläche green, water blue, grey hatch; Geltungsbereich grey #8c8c8c thick dash; red #b3261e extra cost and knock-out, blue #1d4fa3 saving. Barlow Semi Condensed as technical lettering, tracked caps heads, tabular figures. Square segmented controls, ruled tables, circle Planzeichen with rank numerals, a Schriftfeld title block. No radius, no shadow.
 

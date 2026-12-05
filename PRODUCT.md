@@ -14,7 +14,7 @@ web
 
 ## Product Purpose
 
-Hub Radar ranks candidate sites for shared micro-hubs in Hamm by **location and economic viability together**, and explains every rank. It answers the challenge's lead question: where must logistics hubs be so they make sense for traffic, work for logistics and pay their way. Success: a planner can pick and defend a top 3–4 with evidence, and a carrier can see under which conditions a shared hub breaks even.
+HubRadar ranks candidate sites for shared micro-hubs in Hamm by **location and economic viability together**, and explains every rank. It answers the challenge's lead question: where must logistics hubs be so they make sense for traffic, work for logistics and pay their way. Success: a planner can pick and defend a top 3–4 with evidence, and a carrier can see under which conditions a shared hub breaks even.
 
 ## Positioning
 
@@ -39,7 +39,7 @@ Every site carries its own cost per parcel and a "what it would take" to break e
 
 ## Brand Commitments
 
-- Name: **Hub Radar** (renamed from "Hamm Hub" on 5 Dec 2026; that name was confirmed 4 Dec and replaced the starter pack's "HubCheck Hamm"). Logo: an ink map hex with an H and a rose hub square (`web/public/favicon.svg`), also set before the wordmark in the header.
+- Name: **HubRadar** (written as one word since the blue logo, 5 Dec 2026; earlier that day "Hub Radar", before that "Hamm Hub", confirmed 4 Dec, which replaced the starter pack's "HubCheck Hamm"). Logo: a light-blue hub (`#769cbb`) with six navy spokes and nodes (`#2d3d6d`, `--brand`/`--brand-2`; `web/public/favicon.svg`), also set before the navy wordmark in the header.
 - Map attribution: © OpenStreetMap contributors (ODbL); Zensus 2022 © Destatis.
 
 ## Evidence on Hand

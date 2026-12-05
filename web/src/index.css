@@ -6,7 +6,7 @@
 @import "@fontsource/barlow-semi-condensed/600.css";
 @import "@fontsource/barlow-semi-condensed/700.css";
 
-/* Hub Radar: a Bebauungsplan sheet. Plan paper, ink hairlines, PlanZV colours as data roles.
+/* HubRadar: a Bebauungsplan sheet. Plan paper, ink hairlines, PlanZV colours as data roles.
    Light only: planners at office desks in daylight, the jury in front of a projector. */
 
 @theme inline {
@@ -26,6 +26,7 @@
   --color-saving: var(--saving);
   --color-ochre: var(--ochre);
   --color-green: var(--green);
+  --color-brand: var(--brand);
 
   --color-background: var(--paper);
   --color-foreground: var(--ink);
@@ -70,6 +71,8 @@
   --saving: #1d4fa3;     /* saving */
   --ochre: #b8890f;      /* pedestrian zone (validated with green, all pairs) */
   --green: #2f7d3a;      /* bike routes, protected land */
+  --brand: #2d3d6d;      /* HubRadar logo navy */
+  --brand-2: #769cbb;    /* HubRadar logo hub blue */
   --radius: 0rem;
 }
 

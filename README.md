@@ -1,4 +1,4 @@
-# Hub Radar
+# HubRadar
 
 Where should shared city-logistics micro-hubs go in Hamm, and when do they pay off? A map-based decision tool for the Mach mal! Hamm Makeathon (Challenge 1 "Find the Hub", 4–5 Dec 2026).
 
