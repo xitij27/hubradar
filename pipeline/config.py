@@ -13,6 +13,20 @@ PLACE = "Hamm, Germany"
 MITTE_QUERY = "Hamm-Mitte, Hamm, Germany"      # fallback: data/raw/mitte.geojson (hand-drawn)
 STUDY_BUFFER_M = 5000                           # boundary buffer so motorway junctions are inside
 
+# OSM way tags kept on graph edges on top of OSMnx's defaults (which already include bridge, tunnel, highway):
+# feeder clearance, weight limit and truck access for 03_access and trucks.py, bike infrastructure for catchments
+EXTRA_WAY_TAGS = ["maxheight", "maxweight", "hgv", "cycleway", "bicycle"]
+
+# Overpass servers, tried in this order and rotated on failure. The main server was "at capacity" on
+# 5 Dec 2026; the mail.ru mirror served current data then. Start elsewhere with 01_fetch.py --overpass <url>.
+OVERPASS_URLS = ["https://overpass-api.de/api", "https://maps.mail.ru/osm/tools/overpass/api"]
+
+# Zensus 2022 population, 100 m grid (Destatis, linked from zensus2022.de → Ergebnisse → Gitterzellen).
+# The zip holds Zensus2022_Bevoelkerungszahl_100m-Gitter.csv: GITTER_ID_100m;x_mp_100m;y_mp_100m;Einwohner (EPSG:3035).
+ZENSUS_URL = "https://www.destatis.de/static/DE/zensus/gitterdaten/Zensus2022_Bevoelkerungszahl.zip"
+ZENSUS_ZIP = RAW / "zensus2022" / "Zensus2022_Bevoelkerungszahl.zip"   # git-ignored (data/raw/zensus*/)
+HAMM_RESIDENTS = 180_000                        # sanity check for the Zensus cut (docs/05_pipeline.md), ± 10%
+
 CRS_METRIC = 25832                              # ETRS89 / UTM 32N
 CRS_WGS84 = 4326
 CRS_ZENSUS = 3035                               # Zensus grid centroids (LAEA)

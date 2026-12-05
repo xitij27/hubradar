@@ -11,7 +11,9 @@ Where should shared city-logistics micro-hubs go in Hamm, and when do they pay o
 |---|---|
 | Data contract, schemas, mock data | ready (`web/public/data/` is mock: `meta.json` → `"mock": true`) |
 | `web/src/lib/model.js` (economics), `web/src/lib/scoring.js` (ranking) | ready, tested |
-| Pipeline `01`–`05` | stubs with specs, to be built by A1–A3 |
+| Pipeline `01_fetch` | implemented (A1): OSM, graphs, Zensus 2022 cut, cached in `data/cache/` |
+| Pipeline `02_demand` | implemented (A2): H3 res-9 demand grid for Hamm, calibrated to 5,200 parcels/day in Hamm-Mitte |
+| Pipeline `03`–`05` | stubs with specs, to be built by A2–A3 |
 | Web app UI (Vite + React + TS) | scaffolded: top bar + mock sites on the map; rest to be built by A4 |
 
 ## Quick start
