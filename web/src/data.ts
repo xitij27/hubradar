@@ -49,6 +49,8 @@ export type ForestProps = {
 }
 /** context.geojson `truck_restriction`: an OSM road section a 7.5 t feeder may not use (pipeline/trucks.py blocked()) */
 export type TruckRestrictionProps = { layer: 'truck_restriction'; name?: string | null; kind: 'ban' | 'height' | 'weight'; value?: number | null }
+/** context.geojson `truck_sign`: a sign printed on the city's LKW-Routenplan 06/2013 (pipeline/trucks.py plan_signs()); value in m or t */
+export type TruckSignProps = { layer: 'truck_sign'; kind: 'ban' | 'height' | 'weight'; value: number | null }
 /** context.geojson `depot` / `multihub` / `logistics`: a logistics site from data/raw/points.csv (pipeline/points.py).
  */
 export type LogisticsCategory = 'parcel_depot' | 'intermodal_terminal' | 'port' | 'distribution_centre' | 'warehouse' | 'logistics_park'

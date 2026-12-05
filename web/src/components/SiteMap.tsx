@@ -14,6 +14,7 @@ import { Explain } from '@/components/Explain'
 import { TRAFFIC_HIT, TrafficLayers, TrafficLegend, TrafficMarkers, TrafficTip, trafficFeatures } from '@/components/TrafficLayer'
 import { NATURE_HIT, NatureLayers, NatureTip, type NatureHit } from '@/components/NatureLayer'
 import { LogisticsLegend, LogisticsMarkers, logisticsFeatures } from '@/components/LogisticsLayer'
+import { SIGN_ZOOM, TruckSignSymbol, TruckSigns, truckSigns } from '@/components/TruckSigns'
 import { CRITERIA } from '@/lib/scoring.js'
 import { scoreSurface } from '@/lib/suitability.js'
 import { STRICT, natureFeatures, rankHits } from '@/lib/nature.js'
@@ -158,6 +159,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
   const hubReach = useMemo(() => (suit && hubs.length ? hubCircles(hubs, suit.radius.r) : null), [hubs, suit])
   // Logistics sites (data/raw/points.csv): always shown when the data has them, not a toggle.
   const logistics = useMemo(() => logisticsFeatures(data.context), [data.context])
+  const signs = useMemo(() => truckSigns(data.context), [data.context])
   const showLogistics = logistics.length > 0
 
   // The Gewerbe hatch is drawn in code; hand it to MapLibre the first time a layer asks for it.
@@ -404,6 +406,8 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             )}
 
             {showLogistics && <LogisticsMarkers sites={logistics} zoom={view.zoom} lang={lang} t={t} />}
+            {/* the plan's own signs, only close in: at city scale they would cover the routes */}
+            {layers.trucks && view.zoom >= SIGN_ZOOM && <TruckSigns signs={signs} lang={lang} t={t} />}
             {/* new hubs: a dashed site circle (proposed, not a plot) with a tag of what it adds, and its reach dashed */}
             {hubReach && (
               <Source id="new-hubs" type="geojson" data={hubReach}>
@@ -522,6 +526,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
                   <Key sym={<span className="block h-0 w-6 border-t-[3px]" style={{ borderColor: C.truck }} />}>{t.lgTruck}</Key>
                   <Key sym={<span className="block size-2.5 rounded-full border-[1.75px] border-cost bg-cost" />}>{t.lgTruckBan}</Key>
                   <Key sym={<span className="block size-2.5 rounded-full border-[1.75px] border-cost bg-paper" />}>{t.lgTruckLimit}</Key>
+                  {signs.length > 0 && <Key sym={<TruckSignSymbol p={{ layer: 'truck_sign', kind: 'ban', value: null }} lang={lang} small />}>{t.lgTruckSign}</Key>}
                 </li>
               )}
               {showLogistics && <LogisticsLegend sites={logistics} t={t} />}

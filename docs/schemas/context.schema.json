@@ -56,6 +56,7 @@
                   "bike_main_route",
                   "truck_route",
                   "truck_restriction",
+                  "truck_sign",
                   "water",
                   "protected",
                   "streets",
@@ -398,6 +399,21 @@
                     "id",
                     "land",
                     "area_m2"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "layer": {
+                      "const": "truck_sign"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "kind",
+                    "value"
                   ]
                 }
               }
