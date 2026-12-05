@@ -1,4 +1,4 @@
-"""[A2] Build the H3 resolution-9 parcel demand grid, calibrated to 5,200 parcels/day in Hamm-Mitte.
+"""[A2] Build the H3 parcel demand grid (resolution config.H3_RES), calibrated to 5,200 parcels/day in Hamm-Mitte.
 
 Spec: docs/05_pipeline.md (02_demand). Acceptance: docs/07_tasks.md (A2).
 Inputs: data/cache/zensus_hamm.parquet, pois.parquet, mitte.parquet, boundary.parquet.

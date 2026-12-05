@@ -13,7 +13,7 @@ General rules:
 | `meta.json` | generation info, mock flag, calibration | 05_export |
 | `sites.geojson` | candidate sites with knock-outs and metrics | 05_export (A2/A3 metrics + CSV hand fields) |
 | `catchments.geojson` | 1/2/3 km bike-network catchments per site | A2 |
-| `demand.geojson` | H3 resolution-9 demand hexes | A2 |
+| `demand.geojson` | H3 resolution-10 demand hexes | A2 |
 | `context.geojson` | map context layers | A1/A2 |
 | `network.json` | best 1, 2, 3 hub sets | A3 |
 | `tour.json` | synthetic example tour, bike vs van | A3 |
@@ -104,7 +104,7 @@ Example feature:
 
 ## demand.geojson
 
-`Polygon` features, one per H3 resolution-9 cell with demand > 0. Properties: `h3` (cell id), `pd_b2c`, `pd_b2b`, `pd_c2c`, `pd_total` (parcels/day), `people`, `biz`.
+`Polygon` features, one per H3 resolution-10 cell with demand > 0. Properties: `h3` (cell id), `pd_b2c`, `pd_b2b`, `pd_c2c`, `pd_total` (parcels/day), `people`, `biz`.
 
 ## context.geojson
 
@@ -150,3 +150,4 @@ Array, one entry per k:
 - v1.4 (5 Dec 2026, 00:30): nature layer. `protected` gets `id` and `protect` (`nsg` | `natura2000` | `lsg`) and may be a MultiPolygon; new context layer `forest` (Stadt Hamm, Wald der Stadt Hamm) with `id`, `name`, `wald_nr`, `schutz`, `leitziel`, `area_m2`; the dataset added to `meta.sources`. Existing files stay valid; the mocks change once `pipeline/nature.py` has written `data/raw/nature.geojson`.
 - v1.5 (5 Dec 2026, 01:00): logistics sites. New context layer `logistics`; `depot`, `multihub` and `logistics` points from `data/raw/points.csv` (`pipeline/points.py`) carry `id`, `category`, `status`, `operator`, `osm`, `source`, `note_en`, `note_de`, `coord_verified`; OpenStreetMap added to `meta.sources` for their positions. Existing files stay valid; the mocks now carry the real points instead of the mock depot and MultiHub.
 - v1.6 (5 Dec 2026, 02:00): first real export (`05_export.py`, `mock: false`). Data shape unchanged; schemas unchanged. `pedestrian_zone` there holds OSM pedestrian and living streets buffered by 5 m, the same geometry the site metric `pressure` uses (see `docs/05_pipeline.md`, 05_export).
+- v1.7 (5 Dec 2026, 02:30): demand hexes at H3 resolution 10 instead of 9 (smaller hexes on the map, asked for by the team): about 120 m across instead of 320 m, 4,323 hexes instead of 1,282. Shape and schemas unchanged; `pipeline/config.py` `H3_RES` and `web/src/lib/suitability.js` `H3_RES` must agree. Site metrics that count hexes move slightly (`demand_2km` within 4 %, `pressure` up by about 0.06; `barriers` uses the 20 highest-demand hexes, now a smaller area). One hex now averages 1.3 Zensus 100 m cells, below the 2 the hex-size check asks for; the legend says so (`03_scoring.md`, Hex size).

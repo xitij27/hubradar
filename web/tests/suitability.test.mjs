@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PROFILES, scoreSites } from '../src/lib/scoring.js';
 import {
-  CLASSES, MAX_OUTSIDE, calibrateRadius, classOf, convexHull, drivers, h3Parent, hexCells, hexGrid, hexSites, outsideShare, projector,
+  CLASSES, H3_RES, MAX_OUTSIDE, calibrateRadius, classOf, convexHull, drivers, h3Parent, hexBase, hexCells, hexGrid, hexSites, outsideShare, projector,
   quantileBreaks, resolutionCheck, scoreHexes, scoreSurface, servedCatchments,
 } from '../src/lib/suitability.js';
 
@@ -12,25 +12,26 @@ const data = (f) => JSON.parse(readFileSync(new URL(`../public/data/${f}`, impor
 const demand = data('demand.geojson'), context = data('context.geojson'), sites = data('sites.geojson').features;
 const network = data('network.json'), catchments = data('catchments.geojson');
 
-test('h3Parent: res-9 ids map to res-8 parents of at most 7 children that sit together', () => {
+test('h3Parent: ids map to parents one level up, of at most 7 children that sit together', () => {
   assert.equal(h3Parent('891f1211547ffff', 8), '881f121155fffff');
   assert.equal(h3Parent('891f1211547ffff', 9), '891f1211547ffff');
   const { cells } = hexCells(demand);
   const groups = new Map();
-  for (const c of cells) { const k = h3Parent(c.id, 8); groups.set(k, [...(groups.get(k) ?? []), c]); }
+  for (const c of cells) { const k = h3Parent(c.id, H3_RES - 1); groups.set(k, [...(groups.get(k) ?? []), c]); }
   for (const g of groups.values()) {
     assert.ok(g.length <= 7);
-    for (const a of g) for (const b of g) assert.ok(Math.hypot(a.xy[0] - b.xy[0], a.xy[1] - b.xy[1]) < 1000, 'children within a res-8 cell');
+    for (const a of g) for (const b of g) assert.ok(Math.hypot(a.xy[0] - b.xy[0], a.xy[1] - b.xy[1]) < 1000, 'children within one parent cell');
   }
 });
 
-test('hexCells: one cell per demand hex, area and spacing of an H3 res-9 grid', () => {
+test('hexCells: one cell per demand hex, area and spacing of an H3 res-10 grid', () => {
   const { cells } = hexCells(demand);
   assert.equal(cells.length, demand.features.length);
   const grid = hexGrid(cells);
-  // H3 res 9: ~0.09–0.11 km² and ~300 m between centres at this latitude.
-  assert.ok(grid.area > 80000 && grid.area < 120000, `area ${grid.area}`);
-  assert.ok(grid.nn > 250 && grid.nn < 350, `spacing ${grid.nn}`);
+  // H3 res 10: ~0.013–0.016 km² and ~120 m between centres at this latitude (res 9 is 7× the area).
+  assert.equal(H3_RES, 10);
+  assert.ok(grid.area > 11000 && grid.area < 17000, `area ${grid.area}`);
+  assert.ok(grid.nn > 100 && grid.nn < 140, `spacing ${grid.nn}`);
 });
 
 test('calibrateRadius: recovers the radius the sites were summed with', () => {
@@ -164,15 +165,34 @@ test('drivers: demand separates green from red hexes under the balanced profile'
   assert.ok(d[0].diff > 0);
 });
 
-test('resolutionCheck: res 9 sits between census-cell noise and blurring the classes', () => {
+test('resolutionCheck: res 10 is finer than the census grid and says so; one level coarser would blur the classes', () => {
   const { features, cells } = hexSites(demand, context, sites);
   const s = scoreHexes(features, PROFILES.bal);
   const rc = resolutionCheck(hexGrid(cells), s.results, s.breaks);
-  assert.ok(rc.census_cells > 5 && rc.census_cells < 15, `census cells ${rc.census_cells}`);
+  assert.ok(rc.census_cells > 1 && rc.census_cells < 2, `census cells ${rc.census_cells}`);
+  assert.equal(rc.too_fine, true);
   assert.equal(rc.finer_too_fine, true);
   assert.ok(rc.neighbour_step < rc.class_width, 'adjacent hexes differ by less than one colour class');
   assert.equal(rc.coarser_blurs, true);
   assert.equal(resolutionCheck(null, s.results, s.breaks), null);
+});
+
+test('hexGrid: bucketed neighbours match a search over all pairs; hexSites with a kept hexBase matches a fresh one', () => {
+  const { cells } = hexCells(demand);
+  const g = hexGrid(cells);
+  const dist = (a, b) => Math.hypot(a.xy[0] - b.xy[0], a.xy[1] - b.xy[1]);
+  const nnOf = cells.map((c) => cells.reduce((d, o) => (o === c ? d : Math.min(d, dist(c, o))), Infinity)).sort((a, b) => a - b);
+  const m = nnOf.length >> 1, nn = nnOf.length % 2 ? nnOf[m] : (nnOf[m - 1] + nnOf[m]) / 2;
+  assert.equal(g.nn, nn);
+  let pairs = 0;
+  for (let i = 0; i < cells.length; i++) for (let j = i + 1; j < cells.length; j++) if (dist(cells[i], cells[j]) <= 1.5 * nn) pairs++;
+  assert.equal(g.pairs.length, pairs);
+  const served = servedCatchments(network, catchments, 2), placed = [[7.82, 51.68], [7.8, 51.67]];
+  const kept = hexSites(demand, context, sites, served, placed, hexBase(demand, context, sites));
+  const fresh = hexSites(demand, context, sites, served, placed);
+  assert.deepEqual(kept.features.map((f) => f.properties), fresh.features.map((f) => f.properties));
+  assert.deepEqual(kept.placed, fresh.placed);
+  assert.deepEqual(kept.coverage, fresh.coverage);
 });
 
 // A triangular lattice of hex centres, spacing s metres, around 7.8 E / 51.68 N, with v from a function of x (metres).

@@ -25,7 +25,7 @@ export const ZENSUS_CELL_M2 = 100 * 100;
 /** H3 is an aperture-7 grid: each coarser level is 7× the area, each finer level 1/7 (h3geo.org, "Indexing"). */
 export const H3_APERTURE = 7;
 /** Contract hex resolution (docs/02_data_contract.md, demand.geojson). */
-export const H3_RES = 9;
+export const H3_RES = 10;
 /** Fifths of the hex scores: the pattern checks (drivers, resolutionCheck) compare them. The map colour is continuous. */
 export const CLASSES = 5;
 /**
@@ -58,34 +58,45 @@ const inRing = (p, ring) => {
   return inside;
 };
 
-/** Context geometry projected once: polygons as rings, lines as point lists. */
+/** Longest piece a line is cut into, in segments: a short piece has a tight bounding box, so distToLines skips more. */
+const PIECE = 16;
+/** Context geometry projected once: polygons as rings, lines as point lists (cut into pieces of PIECE segments). */
 function shapes(context, proj, layers = null) {
   const polys = [], lines = [], points = [];
+  const addLine = (l) => { for (let i = 0; i < l.length - 1; i += PIECE) lines.push(l.slice(i, i + PIECE + 1)); };
   for (const f of (context && context.features) || []) {
     if ((layers && !layers.includes(f.properties && f.properties.layer)) || !f.geometry) continue;
     const g = f.geometry;
     if (g.type === 'Polygon') polys.push(g.coordinates.map((r) => r.map(proj)));
     else if (g.type === 'MultiPolygon') g.coordinates.forEach((p) => polys.push(p.map((r) => r.map(proj))));
-    else if (g.type === 'LineString') lines.push(g.coordinates.map(proj));
-    else if (g.type === 'MultiLineString') g.coordinates.forEach((l) => lines.push(l.map(proj)));
+    else if (g.type === 'LineString') addLine(g.coordinates.map(proj));
+    else if (g.type === 'MultiLineString') g.coordinates.forEach((l) => addLine(l.map(proj)));
     else if (g.type === 'Point') points.push(proj(g.coordinates));
   }
   return { polys, lines, points };
 }
-const inPoly = (p, poly) => inRing(p, poly[0]) && !poly.slice(1).some((h) => inRing(p, h));
+/** Bounding box [x0, y0, x1, y1] of a point list, computed once per list, so point tests skip far geometry. */
+const boxes = new WeakMap();
+const boxOf = (pts) => {
+  let b = boxes.get(pts);
+  if (!b) {
+    b = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [x, y] of pts) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }
+    boxes.set(pts, b);
+  }
+  return b;
+};
+const boxDist = (p, [x0, y0, x1, y1]) => Math.hypot(Math.max(x0 - p[0], 0, p[0] - x1), Math.max(y0 - p[1], 0, p[1] - y1));
+const inPoly = (p, poly) => boxDist(p, boxOf(poly[0])) === 0 && inRing(p, poly[0]) && !poly.slice(1).some((h) => inRing(p, h));
 const distToLines = (p, lines) => {
   let d = Infinity;
-  for (const l of lines) for (let i = 1; i < l.length; i++) d = Math.min(d, segDist(p, l[i - 1], l[i]));
+  for (const l of lines) {
+    if (boxDist(p, boxOf(l)) >= d) continue; // no segment of l can be nearer
+    for (let i = 1; i < l.length; i++) d = Math.min(d, segDist(p, l[i - 1], l[i]));
+  }
   return d;
 };
 const distToPoly = (p, poly) => (inPoly(p, poly) ? 0 : distToLines(p, poly));
-/** Polygons with their bounding box, so a point test can skip the far ones (real reserves have many vertices). */
-const boxed = (polys) => polys.map((q) => {
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const [x, y] of q[0]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
-  return { q, x0, y0, x1, y1 };
-});
-const inBoxed = (p, list) => list.some((b) => p[0] >= b.x0 && p[0] <= b.x1 && p[1] >= b.y0 && p[1] <= b.y1 && inPoly(p, b.q));
 const nearest = (p, pts) => pts.reduce((d, q) => Math.min(d, Math.hypot(p[0] - q[0], p[1] - q[1])), Infinity);
 
 /** Shoelace area of a projected ring, m². */
@@ -176,6 +187,43 @@ export function servedCatchments(network, catchments, k) {
 }
 
 /**
+ * The part of hexSites() that depends on the data only, not on served or placed hubs: the cells, the calibrated radius
+ * and, per cell, the distances, the knock-outs from data, the pressure flag and the data-edge flag. Compute it once per
+ * data load and pass it to hexSites(), so placing a hub only redoes the demand sums.
+ */
+export function hexBase(demand, context, sites) {
+  const { cells, proj } = hexCells(demand);
+  if (!cells.length) return { cells, proj, radius: { r: NETWORK_RADIUS_M, n: 0, calibrated: false, err: null }, info: [], pressured: [], hasPressureData: false };
+  const radius = calibrateRadius(cells, sites, proj);
+
+  const ped = shapes(context, proj, ['pedestrian_zone']).polys;
+  const quarter = shapes(context, proj, ['model_quarter']).polys;
+  const blocked = shapes({ features: ((context && context.features) || []).filter((f) => excludes(f.properties)) },
+    proj, ['protected', 'forest']).polys;
+  const water = shapes(context, proj, ['water']).polys;
+  const bike = shapes(context, proj, ['bike_main_route']).lines;
+  const junctions = shapes(context, proj, ['junction']).points;
+  const trucks = shapes(context, proj, ['truck_route']).lines; // the city's LKW-Routenplan: real even in the mock
+  const hull = convexHull(cells.flatMap((c) => c.corners));
+  const hullEdge = [hull.concat([hull[0]])];
+
+  // Parking pressure flag per cell: centre inside a model quarter or within 300 m of a pedestrian zone.
+  const nearPed = (p, q) => boxDist(p, boxOf(q[0])) <= PRESSURE_BUFFER_M && distToPoly(p, q) <= PRESSURE_BUFFER_M;
+  const pressured = cells.map((c) => quarter.some((q) => inPoly(c.xy, q)) || ped.some((q) => nearPed(c.xy, q)));
+  const info = cells.map((c) => ({
+    bike_route_m: bike.length ? distToLines(c.xy, bike) : null,
+    feeder_min: junctions.length ? nearest(c.xy, junctions) / 1000 : null, // proxy: straight-line km to the nearest junction (affine in drive time)
+    truck_route_m: trucks.length ? distToLines(c.xy, trucks) : null, // straight-line proxy of the drive distance
+    // Residents within 50 m, from the hex's own density: people / area × π·50².
+    neighbours_50m: c.people !== null && c.area > 0 ? (c.people / c.area) * Math.PI * 50 * 50 : null,
+    space: water.some((q) => inPoly(c.xy, q)) ? false : null,
+    allowed: blocked.some((q) => inPoly(c.xy, q)) ? false : null,
+    edge: outsideShare(distToLines(c.xy, hullEdge), radius.r) > MAX_OUTSIDE,
+  }));
+  return { cells, proj, radius, info, pressured, hasPressureData: ped.length + quarter.length > 0 };
+}
+
+/**
  * One stand-in site per hex, in the shape scoreSites() reads: { type, geometry, properties: { id, h3, ko, m } },
  * plus centre ([lon, lat]) and edge (true: catchment runs off the data, so the hex is not scored).
  * Knock-outs from data: centre inside a nature reserve, a Natura 2000 site or the city's forest → allowed false
@@ -186,23 +234,15 @@ export function servedCatchments(network, catchments, k) {
  * placed: hubs the user set on the map ([lon, lat], in the order set). Demand within r* of one counts as reached too,
  * and each gets `added`: the parcels/day within its r* that neither the network's hubs nor an earlier placed hub reach.
  * coverage: parcels/day reached by the network and the placed hubs together, of all parcels/day in the data.
+ * base: hexBase() of the same demand, context and sites, when the caller keeps it between calls.
  * @param {{ k: number, site_ids: string[], features: object[] } | null} [served]
  * @param {[number, number][]} [placed]
  */
-export function hexSites(demand, context, sites, served = null, placed = []) {
-  const { cells, proj } = hexCells(demand);
-  if (!cells.length) return { features: [], cells, radius: { r: NETWORK_RADIUS_M, n: 0, calibrated: false, err: null }, placed: [], coverage: { covered: 0, total: 0 } };
-  const radius = calibrateRadius(cells, sites, proj);
+export function hexSites(demand, context, sites, served = null, placed = [], base = hexBase(demand, context, sites)) {
+  const { cells, proj, radius, info, pressured, hasPressureData } = base;
+  if (!cells.length) return { features: [], cells, radius, placed: [], coverage: { covered: 0, total: 0 } };
   const r2 = radius.r * radius.r;
 
-  const ped = shapes(context, proj, ['pedestrian_zone']).polys;
-  const quarter = shapes(context, proj, ['model_quarter']).polys;
-  const blocked = boxed(shapes({ features: ((context && context.features) || []).filter((f) => excludes(f.properties)) },
-    proj, ['protected', 'forest']).polys);
-  const water = shapes(context, proj, ['water']).polys;
-  const bike = shapes(context, proj, ['bike_main_route']).lines;
-  const junctions = shapes(context, proj, ['junction']).points;
-  const trucks = shapes(context, proj, ['truck_route']).lines; // the city's LKW-Routenplan: real even in the mock
   const servedPolys = served ? shapes({ features: served.features }, proj).polys : [];
   const byNetwork = cells.map((c) => servedPolys.some((q) => inPoly(c.xy, q)));
   const hubs = placed.map((ll) => proj(ll));
@@ -213,14 +253,8 @@ export function hexSites(demand, context, sites, served = null, placed = []) {
     return { added: mine.reduce((a, c) => a + c.pd, 0), people: mine.reduce((a, c) => a + (c.people ?? 0), 0) };
   });
   const coverage = { covered: cells.reduce((a, c, j) => a + (open[j] ? 0 : c.pd), 0), total: cells.reduce((a, c) => a + c.pd, 0) };
-  const hull = convexHull(cells.flatMap((c) => c.corners));
-  const hullEdge = [hull.concat([hull[0]])];
 
-  // Parking pressure flag per cell: centre inside a model quarter or within 300 m of a pedestrian zone.
-  const pressured = cells.map((c) => quarter.some((q) => inPoly(c.xy, q)) || ped.some((q) => distToPoly(c.xy, q) <= PRESSURE_BUFFER_M));
-  const hasPressureData = ped.length + quarter.length > 0;
-
-  const features = cells.map((c) => {
+  const features = cells.map((c, i) => {
     let d = 0, dAll = 0, dp = 0, sx = 0, sy = 0;
     for (let j = 0; j < cells.length; j++) {
       const o = cells[j], dx = o.xy[0] - c.xy[0], dy = o.xy[1] - c.xy[1];
@@ -231,30 +265,28 @@ export function hexSites(demand, context, sites, served = null, placed = []) {
       if (pressured[j]) dp += o.pd;
     }
     const stem = d > 0 ? Math.hypot(sx / d - c.xy[0], sy / d - c.xy[1]) / 1000 : null;
-    const km = (pts) => (pts.length ? nearest(c.xy, pts) / 1000 : null);
+    const s = info[i];
     const m = {
       demand_2km: d,
       pressure: hasPressureData && d > 0 ? dp / d : null,
       stem_km: stem,
       barriers: null,
-      bike_route_m: bike.length ? distToLines(c.xy, bike) : null,
-      feeder_min: km(junctions), // proxy: straight-line km to the nearest junction (affine in drive time)
+      bike_route_m: s.bike_route_m,
+      feeder_min: s.feeder_min,
       feeder_sensitive_m: null,
-      truck_route_m: trucks.length ? distToLines(c.xy, trucks) : null, // straight-line proxy of the drive distance
+      truck_route_m: s.truck_route_m,
       manoeuvre: null, rent_m2: null, conv_eur: null, units: null, funding: null,
       available: null,
-      // Residents within 50 m, from the hex's own density: people / area × π·50².
-      neighbours_50m: c.people !== null && c.area > 0 ? (c.people / c.area) * Math.PI * 50 * 50 : null,
+      neighbours_50m: s.neighbours_50m,
       planning: null, synergy: null,
     };
     const ko = {
-      space: water.some((q) => inPoly(c.xy, q)) ? false : null,
+      space: s.space,
       feeder: null, building: null, power: null,
       reach: dAll > 0, // all demand: a hex whose parcels are already served is weak, not knocked out
-      allowed: inBoxed(c.xy, blocked) ? false : null,
+      allowed: s.allowed,
     };
-    const edge = outsideShare(distToLines(c.xy, hullEdge), radius.r) > MAX_OUTSIDE;
-    return { type: 'Feature', geometry: c.feature.geometry, properties: { id: c.id, h3: c.id, ko, m, centre: c.ll, edge } };
+    return { type: 'Feature', geometry: c.feature.geometry, properties: { id: c.id, h3: c.id, ko, m, centre: c.ll, edge: s.edge } };
   });
   return { features, cells, radius, placed: placedStats, coverage };
 }
@@ -419,12 +451,24 @@ export const MAX_MIXED_SHARE = 0.25;
  */
 export function hexGrid(cells) {
   if (cells.length < 2) return null;
-  const nnOf = cells.map((c) => cells.reduce((d, o) => (o === c ? d : Math.min(d, Math.hypot(o.xy[0] - c.xy[0], o.xy[1] - c.xy[1]))), Infinity));
+  const dist = (a, b) => Math.hypot(a.xy[0] - b.xy[0], a.xy[1] - b.xy[1]);
+  // Square buckets of side s: every cell within s of c sits in the 3 × 3 buckets around c's own, so the search stays
+  // local instead of comparing all pairs (thousands of hexes).
+  const bucketed = (s) => {
+    const at = (c) => [Math.floor(c.xy[0] / s), Math.floor(c.xy[1] / s)], b = new Map();
+    cells.forEach((c, i) => { const k = at(c).join(); if (!b.has(k)) b.set(k, []); b.get(k).push(i); });
+    return (c) => { const [x, y] = at(c), out = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(b.get(`${x + i},${y + j}`) ?? [])); return out; };
+  };
+  const s = 2 * Math.sqrt(median(cells.map((c) => c.area))); // > 1.5 × the spacing of a hex grid (≈ 1.07 √area)
+  const around = bucketed(s);
+  const nnOf = cells.map((c, i) => {
+    const d = Math.min(...around(c).filter((j) => j !== i).map((j) => dist(c, cells[j])));
+    return d <= s ? d : cells.reduce((m, o) => (o === c ? m : Math.min(m, dist(c, o))), Infinity); // isolated: search all
+  });
   const nn = median(nnOf);
+  const near = bucketed(Math.max(s, 1.5 * nn));
   const pairs = [];
-  for (let i = 0; i < cells.length; i++) for (let j = i + 1; j < cells.length; j++) {
-    if (Math.hypot(cells[i].xy[0] - cells[j].xy[0], cells[i].xy[1] - cells[j].xy[1]) <= 1.5 * nn) pairs.push([cells[i].id, cells[j].id]);
-  }
+  cells.forEach((c, i) => { for (const j of near(c)) if (j > i && dist(c, cells[j]) <= 1.5 * nn) pairs.push([c.id, cells[j].id]); });
   const parents = new Map();
   for (const c of cells) {
     const k = h3Parent(c.id, H3_RES - 1);
@@ -440,8 +484,8 @@ export function hexGrid(cells) {
  *  same:    median score step between adjacent hexes, against the width of one colour class.
  *  coarser: the 7 hexes of each res-8 parent, merged: share of parents whose children span two or more colour
  *           classes, and their median score spread. A high share means a coarser grid would blur the pattern.
- * Verdict: keep res 9 when one level finer drops below MIN_CENSUS_CELLS and one level coarser mixes classes in at
- * least MAX_MIXED_SHARE of cells.
+ * Verdict: a level fits when one level finer drops below MIN_CENSUS_CELLS and one level coarser mixes classes in at
+ * least MAX_MIXED_SHARE of cells. too_fine: the level in use is itself below MIN_CENSUS_CELLS (level 10 is, by choice).
  */
 export function resolutionCheck(grid, results, breaks) {
   if (!grid || !breaks) return null;
@@ -471,6 +515,7 @@ export function resolutionCheck(grid, results, breaks) {
     coarser_mixed: coarserMixed,
     coarser_spread: median(spread),
     class_width: median(breaks.slice(1).map((b, i) => b - breaks[i])),
+    too_fine: cellsPerHex < MIN_CENSUS_CELLS,
     finer_too_fine: cellsPerHex / H3_APERTURE < MIN_CENSUS_CELLS,
     coarser_blurs: coarserMixed !== null && coarserMixed >= MAX_MIXED_SHARE,
   };

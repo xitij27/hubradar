@@ -2,7 +2,7 @@
 import { useMemo } from 'react'
 import { PROFILES, robustness, scoreSites } from '@/lib/scoring.js'
 import { EVIDENCE, PARTICIPATION, breakEvenCurve, monteCarlo, run, siteScenario, whatItTakes } from '@/lib/model.js'
-import { hexGrid, hexSites, resolutionCheck, scoreHexes, servedCatchments } from '@/lib/suitability.js'
+import { hexBase, hexGrid, hexSites, resolutionCheck, scoreHexes, servedCatchments } from '@/lib/suitability.js'
 import type { FeatureCollection } from 'geojson'
 import type { Site } from '@/data'
 
@@ -76,12 +76,18 @@ export function useSuitability(
   placed: [number, number][] = [],
 ) {
   const served = useMemo(() => servedCatchments(network, catchments, k), [network, catchments, k])
-  const base = useMemo(() => {
+  // the data-only part (distances, knock-outs, grid) once per data load; a placed hub only redoes the demand sums
+  const fixed = useMemo(() => {
     if (!demand || !sites) return null
-    const hs = hexSites(demand, context, sites, served, placed)
+    const hb = hexBase(demand, context, sites)
+    return { hb, grid: hexGrid(hb.cells), centres: new Map<string, [number, number]>(hb.cells.map((c: { id: string; ll: [number, number] }) => [c.id, c.ll])) }
+  }, [demand, context, sites])
+  const base = useMemo(() => {
+    if (!fixed) return null
+    const hs = hexSites(demand, context, sites, served, placed, fixed.hb)
     if (!hs.features.length) return null
-    return { ...hs, grid: hexGrid(hs.cells), centres: new Map<string, [number, number]>(hs.cells.map((c: { id: string; ll: [number, number] }) => [c.id, c.ll])) }
-  }, [demand, context, sites, served, placed])
+    return { ...hs, grid: fixed.grid, centres: fixed.centres }
+  }, [fixed, demand, context, sites, served, placed])
   return useMemo<Suitability | null>(() => {
     if (!base) return null
     const s = scoreHexes(base.features, weights)

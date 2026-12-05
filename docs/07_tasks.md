@@ -39,7 +39,7 @@ Accept when:
 Read: `docs/05_pipeline.md` (02, 03 catchments), `docs/02_data_contract.md`.
 
 Do:
-- `02_demand.py`: H3 res-9 demand grid calibrated to 5,200 parcels/day in Hamm-Mitte.
+- `02_demand.py`: H3 res-10 demand grid (res 9 until contract v1.7) calibrated to 5,200 parcels/day in Hamm-Mitte.
 - Catchment part of `03_access.py`: 1/2/3 km bike-network catchments and the metrics `demand_2km`, `people_2km`, `biz_2km`, `pressure`, `stem_km`, `barriers`, `bike_route_m`, `neighbours_50m`.
 - Context layers for the map (pedestrian zone, model quarters, bike routes, water, protected, simplified streets).
 

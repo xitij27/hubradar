@@ -372,9 +372,16 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
               <Marker key={`new-hub-${i}`} longitude={h.ll[0]} latitude={h.ll[1]} anchor="left" offset={[-13, 0]} style={{ zIndex: 3, pointerEvents: 'none' }}>
                 <span className="flex items-center gap-1.5">
                   <span aria-hidden className="num grid size-[26px] place-items-center rounded-full border-[1.5px] border-dashed border-ink bg-paper text-[0.75rem] font-bold">+{i + 1}</span>
-                  <span className="flex flex-col border border-ink bg-paper px-1.5 py-0.5 text-[0.75rem] leading-tight text-ink">
-                    <b>{fill(t.hubName, { n: i + 1 })}</b>
-                    <span className="num">{fill(t.hubAdds, { pd: num(lang, h.added) })}</span>
+                  <span className="flex items-stretch border border-ink bg-paper text-[0.75rem] leading-tight text-ink">
+                    <span className="flex flex-col px-1.5 py-0.5">
+                      <b>{fill(t.hubName, { n: i + 1 })}</b>
+                      <span className="num">{fill(t.hubAdds, { pd: num(lang, h.added) })}</span>
+                    </span>
+                    {/* the marker ignores the pointer so the map stays draggable under the tag; only the × takes clicks */}
+                    <Button type="button" variant="ghost" size="icon" className="pointer-events-auto h-auto w-6 border-0 border-l border-l-ink"
+                      aria-label={fill(t.hubRemove, { n: i + 1 })} title={fill(t.hubRemove, { n: i + 1 })} onClick={() => onRemoveHub(i)}>
+                      <X aria-hidden className="size-3.5" />
+                    </Button>
                   </span>
                 </span>
               </Marker>
@@ -600,7 +607,7 @@ function SuitLegend({ suit, sites, lang, t }: { suit: Suitability; sites: Site[]
           <Explain working={
             <span className="flex flex-col gap-1">
               <span className="font-semibold">{fill(t.lgHexSize, { res: rc.res, across: across!, area: num(lang, rc.area_m2 / 1e6, 2) })}</span>
-              <span>{fill(rc.finer_too_fine ? t.explainHexFiner : t.explainHexFinerOk, { cells: num(lang, rc.census_cells, 1), finer: num(lang, rc.finer_census_cells, 1) })}</span>
+              <span>{fill(rc.too_fine ? t.explainHexTooFine : rc.finer_too_fine ? t.explainHexFiner : t.explainHexFinerOk, { cells: num(lang, rc.census_cells, 1), finer: num(lang, rc.finer_census_cells, 1) })}</span>
               {rc.neighbour_step !== null && <span>{fill(t.explainHexSame, { step: num(lang, rc.neighbour_step, 1), width: num(lang, rc.class_width ?? 0, 1) })}</span>}
               {rc.coarser_mixed !== null && (
                 <span>{fill(rc.coarser_blurs ? t.explainHexCoarserBlurs : t.explainHexCoarserOk, {

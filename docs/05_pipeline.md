@@ -97,7 +97,7 @@ Newer plan? The city's dataset "Lkw-Routenplan der Stadt Hamm" on geoportal.ruhr
 
 ## 02_demand.py (A2)
 
-1. Assign population points and POIs to H3 resolution-9 cells (`h3.latlng_to_cell(lat, lon, 9)`).
+1. Assign population points and POIs to H3 resolution-10 cells (`h3.latlng_to_cell(lat, lon, config.H3_RES)`, `H3_RES = 10` since contract v1.7).
 2. Calibrate on Hamm-Mitte: `total = 4000 × 1.30 = 5200` parcels/day.
    - `rate_pop = (0.50 + 0.05) × total / people_mitte` (B2C + C2C by population)
    - `rate_poi = 0.45 × total / pois_mitte` (B2B by business POIs)
