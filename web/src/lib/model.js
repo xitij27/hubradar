@@ -23,7 +23,7 @@ export const DEFAULTS = Object.freeze({
   sub: 0,      // subsidy share of site investment, 0..1
   co2p: 4,     // g CO2e saved per bike parcel (IML Herne 2022 p. 29: 17 km mean depot distance, HBEFA 3.3)
   co2b: 204,   // g CO2e per bike tour for charging: 20 km x 25 Wh/km x 0.408 kg/kWh (IML p. 30)
-  H: 7,        // horizon in years
+  H: 5,        // horizon in years: IHK handbook scenarios run 5 years; leases 2-5 years (docs/03_scoring.md)
 });
 
 // "Numbers from" presets on the brief page.

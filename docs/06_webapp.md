@@ -75,12 +75,12 @@ Click a site → select; click it again (map or ranking) or use the × in the si
 2. Score (big) and rank; "why" bars per criterion grouped by dimension: points vs max (missing values marked).
 3. Strengths (top 3) and weaknesses (top 3) as plain sentences using criterion labels and values.
 4. Knock-out checklist with ✓ / ✗ / ? per `KO_LABELS`.
-5. Economics for this site (`run(siteScenario(site, state.scenario))`): € per parcel (big, red if extra cost, blue if saving), per year, over 7 years, bike parcels/day, bikes and riders, van rounds replaced, kg CO₂e per year and over 7 years (IML method), and "What it would take" (`whatItTakes`). Optional: chance of break-even from `monteCarlo`, labelled "assumption ranges".
+5. Economics for this site (`run(siteScenario(site, state.scenario))`): € per parcel (big, red if extra cost, blue if saving), per year, over 5 years, bike parcels/day, bikes and riders, van rounds replaced, kg CO₂e per year and over 5 years (IML method), and "What it would take" (`whatItTakes`). Optional: chance of break-even from `monteCarlo`, labelled "assumption ranges".
 6. Note (EN/DE) and source. Buttons: "Pin to compare", "Zoom to".
 
 ## Compare tray
 
-Table for up to 4 pinned sites: score, the four dimension sub-scores, € per parcel, 7-year net, CO₂ over 7 years, strengths and weaknesses. This table is what goes on the "top 3–4 sites" slide.
+Table for up to 4 pinned sites: score, the four dimension sub-scores, € per parcel, 5-year net, CO₂ over 5 years, strengths and weaknesses. This table is what goes on the "top 3–4 sites" slide.
 
 ## i18n
 

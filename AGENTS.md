@@ -127,7 +127,7 @@ VS Code: the same commands exist as tasks (Terminal → Run Task).
 
 - The web app loads **real** data and ranks the 5 best hexes (contract v1.8: no candidate list); knocked-out hexes are greyed and never ranked; placing a hub moves the list on.
 - Moving a weight slider re-ranks live.
-- The site card shows score breakdown, top 3 strengths and weaknesses, economics incl. 7-year totals and "what it would take".
+- The site card shows score breakdown, top 3 strengths and weaknesses, economics incl. 5-year totals and "what it would take".
 - Works offline from a local copy (fallback basemap) and online at a deployed URL.
 
 ## Glossary (EN / DE)

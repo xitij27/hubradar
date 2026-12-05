@@ -4,7 +4,7 @@ Implemented in `web/src/lib/model.js` (tested; identical to the calculator on th
 
 ## What it answers
 
-What does it cost per parcel, per year and over 7 years if bike-suitable parcels move from vans to cargo bikes via one shared hub, and what would it take to break even?
+What does it cost per parcel, per year and over 5 years if bike-suitable parcels move from vans to cargo bikes via one shared hub, and what would it take to break even?
 
 A micro-hub creates no new revenue; it re-organises the last mile (ICEM). It pays only if the vans and drivers it replaces cost more than the riders, bikes and site it adds.
 
@@ -51,7 +51,7 @@ For a site in the app: `siteScenario(feature, scenario)` sets `D = m.demand_2km`
 | `sub` | 0 | subsidy share of site investment | IHK scenarios: 0.65; ISEK hopes 0.8; Herne planned no subsidy (IML p. 26) |
 | `co2p` | 4 | g CO₂e saved per bike parcel | Fraunhofer IML Herne 2022 p. 29 (17 km mean depot distance, HBEFA 3.3) |
 | `co2b` | 204 | g CO₂e per bike tour for charging | IML p. 30: 20 km × 25 Wh/km × 0.408 kg/kWh |
-| `H` | 7 | horizon in years | mentor note "Nachhaltigkeit 7 Jahre" |
+| `H` | 5 | horizon in years | IHK handbook scenarios run five years (`01_context.md`); leases 2–5 years (`03_scoring.md`). Replaces 7, an example from a mentor note |
 
 Presets: `EVIDENCE.icem` ("Hamm 2018") and `EVIDENCE.bench` ("IML 2022", the app's default since 4 Dec 2026): pb 120, pv 180 and an existing building from Fraunhofer IML Herne 2022 (pp. 16, 25, 29); s 0.30 and M 21,000 from the IHK handbook 2019, because the Herne report gives no figure for them. Participation presets: DPD alone 0.19, two carriers 0.40, four carriers 0.75, all 1.0.
 

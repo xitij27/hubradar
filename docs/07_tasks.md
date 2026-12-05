@@ -77,7 +77,7 @@ Do:
 - Order: map with sites → ranking list with weights → site card with economics → catchments and context → compare tray → network and tour toggles → offline fallback → EN/DE → deploy.
 
 Accept when:
-- [ ] With mock data: moving a weight slider re-ranks live; a knock-out site is greyed; the card shows why bars, strengths/weaknesses, economics incl. 7-year totals and "what it would take".
+- [ ] With mock data: moving a weight slider re-ranks live; a knock-out site is greyed; the card shows why bars, strengths/weaknesses, economics incl. 5-year totals and "what it would take".
 - [ ] Switching `web/public/data/` to real files needs no code change.
 - [ ] Works with Wi-Fi off (fallback basemap, `npm run preview`) and at a Vercel URL.
 - [ ] `npm run build` passes (no TypeScript errors).

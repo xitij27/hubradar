@@ -55,8 +55,8 @@ test('Break-even curves', () => {
 
 test('Horizon totals are annual values times H', () => {
   const r = run(icem);
-  assert.equal(r.netH, r.net * 7);
-  assert.equal(r.co2tH, r.co2t * 7);
+  assert.equal(r.netH, r.net * 5);
+  assert.equal(r.co2tH, r.co2t * 5);
 });
 
 test('siteScenario uses the site demand and no extra growth', () => {

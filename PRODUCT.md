@@ -30,7 +30,7 @@ Every site carries its own cost per parcel and a "what it would take" to break e
 ## Capabilities and Constraints
 
 - Two-stage ranking in `web/src/lib/scoring.js` (tested, used unchanged): knock-outs (pass / to verify / fail), then a 0–100 score over four dimensions (demand & bike productivity, feeder access & network, cost & economics, city fit & availability), weighted by four sliders that start at the balanced weights.
-- Economics in `web/src/lib/model.js` (tested, used unchanged): € per parcel, per year and over 7 years, riders and bikes, van rounds and CO₂ avoided, what it would take, break-even curve, Monte Carlo chance of breaking even.
+- Economics in `web/src/lib/model.js` (tested, used unchanged): € per parcel, per year and over 5 years, riders and bikes, van rounds and CO₂ avoided, what it would take, break-even curve, Monte Carlo chance of breaking even.
 - Map: candidate sites, 1/2/3 km bike catchments, parcel demand grid, city context, best 1/2/3-hub network, a synthetic example tour (bike vs van).
 - German and English; **German is the default** (confirmed). Numbers via `Intl.NumberFormat` (`de-DE` / `en-GB`).
 - Must work offline (fallback basemap) and from a Vercel URL; at 1280 px and at 390 px.
