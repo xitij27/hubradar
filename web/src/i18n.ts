@@ -3,7 +3,7 @@
 export type Lang = 'de' | 'en'
 
 const de = {
-  appName: 'Hamm Hub',
+  appName: 'Hub Radar',
   subtitle: 'Standortplan für geteilte Mikro-Hubs · Innenstadt Hamm',
   dataAsOf: 'Datenstand {date}',
   language: 'Sprache',
@@ -279,7 +279,7 @@ const de = {
   ttTruckLimOsm: 'Eintrag in OpenStreetMap, nicht mit den Schildern vor Ort abgeglichen: Einträge können fehlen oder veraltet sein.',
   ttTruckLimDot: 'Der Punkt markiert die Mitte des Straßenabschnitts, nicht den Standort des Schildes.',
   ttTruckLimMissing: 'Nicht als Sperre gezählt: „nur Anliegerverkehr“ (hgv=destination), „nur Lieferverkehr“ (hgv=delivery), „nur Land- bzw. Forstwirtschaft“ (hgv=agricultural, forestry), zeitlich begrenzte Verbote und Höhen oder Gewichte ohne Zahl (z. B. „default“).',
-  tbTitle: 'Hamm Hub · Standortplan',
+  tbTitle: 'Hub Radar · Standortplan',
   tbWeighting: 'Gewichtung',
   tbData: 'Datenstand',
   tbScale: 'Maßstab ca.',
@@ -306,7 +306,7 @@ const de = {
 export type Dict = { [K in keyof typeof de]: string }
 
 const en: Dict = {
-  appName: 'Hamm Hub',
+  appName: 'Hub Radar',
   subtitle: 'Site plan for shared micro-hubs · Hamm city centre',
   dataAsOf: 'Data as of {date}',
   language: 'Language',
@@ -582,7 +582,7 @@ const en: Dict = {
   ttTruckLimOsm: 'An OpenStreetMap entry, not checked against the signs on site: entries can be missing or out of date.',
   ttTruckLimDot: 'The dot marks the middle of the road section, not where the sign stands.',
   ttTruckLimMissing: 'Not counted as closed: "local traffic only" (hgv=destination), "deliveries only" (hgv=delivery), "farming or forestry only" (hgv=agricultural, forestry), bans limited to certain hours, and heights or weights without a number (e.g. "default").',
-  tbTitle: 'Hamm Hub · Site plan',
+  tbTitle: 'Hub Radar · Site plan',
   tbWeighting: 'Weighting',
   tbData: 'Data as of',
   tbScale: 'Scale approx.',

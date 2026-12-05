@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>
+    .hex { fill: #1a1a1a; stroke: #1a1a1a }
+    .h { fill: #fff }
+    .dot { fill: #f2bdb6 }
+    @media (prefers-color-scheme: dark) {
+      .hex { fill: #fff; stroke: #fff }
+      .h { fill: #1f2024 }
+      .dot { fill: #a8474f }
+    }
+  </style>
+  <polygon class="hex" stroke-width="4" stroke-linejoin="round" points="32,5.3 55.1,18.6 55.1,45.4 32,58.7 8.9,45.4 8.9,18.6"/>
+  <path class="h" d="M16 16h7.5v11.7h17V16H48v32h-7.5V36.3h-17V48H16z"/>
+  <rect class="dot" x="27.7" y="27.7" width="8.6" height="8.6"/>
+</svg>

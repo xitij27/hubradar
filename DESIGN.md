@@ -1,5 +1,5 @@
 ---
-name: Hamm Hub
+name: Hub Radar
 description: Shared micro-hub site planning for Hamm, drawn as a Bebauungsplan sheet.
 colors:
   table: "#e9e9e4"
@@ -55,7 +55,7 @@ typography:
     fontSize: "1.375rem"
     fontWeight: 700
     lineHeight: 1
-    letterSpacing: "0.24em"
+    letterSpacing: "0.08em"
   body:
     fontFamily: "Barlow Semi Condensed, system-ui, sans-serif"
     fontSize: "0.9375rem"
@@ -188,13 +188,13 @@ components:
     padding: "2px 6px"
 ---
 
-# Design System: Hamm Hub
+# Design System: Hub Radar
 
 ## Overview
 
 **Creative North Star: "The Bebauungsplan Sheet"**
 
-Hamm Hub is drawn as a German land-use plan drawn to the Planzeichenverordnung. The screen is one plan sheet: paper inside a double frame, lying on a grey drafting table. Sites are plan entries in plan notation: hexagon Planzeichen carrying their rank (the areas are hexes), each with a Nutzungsschablone (the plan's ruled key-value tag). The selected site's 2 km bike catchment is drawn as the plan's thick dashed Geltungsbereich. The basemap is redrawn in PlanZV colours: rose Wohnbaufläche, hatched Gewerbe and rail land, green Grünfläche, blue water. Below the drawing field, as on a real sheet, sit the Planzeichenerklärung (legend) and the Schriftfeld (title block) with its Maßstabsleiste.
+Hub Radar is drawn as a German land-use plan drawn to the Planzeichenverordnung. The screen is one plan sheet: paper inside a double frame, lying on a grey drafting table. Sites are plan entries in plan notation: hexagon Planzeichen carrying their rank (the areas are hexes), each with a Nutzungsschablone (the plan's ruled key-value tag). The selected site's 2 km bike catchment is drawn as the plan's thick dashed Geltungsbereich. The basemap is redrawn in PlanZV colours: rose Wohnbaufläche, hatched Gewerbe and rail land, green Grünfläche, blue water. Below the drawing field, as on a real sheet, sit the Planzeichenerklärung (legend) and the Schriftfeld (title block) with its Maßstabsleiste.
 
 The density is a planner's working sheet, not a pitch slide: three columns of ruled tables, meters and key-value rows, every figure set in technical lettering and every computed figure one hover away from its working. Structure comes from 1 px ink rules alone. There is no radius, no box shadow and no tinted card. Colour carries data only. Every hue is a PlanZV fill or a money status; the chrome is ink on paper.
 
@@ -256,7 +256,7 @@ Ink and paper carry the whole interface. The few hues are borrowed from the Plan
 - **Display** (700, 3.25rem, 1.02): The hero € per parcel figure in the site entry, coloured cost or saving. Proportional figures.
 - **Display Score** (700, 2.5rem, 1): The site's points beside the hero figure, followed by "/ 100" in ink-2. Proportional figures.
 - **Headline** (700, 1.375rem, 1.25, balanced wrap): The open site's name in the entry header.
-- **Wordmark** (700, 1.375rem, 1, 0.24em, uppercase): HAMM HUB in the header strip. It appears there only.
+- **Wordmark** (700, 1.375rem, 1, 0.08em, uppercase): HUB RADAR in the header strip, led by the 24 px hex mark from the favicon and followed by a hairline rule before the subtitle. It appears there only.
 - **Body** (400, 0.9375rem, 1.4): The base size for ranking and compare tables, economics rows and notes. Notes are capped at 60ch.
 - **Body Small** (400, 0.875rem): Metadata, slider labels, strengths and weaknesses, and the layer toolbar.
 - **Caption** (400, 0.8125rem, 1.375): The legend band, the Schriftfeld, tooltips, the map Nutzungsschablone and footnotes in ink-2.

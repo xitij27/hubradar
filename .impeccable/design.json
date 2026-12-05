@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-04T17:46:51+00:00",
-  "title": "Design System: Hamm Hub",
+  "title": "Design System: Hub Radar",
   "extensions": {
     "colorMeta": {
       "table": {
@@ -411,7 +411,7 @@
       },
       "wordmark": {
         "displayName": "Wordmark",
-        "purpose": "HAMM HUB in the header strip only; uppercase."
+        "purpose": "HUB RADAR in the header strip only; uppercase."
       },
       "body": {
         "displayName": "Body",
@@ -647,7 +647,7 @@
       "kind": "custom",
       "refersTo": "",
       "description": "Title block below the drawing field: title, weighting, data date, scale with alternating ink/paper bar. Folds to one inline line when the legend is closed or the compare tray shows its table.",
-      "html": "<dl class=\"ds-tb\"><dt class=\"t\">Hamm Hub · Standortplan</dt><dt>Gewichtung</dt><dd>Ausgewogen</dd><dt>Daten</dt><dd>04.12.2026 <span>(Testdaten)</span></dd><dt class=\"last\">Maßstab</dt><dd class=\"last\"><span class=\"n\">1 : 12.500</span><span class=\"ds-bar\"><span></span><span></span><span></span><span></span></span><span class=\"n m\">500 m</span></dd></dl>",
+      "html": "<dl class=\"ds-tb\"><dt class=\"t\">Hub Radar · Standortplan</dt><dt>Gewichtung</dt><dd>Ausgewogen</dd><dt>Daten</dt><dd>04.12.2026 <span>(Testdaten)</span></dd><dt class=\"last\">Maßstab</dt><dd class=\"last\"><span class=\"n\">1 : 12.500</span><span class=\"ds-bar\"><span></span><span></span><span></span><span></span></span><span class=\"n m\">500 m</span></dd></dl>",
       "css": "font-family:'Barlow Semi Condensed',system-ui,sans-serif;.ds-tb{display:grid;grid-template-columns:auto 1fr;width:252px;margin:0;border:1px solid #1a1a1a;font-size:0.8125rem;color:#1a1a1a;}.ds-tb dt,.ds-tb dd{margin:0;padding:4px 12px;border-bottom:1px solid #1a1a1a;}.ds-tb dt{color:#5d5d5d;border-right:1px solid #1a1a1a;}.ds-tb dt.t{grid-column:span 2;color:#1a1a1a;font-weight:700;border-right:0;padding:6px 12px;}.ds-tb .last{border-bottom:0;}.ds-tb dd span{color:#5d5d5d;}.ds-tb .n{color:#1a1a1a;font-variant-numeric:tabular-nums;}.ds-tb .m{font-size:0.6875rem;margin-left:6px;}.ds-bar{display:inline-flex;width:80px;height:6px;margin-top:4px;border:1px solid #1a1a1a;vertical-align:bottom;}.ds-bar span{flex:1;background:#1a1a1a;}.ds-bar span:nth-child(even){background:#fdfdfb;}"
     },
     {
@@ -661,7 +661,7 @@
   ],
   "narrative": {
     "northStar": "The Bebauungsplan Sheet",
-    "overview": "**Creative North Star: \"The Bebauungsplan Sheet\"**\n\nHamm Hub is drawn as a German land-use plan drawn to the Planzeichenverordnung. The screen is one plan sheet: paper inside a double frame, lying on a grey drafting table. Sites are plan entries in plan notation: circle Planzeichen carrying their rank, each with a Nutzungsschablone (the plan's ruled key-value tag). The selected site's 2 km bike catchment is drawn as the plan's thick dashed Geltungsbereich. The basemap is redrawn in PlanZV colours: rose Wohnbaufläche, hatched Gewerbe and rail land, green Grünfläche, blue water. Below the drawing field, as on a real sheet, sit the Planzeichenerklärung (legend) and the Schriftfeld (title block) with its Maßstabsleiste.\n\nThe density is a planner's working sheet, not a pitch slide: three columns of ruled tables, meters and key-value rows, every figure set in technical lettering and every computed figure one hover away from its working. Structure comes from 1 px ink rules alone. There is no radius, no box shadow and no tinted card. Colour carries data only. Every hue is a PlanZV fill or a money status; the chrome is ink on paper.\n\nThe system is light only, set by where it is used: planners at office desks in daylight and a jury in front of a projector. It deliberately refuses the category default of a white GIS dashboard with blue dots, soft cards and KPI tiles.",
+    "overview": "**Creative North Star: \"The Bebauungsplan Sheet\"**\n\nHub Radar is drawn as a German land-use plan drawn to the Planzeichenverordnung. The screen is one plan sheet: paper inside a double frame, lying on a grey drafting table. Sites are plan entries in plan notation: circle Planzeichen carrying their rank, each with a Nutzungsschablone (the plan's ruled key-value tag). The selected site's 2 km bike catchment is drawn as the plan's thick dashed Geltungsbereich. The basemap is redrawn in PlanZV colours: rose Wohnbaufläche, hatched Gewerbe and rail land, green Grünfläche, blue water. Below the drawing field, as on a real sheet, sit the Planzeichenerklärung (legend) and the Schriftfeld (title block) with its Maßstabsleiste.\n\nThe density is a planner's working sheet, not a pitch slide: three columns of ruled tables, meters and key-value rows, every figure set in technical lettering and every computed figure one hover away from its working. Structure comes from 1 px ink rules alone. There is no radius, no box shadow and no tinted card. Colour carries data only. Every hue is a PlanZV fill or a money status; the chrome is ink on paper.\n\nThe system is light only, set by where it is used: planners at office desks in daylight and a jury in front of a projector. It deliberately refuses the category default of a white GIS dashboard with blue dots, soft cards and KPI tiles.",
     "keyCharacteristics": [
       "Plan paper in a double ink frame on drafting-table grey; light only.",
       "1 px ink rules divide everything; 0 radius, no box shadows.",
