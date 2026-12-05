@@ -48,8 +48,8 @@ export function BreakEvenChart({ lang, t, curve, pb }: { lang: Lang; t: Dict; cu
   const summary = be === null ? t.curveNoBe : fill(t.curveBe, { pb: be })
 
   return (
-    <figure className="mt-3">
-      <figcaption className="mb-1 text-sm font-semibold">{t.curveTitle}</figcaption>
+    <figure className="mt-4">
+      <figcaption className="mb-1.5 text-meta font-medium">{t.curveTitle}</figcaption>
       <div className="relative">
         <svg
           viewBox={`0 0 ${W} ${H}`} className="block w-full touch-none" role="img" tabIndex={0}
@@ -62,7 +62,7 @@ export function BreakEvenChart({ lang, t, curve, pb }: { lang: Lang; t: Dict; cu
           </defs>
           {g.ticks.map((v) => (
             <g key={v}>
-              <line x1={ML} x2={W - MR} y1={g.sy(v)} y2={g.sy(v)} stroke={v === 0 ? 'var(--ink)' : 'var(--rule)'} strokeWidth={1} />
+              <line x1={ML} x2={W - MR} y1={g.sy(v)} y2={g.sy(v)} stroke={v === 0 ? 'var(--ink)' : 'var(--hair)'} strokeWidth={1} />
               <text x={ML - 6} y={g.sy(v)} dy="0.32em" textAnchor="end" className="num fill-ink-2 text-[11px]">{num(lang, v, 2)}</text>
             </g>
           ))}
@@ -89,21 +89,21 @@ export function BreakEvenChart({ lang, t, curve, pb }: { lang: Lang; t: Dict; cu
         </svg>
         {hover !== null && (
           <div
-            className="pointer-events-none absolute top-0 border border-ink bg-paper px-2 py-1 text-[0.8125rem] whitespace-nowrap"
+            className="pointer-events-none absolute top-0 rounded-sm border border-ink/80 bg-paper px-2 py-1 text-caption whitespace-nowrap"
             style={{ left: `${(g.sx(xs[hover]) / W) * 100}%`, transform: `translateX(${xs[hover] > 150 ? '-105%' : '5%'})` }}
           >
             <span className="num font-bold">{eur(lang, ys[hover], 2, true)}</span> <span className="text-ink-2">· {xs[hover]} {t.pbLabel}</span>
           </div>
         )}
       </div>
-      <p className="mt-1 text-sm">{summary}</p>
-      <details className="mt-1 text-sm">
-        <summary className="cursor-pointer text-ink-2 underline underline-offset-2">{t.curveTable}</summary>
+      <p className="mt-1.5 text-meta">{summary}</p>
+      <details className="mt-1 text-meta">
+        <summary className="w-fit cursor-pointer rounded-xs text-ink-2 underline decoration-ink-3 underline-offset-2 hover:text-ink">{t.curveTable}</summary>
         <table className="mt-1 w-full text-left">
-          <thead><tr className="border-b border-ink text-xs text-ink-2"><th className="py-0.5 font-semibold">{t.pbLabel}</th><th className="py-0.5 text-right font-semibold">{t.tipEur}</th></tr></thead>
+          <thead><tr className="border-b border-line text-caption text-ink-2"><th className="py-1 font-normal">{t.pbLabel}</th><th className="py-1 text-right font-normal">{t.tipEur}</th></tr></thead>
           <tbody>
             {xs.map((x, i) => (x % 20 === 0 ? (
-              <tr key={x} className="border-b border-rule"><td className="num py-0.5">{x}</td><td className="num py-0.5 text-right">{eur(lang, ys[i], 2, true)}</td></tr>
+              <tr key={x} className="border-b border-hair"><td className="num py-0.5">{x}</td><td className="num py-0.5 text-right">{eur(lang, ys[i], 2, true)}</td></tr>
             ) : null))}
           </tbody>
         </table>

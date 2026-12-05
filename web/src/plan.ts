@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 import { PROFILES } from '@/lib/scoring.js'
 import { EVIDENCE, PARTICIPATION, breakEvenCurve, monteCarlo, run, siteScenario, whatItTakes } from '@/lib/model.js'
-import { hexBase, hexGrid, hexSites, pickHexes, pickRobustness, plotsNear, profilePicks, resolutionCheck, scoreHexes, streetNear } from '@/lib/suitability.js'
+import { hexBase, hexGrid, hexSites, pickHexes, pickRobustness, plotsNear, profilePicks, projector, resolutionCheck, scoreHexes, streetNear } from '@/lib/suitability.js'
 import type { FeatureCollection } from 'geojson'
 import type { Meta, Site } from '@/data'
 import { fill, type Dict } from '@/i18n'
@@ -16,6 +16,8 @@ export type Contribution = { key: string; dim: Dim; value: number | null; norm: 
 export type Result = {
   id: string; ko: 'pass' | 'verify' | 'fail'; score: number | null; rank: number | null
   contributions: Contribution[]; strengths: string[]; weaknesses: string[]
+  /** share of scored hexes with a lower score (lib/suitability.js scoreHexes `pct`); set for a hex outside the ranking */
+  pct?: number | null
 }
 export type Econ = ReturnType<typeof run>
 export type Robust = Record<string, { ranks: Record<string, number | null>; robust: boolean }>
@@ -29,36 +31,59 @@ export const scenarioInput = (s: Scenario) => ({ ...EVIDENCE[s.evidence], c: PAR
 /** Hexes in the ranking (user's choice, 5 Dec 2026). */
 export const PICKS = 5
 
-type Pick = { id: string; result: Result; feature: { properties: { centre: [number, number]; ko: Site['properties']['ko']; m: Site['properties']['m'] } }; xy: number[] }
+type Pick = { id: string; result: Result; feature: { properties: { id: string; centre: [number, number]; ko: Site['properties']['ko']; m: Site['properties']['m'] } }; xy: number[] }
+
+/** A hex as a site in the shape the entry, map and compare tray read: named after the nearest major street, with the plots
+ *  around it. Plot fields (area, owner, notes) are unknown for a hex and stay empty. */
+function hexSite(p: Pick, context: FeatureCollection | null, t: Dict): Site {
+  const ll = p.feature.properties.centre, street = streetNear(context, ll)
+  return {
+    type: 'Feature', geometry: { type: 'Point', coordinates: ll },
+    properties: {
+      id: p.id, name: street ? fill(t.hexNear, { street }) : fill(t.hexAt, { lat: ll[1].toFixed(4), lon: ll[0].toFixed(4) }),
+      type: 'hex', status: 'idea', area_m2: null, owner: null, source: '', note_en: '', note_de: '', coord_verified: false,
+      ko: p.feature.properties.ko, m: p.feature.properties.m, plots: plotsNear(context, ll),
+    },
+  }
+}
 
 /**
  * The ranking: the PICKS best hexes under the current weights, at least the reach radius apart (pickHexes), as sites in
  * the shape the list, entry, map and compare tray read. Scores, strengths and weaknesses are the heat map's, so the list
  * agrees with the map; rank = place in the list. Placed hubs lower the demand around them, so the list moves on.
+ *
+ * `extra`: further hex ids (the hex clicked on the map, pinned hexes) built the same way, so any hex opens the same entry
+ * and can be compared. They are in byId / resultById / econ but not in sites / results (the list and the map's rank
+ * symbols) nor in robust, and carry rank null and their percentile among all scored hexes instead.
  */
-export function usePicks(suit: Suitability | null, context: FeatureCollection | null, scenario: Scenario, t: Dict) {
+export function usePicks(suit: Suitability | null, context: FeatureCollection | null, scenario: Scenario, t: Dict, extra: string[] = []) {
   const features = suit?.features ?? null, spacing = suit?.radius.r ?? 0
   const picks = useMemo<Pick[]>(() => (suit ? pickHexes(suit.results, suit.features, spacing, PICKS) : []), [suit, spacing])
+  // the extra hexes in pickHexes' shape; keyed by the ids' text, so a new array with the same ids changes nothing
+  const extraKey = extra.join(' ')
+  const others = useMemo<Pick[]>(() => {
+    if (!suit || !suit.features.length || !extraKey) return []
+    const taken = new Set(picks.map((p) => p.id)), proj = projector(suit.features[0].properties.centre[1])
+    const byId = new Map(suit.features.map((f) => [f.properties.id, f]))
+    return [...new Set(extraKey.split(' '))].flatMap((id) => {
+      const result = suit.results.get(id), feature = byId.get(id)
+      return !taken.has(id) && result && feature ? [{ id, result, feature, xy: proj(feature.properties.centre) }] : []
+    })
+  }, [suit, picks, extraKey])
   const perProfile = useMemo(() => (features ? profilePicks(features, spacing, PROFILES, PICKS) : {}), [features, spacing])
+  // Only the picks: robust counts a profile's pick within the reach radius as the same area, so a hex next to a pick would
+  // borrow its ranks and read "rank 1" while not in the list itself. Hexes opened from the map show "–" instead.
   const robust = useMemo<Robust>(() => pickRobustness(picks, perProfile, spacing), [picks, perProfile, spacing])
-  const sites = useMemo<Site[]>(() => picks.map((p) => {
-    const ll = p.feature.properties.centre, street = streetNear(context, ll)
-    return {
-      type: 'Feature', geometry: { type: 'Point', coordinates: ll },
-      properties: {
-        id: p.id, name: street ? fill(t.hexNear, { street }) : fill(t.hexAt, { lat: ll[1].toFixed(4), lon: ll[0].toFixed(4) }),
-        type: 'hex', status: 'idea', area_m2: null, owner: null, source: '', note_en: '', note_de: '', coord_verified: false,
-        ko: p.feature.properties.ko, m: p.feature.properties.m, plots: plotsNear(context, ll),
-      },
-    }
-  }), [picks, context, t])
+  const sites = useMemo<Site[]>(() => picks.map((p) => hexSite(p, context, t)), [picks, context, t])
+  const otherSites = useMemo<Site[]>(() => others.map((p) => hexSite(p, context, t)), [others, context, t])
   const results = useMemo<Result[]>(() => picks.map((p, i) => ({ ...p.result, rank: i + 1 })), [picks])
+  const otherResults = useMemo<Result[]>(() => others.map((p) => ({ ...p.result, rank: null })), [others])
   const econ = useMemo(() => {
     const q = scenarioInput(scenario)
-    return new Map<string, Econ>(sites.map((f) => [f.properties.id, run(siteScenario(f, q))]))
-  }, [sites, scenario])
-  const byId = useMemo(() => new Map(sites.map((f) => [f.properties.id, f])), [sites])
-  const resultById = useMemo(() => new Map(results.map((r) => [r.id, r])), [results])
+    return new Map<string, Econ>([...sites, ...otherSites].map((f) => [f.properties.id, run(siteScenario(f, q))]))
+  }, [sites, otherSites, scenario])
+  const byId = useMemo(() => new Map([...sites, ...otherSites].map((f) => [f.properties.id, f])), [sites, otherSites])
+  const resultById = useMemo(() => new Map([...results, ...otherResults].map((r) => [r.id, r])), [results, otherResults])
   return { sites, robust, results, econ, byId, resultById, scored: results.length }
 }
 

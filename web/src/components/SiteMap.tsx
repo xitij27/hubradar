@@ -85,7 +85,8 @@ type Props = {
   /** location heat map, scored under the current weighting */
   suit: Suitability | null
   results: Map<string, Result>; econ: Map<string, Econ>; weightingLabel: string
-  /** null clears the selection: a click on the empty map or on the selected symbol again */
+  /** a ranked site's or any hex's id (both are h3 ids); null clears the selection: a click on the empty map or on the
+   *  selected symbol or hex again */
   selected: string | null; onSelect: (id: string | null) => void
   layers: MapLayers; onLayers: (l: MapLayers) => void
   focus: { id: string; n: number } | null
@@ -125,6 +126,11 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
     return surfaceImage(scoreSurface(pts, suit.check.across_m, holes))
   }, [layers.hexes, suit])
   const hoverAt = hoverId ? suit?.centres.get(hoverId) : undefined
+  // The open hex (a ranked one or any other clicked on the map) is outlined in ink, whatever the shading shows.
+  const selectedHex = useMemo<FeatureCollection | null>(() => {
+    const f = selected && suit ? suit.fc.features.find((x) => x.properties?.h3 === selected) : undefined
+    return f ? { type: 'FeatureCollection', features: [f] } : null
+  }, [selected, suit])
   const setLegendOpen = (v: boolean) => setLegendChoice(v)
   // Traffic 2018 (Verkehrsbericht): present only once pipeline/traffic.py has run; hover or tap a band for its figures.
   const traffic = useMemo(() => trafficFeatures(data.context), [data.context])
@@ -187,19 +193,30 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
   ]
 
 
+  // where a ranked site or any hex sits (both ids are h3 ids, so the hex centres cover the sites too)
+  const centreOf = useCallback((id: string | null) => {
+    if (!id) return undefined
+    const s = sites.find((x) => x.properties.id === id)
+    return s ? (s.geometry.coordinates as [number, number]) : suit?.centres.get(id)
+  }, [sites, suit])
+
+  // "Zoom to": fly once per press (focus.n), not again whenever a new weighting rescores the hexes
+  const flown = useRef<number | null>(null)
   useEffect(() => {
-    if (!focus) return
-    const s = sites.find((x) => x.properties.id === focus.id)
-    if (s) map.current?.flyTo({ center: s.geometry.coordinates as [number, number], zoom: Math.max(15, map.current.getZoom()), duration: 900 })
-  }, [focus, sites])
+    if (!focus || flown.current === focus.n) return
+    const at = centreOf(focus.id)
+    if (!at) return
+    flown.current = focus.n
+    map.current?.flyTo({ center: at, zoom: Math.max(15, map.current.getZoom()), duration: 900 })
+  }, [focus, centreOf])
 
   // Keep the selected site in view while stepping through the ranking with the keyboard, and when the field narrows
   // because the site entry column opens beside it.
   const keepInView = useCallback(() => {
-    const m = map.current, s = sites.find((x) => x.properties.id === selected)
-    if (!m || !s) return
-    if (!m.getBounds().contains(s.geometry.coordinates as [number, number])) m.easeTo({ center: s.geometry.coordinates as [number, number], duration: 600 })
-  }, [selected, sites])
+    const m = map.current, at = centreOf(selected)
+    if (!m || !at) return
+    if (!m.getBounds().contains(at)) m.easeTo({ center: at, duration: 600 })
+  }, [selected, centreOf])
   useEffect(keepInView, [keepInView])
 
   // After every move: the scale for the title block, and for each site the side where its tag covers no other
@@ -235,10 +252,10 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* Layer toolbar: standard controls in one ruled row above the field they scope */}
-      <div role="group" aria-label={t.layersHead} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-ink px-3 py-1.5 text-sm">
+      {/* Layer toolbar: one row above the field it scopes; each switch carries its layer's key in the layer's own style */}
+      <div role="group" aria-label={t.layersHead} className="@container flex min-h-11 shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-line bg-paper px-3 py-1.5 text-meta">
         <span className="flex items-center gap-2">
-          <span className="font-semibold">{t.hexLabel}</span>
+          <span className="text-ink-2">{t.hexLabel}</span>
           <Segmented
             size="sm" fit className="w-auto min-w-[200px]" label={t.hexLabel} value={layers.hexes}
             onChange={(v) => set({ hexes: v as HexLayer })}
@@ -250,22 +267,27 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             ]}
           />
         </span>
-        {([...(hasNature ? [['nature', t.layerNature]] : []), ['trucks', t.layerTrucks], ...(hasTraffic ? [['traffic', t.layerTraffic]] : [])] as [ToggleKey, string][]).map(([k, label]) => (
-          <label key={k} className="flex cursor-pointer items-center gap-1.5 py-0.5">
-            <input type="checkbox" className="size-4 accent-ink" checked={layers[k]}
-              onChange={(ev) => set({ [k]: ev.target.checked })} />
-            {label}
-          </label>
-        ))}
-        <span className="flex items-center gap-2">
+        {/* narrow field (site entry open, tablet): shading and "Place a hub" on the first row, the layer switches below */}
+        <span aria-hidden className="h-5 w-px bg-line @max-[52rem]:hidden" />
+        <span className="flex flex-wrap items-center gap-x-4 gap-y-1 @max-[52rem]:order-last @max-[52rem]:basis-full">
+          {([...(hasNature ? [['nature', t.layerNature]] : []), ['trucks', t.layerTrucks], ...(hasTraffic ? [['traffic', t.layerTraffic]] : [])] as [ToggleKey, string][]).map(([k, label]) => (
+            <label key={k} className={cn('flex cursor-pointer items-center gap-2 py-1 transition-colors duration-150', layers[k] ? 'text-ink' : 'text-ink-2 hover:text-ink')}>
+              <input type="checkbox" className="check" checked={layers[k]}
+                onChange={(ev) => set({ [k]: ev.target.checked })} />
+              <LayerKey layer={k} />
+              {label}
+            </label>
+          ))}
+        </span>
+        <span className="ml-auto flex items-center gap-2">
+          {placing && <span role="status" className="text-ink-2">{t.placeHubHint}</span>}
           <Button type="button" variant="outline" size="sm" aria-pressed={placing} title={t.placeHubTitle} disabled={!suit} onClick={() => setPlacing(!placing)}>
             <Plus aria-hidden />{t.placeHub}
           </Button>
-          {placing && <span role="status" className="text-ink-2">{t.placeHubHint}</span>}
         </span>
       </div>
 
-      <div className="relative min-h-[50vh] flex-1 lg:min-h-[300px]" onMouseLeave={() => { setHexHover(null); setTrafficTip(null); setNatureTip(null); setTruckTip(null); setPlotTip(null) }}>
+      <div className="plan-scope relative min-h-[50vh] flex-1 lg:min-h-[300px]" onMouseLeave={() => { setHexHover(null); setTrafficTip(null); setNatureTip(null); setTruckTip(null); setPlotTip(null) }}>
         {mapStyle && (
           <MapGL
             ref={attach}
@@ -298,9 +320,10 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             }}
             onMouseLeave={() => { setHexHover(null); setTrafficTip(null); setNatureTip(null); setTruckTip(null); setPlotTip(null) }}
             onClick={(e) => {
-              // a tap on a truck restriction dot, a traffic band, a nature area or a hex shows its tag (touch has no hover);
-              // a click where no hex is drawn closes the site entry; clicks on site symbols, bottleneck diamonds and map
-              // controls are theirs
+              // A click on a hex opens its entry, the same as a ranked site's (again on the open hex closes it). A truck
+              // restriction dot or a traffic band takes the click for its own tag; a plot or a nature area shows its tag
+              // and still opens the hex beneath. A click where no hex is drawn closes the entry; clicks on site symbols,
+              // bottleneck diamonds and map controls are theirs.
               if ((e.originalEvent.target as Element | null)?.closest('button, .maplibregl-marker, .maplibregl-ctrl')) return
               if (placing) { onPlace([e.lngLat.lng, e.lngLat.lat]); return }
               const rf = e.features?.find((f) => f.layer.id === TRUCK_HIT)
@@ -311,12 +334,14 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
               setTrafficTip(null)
               const pf = e.features?.find((f) => f.layer.id === PLOT_HIT)
               setPlotTip(pf ? { p: pf.properties as PlotProps, x: e.point.x, y: e.point.y, w: e.target.getContainer().clientWidth } : null)
-              if (pf) { setNatureTip(null); return }
-              const nh = natureHits(e.features)
+              const nh = pf ? [] : natureHits(e.features)
               setNatureTip(nh.length ? { hits: nh, x: e.point.x, y: e.point.y } : null)
               const h3 = (e.features?.find((f) => f.layer.id === 'suit-fill')?.properties?.h3 as string | undefined) ?? null
-              setHexHover(nh.length ? null : h3)
-              if (!h3) onSelect(null)
+              const area = !!pf || nh.length > 0
+              // a click inside an area's tag never closes the hex it lies in; a click on the open hex itself does
+              const next = !h3 ? null : area ? h3 : h3 === selected ? null : h3
+              setHexHover(area || !next ? null : h3)
+              onSelect(next)
             }}
           >
             <NavigationControl position="top-right" showCompass={false} />
@@ -341,6 +366,13 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
                     'fill-outline-color': layers.hexes === 'heat' ? 'rgba(0,0,0,0)' : 'rgba(253,253,251,0.7)',
                   }} />
                 <Layer id="suit-hover" type="line" filter={['==', ['get', 'h3'], hoverId ?? '']} paint={{ 'line-color': C.ink, 'line-width': 2 }} />
+              </Source>
+            )}
+            {selectedHex && (
+              <Source id="suit-selected" type="geojson" data={selectedHex}>
+                {/* the open hex: an ink edge on a paper casing, so it reads over any fill and apart from the 2 px hover edge */}
+                <Layer id="suit-selected-casing" type="line" paint={{ 'line-color': C.paper, 'line-width': 6 }} />
+                <Layer id="suit-selected-line" type="line" paint={{ 'line-color': C.ink, 'line-width': 3 }} />
               </Source>
             )}
             {heatImage && (
@@ -393,7 +425,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
                       <span className="num">{fill(t.hubAdds, { pd: num(lang, h.added) })}</span>
                     </span>
                     {/* the marker ignores the pointer so the map stays draggable under the tag; only the × takes clicks */}
-                    <Button type="button" variant="ghost" size="icon" className="pointer-events-auto h-auto w-6 border-0 border-l border-l-ink"
+                    <Button type="button" variant="plan" size="icon" className="pointer-events-auto h-auto w-6 border-0 border-l border-l-ink"
                       aria-label={fill(t.hubRemove, { n: i + 1 })} title={fill(t.hubRemove, { n: i + 1 })} onClick={() => onRemoveHub(i)}>
                       <X aria-hidden className="size-3.5" />
                     </Button>
@@ -405,7 +437,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
 
             {hoverId && hoverAt && suit?.results.get(hoverId) && (
               <Marker longitude={hoverAt[0]} latitude={hoverAt[1]} anchor="left" offset={[20, 0]} style={{ zIndex: 4, pointerEvents: 'none' }}>
-                <HexTag r={suit.results.get(hoverId)!} lang={lang} t={t} served={suit.placed.length > 0} />
+                <HexTag r={suit.results.get(hoverId)!} lang={lang} t={t} served={suit.placed.length > 0} hint={!placing && hoverId !== selected ? t.hexOpenHint : undefined} />
               </Marker>
             )}
 
@@ -446,18 +478,18 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
       </div>
 
       {/* Below the drawing field, as on a plan sheet: the legend beside the title block */}
-      <div className="flex max-h-[26vh] shrink-0 border-t border-ink text-[0.8125rem] max-lg:max-h-none max-sm:flex-col">
+      <div className="@container flex max-h-[26vh] shrink-0 border-t border-line bg-paper text-meta max-lg:max-h-none max-sm:flex-col">
         <section aria-labelledby="legend-head" className="min-w-0 flex-1 overflow-y-auto px-3 py-1.5">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="flex min-h-7 flex-wrap items-center gap-x-4 gap-y-1">
             <button type="button" id="legend-head" aria-expanded={legendOpen} aria-controls="legend-list" onClick={() => setLegendOpen(!legendOpen)}
-              className="flex items-center gap-1 hover:underline">
-              <ChevronDown aria-hidden className={cn('size-4 transition-transform duration-150', legendOpen && 'rotate-180')} />
-              <span className="caps">{t.legendHead}</span>
+              className="-ml-1 flex items-center gap-1 rounded-sm px-1 py-0.5 font-medium transition-colors duration-150 hover:bg-hover">
+              <ChevronDown aria-hidden className={cn('size-4 text-ink-2 transition-transform duration-150', !legendOpen && '-rotate-90')} />
+              <span>{t.legendHead}</span>
             </button>
             {/* folded: only the key needed to read the hex colours */}
             {!legendOpen && showSuit && (
-              <span className="flex items-center gap-1.5">
-                {t.lgSuit}
+              <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                <span className="whitespace-nowrap">{t.lgSuit}</span>
                 <Ramp colors={SUIT_RAMP} continuous={SUIT_GRADIENT} low={t.lgSuitLow} high={t.lgSuitHigh} />
               </span>
             )}
@@ -466,7 +498,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             )}
           </div>
           {legendOpen && (
-            <ul id="legend-list" className="mt-1 flex flex-col gap-1.5">
+            <ul id="legend-list" className="mt-1.5 mb-1 flex flex-col gap-2 border-t border-hair pt-2">
               <li className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <Key sym={<RankMark rank={1} size={18} />}>{t.lgSite}</Key>
                 <Key sym={<RankMark rank={1} size={18} selected />}>{t.lgSelected}</Key>
@@ -530,19 +562,19 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
         </section>
         {!legendOpen ? (
           // folded band: the Schriftfeld on one line
-          <dl className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-l border-ink px-3 py-1.5 max-sm:border-t max-sm:border-l-0">
-            <dt className="sr-only">{t.tbWeighting}</dt><dd>{weightingLabel}</dd>
-            <dt className="sr-only">{t.tbData}</dt><dd>{meta ? date(lang, meta.generated_at) : '–'}</dd>
-            <dt className="sr-only">{t.tbScale}</dt><dd className="flex items-end gap-2 whitespace-nowrap"><span className="num">1 : {scaleDenominator(lang, view.zoom, view.lat)}</span><ScaleBar zoom={view.zoom} lat={view.lat} lang={lang} /></dd>
+          <dl className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-l border-line px-3 py-1.5 text-ink-2 max-sm:border-t max-sm:border-l-0">
+            <dt className="sr-only">{t.tbWeighting}</dt><dd className="text-ink @max-[44rem]:sr-only">{weightingLabel}</dd>
+            <dt className="sr-only">{t.tbData}</dt><dd className="num @max-[44rem]:sr-only">{meta ? date(lang, meta.generated_at) : '–'}</dd>
+            <dt className="sr-only">{t.tbScale}</dt><dd className="flex items-end gap-2 font-plan whitespace-nowrap text-ink"><span className="num">1 : {scaleDenominator(lang, view.zoom, view.lat)}</span><ScaleBar zoom={view.zoom} lat={view.lat} lang={lang} /></dd>
           </dl>
         ) : (
-        <dl className="grid w-[252px] shrink-0 grid-cols-[auto_1fr] content-start border-l border-ink max-sm:w-full max-sm:border-t max-sm:border-l-0">
-          <dt className="col-span-2 border-b border-ink px-3 py-1.5 font-bold">{t.tbTitle}</dt>
-          <dt className="border-r border-b border-ink px-3 py-1 text-ink-2">{t.tbWeighting}</dt><dd className="border-b border-ink px-3 py-1">{weightingLabel}</dd>
-          <dt className="border-r border-b border-ink px-3 py-1 text-ink-2">{t.tbData}</dt>
-          <dd className="border-b border-ink px-3 py-1">{meta ? date(lang, meta.generated_at) : '–'}</dd>
-          <dt className="border-r border-ink px-3 py-1 text-ink-2">{t.tbScale}</dt>
-          <dd className="px-3 py-1">
+        <dl className="grid w-[260px] shrink-0 grid-cols-[auto_1fr] content-start border-l border-line max-sm:w-full max-sm:border-t max-sm:border-l-0">
+          <dt className="col-span-2 border-b border-line px-3 py-1.5 font-semibold">{t.tbTitle}</dt>
+          <dt className="border-r border-b border-hair px-3 py-1 text-ink-2">{t.tbWeighting}</dt><dd className="border-b border-hair px-3 py-1">{weightingLabel}</dd>
+          <dt className="border-r border-b border-hair px-3 py-1 text-ink-2">{t.tbData}</dt>
+          <dd className="num border-b border-hair px-3 py-1">{meta ? date(lang, meta.generated_at) : '–'}</dd>
+          <dt className="border-r border-hair px-3 py-1 text-ink-2">{t.tbScale}</dt>
+          <dd className="px-3 py-1 font-plan">
             <span className="num">1 : {scaleDenominator(lang, view.zoom, view.lat)}</span>
             <ScaleBar zoom={view.zoom} lat={view.lat} lang={lang} />
           </dd>
@@ -569,7 +601,7 @@ function Schablone({ name, rank, score, lang, t, className }: { name: string; ra
 const criterionLabel = (lang: Lang, key: string) => CRITERIA.find((c) => c.key === key)?.label[lang] ?? key
 
 /** A hex's tag, ruled like the Nutzungsschablone: points and percentile, then its two best and two worst criteria. */
-function HexTag({ r, lang, t, served }: { r: HexResult; lang: Lang; t: Dict; served: boolean }) {
+function HexTag({ r, lang, t, served, hint }: { r: HexResult; lang: Lang; t: Dict; served: boolean; hint?: string }) {
   const row = (key: string, sign: '+' | '−') => {
     const c = r.contributions.find((x) => x.key === key)
     const v = c ? formatHexCriterion(lang, t, key, c.value) : null
@@ -599,6 +631,7 @@ function HexTag({ r, lang, t, served }: { r: HexResult; lang: Lang; t: Dict; ser
           )}
         </>
       )}
+      {hint && <span className="border-t border-ink px-2 py-1 text-ink-2">{hint}</span>}
     </span>
   )
 }
@@ -620,6 +653,7 @@ function SuitLegend({ suit, lang, t }: { suit: Suitability; lang: Lang; t: Dict 
         {anyFail && <Key sym={<span className="block h-3 w-4 border border-ink-3 bg-ink-3/25" />}>{t.lgSuitExcluded}</Key>}
         <Key sym={<span className="block h-3 w-4 border border-dashed border-ink-3" />}>{t.lgSuitEmpty}</Key>
         <Key sym={<span className="block h-3 w-4 border-[1.5px] border-dashed border-ink" />}>{t.lgPlots}</Key>
+        <Key sym={<span className="block h-3 w-4 border-[3px] border-ink bg-paper" />}>{t.lgSelectedHex}</Key>
         {rc && (
           <Explain working={
             <span className="flex flex-col gap-1">
@@ -676,6 +710,17 @@ function ScaleBar({ zoom, lat, lang }: { zoom: number; lat: number; lang: Lang }
         {[0, 1, 2, 3].map((i) => <span key={i} className={cn('h-full w-1/4', i % 2 ? 'bg-paper' : 'bg-ink')} />)}
       </span>
       <span className="num text-[0.6875rem] leading-none whitespace-nowrap">{metres >= 1000 ? `${num(lang, metres / 1000)} km` : `${metres} m`}</span>
+    </span>
+  )
+}
+
+/** The key of a switchable layer, drawn as the layer and its legend draw it, for the toolbar switch. */
+function LayerKey({ layer }: { layer: ToggleKey }) {
+  if (layer === 'nature') return <span aria-hidden className="block h-2.5 w-4 shrink-0 border-[1.5px] border-dashed border-green bg-green/10" />
+  if (layer === 'trucks') return <span aria-hidden className="block h-0 w-4 shrink-0 border-t-[3px]" style={{ borderColor: C.truck }} />
+  return (
+    <span aria-hidden className="grid h-2 w-4 shrink-0 place-items-center" style={{ background: 'rgba(26,26,26,0.16)' }}>
+      <span className="block h-1 w-4" style={{ background: 'rgba(26,26,26,0.5)' }} />
     </span>
   )
 }

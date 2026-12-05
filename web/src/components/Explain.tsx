@@ -11,7 +11,7 @@ export function Explain({ children, working, className }: { children: ReactNode;
           {children}
         </button>
       </TooltipTrigger>
-      <TooltipContent>{working}</TooltipContent>
+      <TooltipContent variant="ui">{working}</TooltipContent>
     </Tooltip>
   )
 }

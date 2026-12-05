@@ -2,7 +2,7 @@ import * as React from "react"
 import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 
-// Single-choice segmented control: one ruled strip, the chosen cell inked. Radix gives roving focus and arrow keys.
+// Single-choice segmented control: one strip on paper, the chosen cell inked. Radix gives roving focus and arrow keys.
 type Option<T extends string> = { value: T; label: React.ReactNode; title?: string }
 
 function Segmented<T extends string>({ value, onChange, options, label, className, size = "default", fit = false }: {
@@ -21,7 +21,7 @@ function Segmented<T extends string>({ value, onChange, options, label, classNam
       value={value ?? ""}
       onValueChange={(v: string) => { if (v) onChange(v as T) }}
       aria-label={label}
-      className={cn("flex w-full border border-ink bg-paper", className)}
+      className={cn("flex w-full gap-px rounded-sm border border-ink/70 bg-ink/15 p-0", className)}
     >
       {options.map((o) => (
         <ToggleGroupPrimitive.Item
@@ -30,10 +30,10 @@ function Segmented<T extends string>({ value, onChange, options, label, classNam
           title={o.title}
           className={cn(
             fit ? "flex-auto" : "min-w-0 flex-1",
-            "border-r border-ink px-2 font-semibold transition-colors duration-150 last:border-r-0",
-            "hover:bg-muted data-[state=on]:bg-ink data-[state=on]:text-paper",
+            "bg-paper px-2 font-medium text-ink-2 transition-colors duration-150 first:rounded-l-[2px] last:rounded-r-[2px]",
+            "hover:bg-hover hover:text-ink data-[state=on]:bg-ink data-[state=on]:text-paper",
             "focus-visible:relative focus-visible:z-10",
-            size === "sm" ? "h-8 text-sm" : "h-9 text-[0.9375rem]",
+            size === "sm" ? "h-8 text-meta" : "h-9 text-body",
           )}
         >
           <span className="block truncate">{o.label}</span>

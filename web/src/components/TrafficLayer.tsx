@@ -131,32 +131,32 @@ export function TrafficLegend({ sections, bottlenecks, zoom, lang, t }: { sectio
           {t.lgTrafficCore}
         </span>
         {bottlenecks.length > 0 && <span className="flex items-center gap-1.5"><Diamond />{t.lgBottleneck}</span>}
-        {unverified && <span className="border border-dashed border-ink px-1.5">{t.lgTrafficUnverified}</span>}
+        {unverified && <span className="rounded-xs border border-dashed border-ink-2 px-1.5">{t.lgTrafficUnverified}</span>}
       </li>
       <li className="text-ink-2">{fill(t.lgTrafficCaption, { kfz: num(lang, CITY_CENTRE.kfz), p: pct(lang, CITY_CENTRE.through), page: CITY_CENTRE.page })}</li>
       {sections.length > 0 && (
         <li>
-          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex items-center gap-1 hover:underline">
-            <ChevronDown aria-hidden className={cn('size-4 transition-transform duration-150', open && 'rotate-180')} />
+          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="-ml-1 flex items-center gap-1 rounded-sm px-1 py-0.5 transition-colors duration-150 hover:bg-hover">
+            <ChevronDown aria-hidden className={cn('size-4 text-ink-2 transition-transform duration-150', !open && '-rotate-90')} />
             {t.trafficTable}
           </button>
           {open && (
             <table className="mt-1 w-full max-w-[620px] border-collapse">
               <thead>
-                <tr className="border-b border-ink text-left text-[0.75rem] font-semibold tracking-[0.08em] text-ink-2 uppercase">
-                  <th className="py-0.5 pr-2 font-semibold">{t.thSection}</th>
-                  <th className="py-0.5 pr-2 text-right font-semibold">{t.thKfz}</th>
-                  <th className="py-0.5 pr-2 text-right font-semibold">{t.thTrucks}</th>
-                  <th className="py-0.5 pr-2 text-right font-semibold">{t.thThrough}</th>
-                  <th className="py-0.5 pr-2 text-right font-semibold">{t.th2030}</th>
-                  <th className="py-0.5 text-right font-semibold">{t.thPage}</th>
+                <tr className="border-b border-line text-left text-caption text-ink-2">
+                  <th className="py-1 pr-2 font-normal">{t.thSection}</th>
+                  <th className="py-1 pr-2 text-right font-normal">{t.thKfz}</th>
+                  <th className="py-1 pr-2 text-right font-normal">{t.thTrucks}</th>
+                  <th className="py-1 pr-2 text-right font-normal">{t.thThrough}</th>
+                  <th className="py-1 pr-2 text-right font-normal">{t.th2030}</th>
+                  <th className="py-1 text-right font-normal">{t.thPage}</th>
                 </tr>
               </thead>
               <tbody>
                 {bySize(sections).map((f) => {
                   const p = (f as Section).properties
                   return (
-                    <tr key={p.id} className="border-b border-rule">
+                    <tr key={p.id} className="border-b border-hair">
                       <td className="py-0.5 pr-2">{p.name}</td>
                       <td className="num py-0.5 pr-2 text-right">{num(lang, p.kfz)}</td>
                       <td className="num py-0.5 pr-2 text-right">{p.lkw != null ? percent(lang, p.lkw) : '–'}</td>
