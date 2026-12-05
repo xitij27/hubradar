@@ -84,10 +84,3 @@ export function LogisticsLegend({ sites, t }: { sites: LogisticsSite[]; t: Dict 
     </li>
   )
 }
-
-/** [west, south, east, north] around the logistics sites and the given points, to show both at once. */
-export function logisticsBounds(sites: LogisticsSite[], also: [number, number][]) {
-  const pts = [...sites.map((f) => f.geometry.coordinates as [number, number]), ...also]
-  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1])
-  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as [number, number, number, number]
-}

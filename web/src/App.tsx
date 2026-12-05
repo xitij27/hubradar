@@ -24,17 +24,15 @@ export default function App() {
   const [scenario, setScenario] = useState<Scenario>(DEFAULT_SCENARIO)
   const [picked, setSelected] = useState<string | null>(null)
   const [compare, setCompare] = useState<string[]>([])
-  // City context starts off while the data is mock: its shapes are synthetic placeholders, not Hamm.
   // The truck layers are real even in the mock (the city's LKW-Routenplan, digitised), so they start on. Nature & forest
   // (pipeline/nature.py) is real too but starts off, like traffic: the heat map already greys out what it excludes.
-  const [layerChoice, setMapLayers] = useState<Omit<MapLayers, 'context'> & { context: boolean | null }>({ catchments: true, hexes: 'hex', context: null, nature: false, trucks: true, logistics: false, traffic: false, tour: false, network: 0 })
-  const mapLayers: MapLayers = { ...layerChoice, context: layerChoice.context ?? meta?.mock === false }
+  const [mapLayers, setMapLayers] = useState<MapLayers>({ hexes: 'hex', nature: false, trucks: true, traffic: false, network: 0 })
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null)
 
   const plan = usePlan(sites, weights, scenario)
   const suit = useSuitability(data.demand, data.context, sites, weights, data.network, data.catchments, mapLayers.network)
   // Nothing is open until the user picks a site; picking it again (or the entry's close button) closes it,
-  // so the map can show the whole area without a catchment and a tag drawn over it.
+  // so the map can show the whole area without a tag drawn over it.
   const selected = picked
   const toggleSite = (id: string) => setSelected((s) => (s === id ? null : id))
   const site = selected ? plan.byId.get(selected) : undefined

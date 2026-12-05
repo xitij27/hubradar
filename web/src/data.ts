@@ -49,19 +49,11 @@ export type LogisticsProps = {
 }
 export type Meta ={ generated_at: string; mock: boolean; sources: string[] }
 export type NetworkEntry = { k: number; site_ids: string[]; covered_pd: number; share: number }
-export type Tour = {
-  site_id: string
-  synthetic: boolean
-  stops: [number, number][]
-  bike: { km: number; min: number; geometry: [number, number][] }
-  van: { km: number; min: number; geometry: [number, number][] }
-}
 export type Layers = {
   demand: FeatureCollection | null
   catchments: FeatureCollection | null
   context: FeatureCollection | null
   network: NetworkEntry[] | null
-  tour: Tour | null
 }
 
 const get = async <T,>(file: string): Promise<T> => {
@@ -74,7 +66,7 @@ const optional = <T,>(file: string) => get<T>(file).catch((e: unknown) => { cons
 export function usePlanData() {
   const [meta, setMeta] = useState<Meta | null>(null)
   const [sites, setSites] = useState<Site[] | null>(null)
-  const [layers, setLayers] = useState<Layers>({ demand: null, catchments: null, context: null, network: null, tour: null })
+  const [layers, setLayers] = useState<Layers>({ demand: null, catchments: null, context: null, network: null })
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -86,8 +78,7 @@ export function usePlanData() {
       optional<FeatureCollection>('catchments.geojson'),
       optional<FeatureCollection>('context.geojson'),
       optional<NetworkEntry[]>('network.json'),
-      optional<Tour>('tour.json'),
-    ]).then(([demand, catchments, context, network, tour]) => setLayers({ demand, catchments, context, network, tour }))
+    ]).then(([demand, catchments, context, network]) => setLayers({ demand, catchments, context, network }))
   }, [])
 
   return { meta, sites, layers, error }

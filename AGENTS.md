@@ -131,7 +131,7 @@ VS Code: the same commands exist as tasks (Terminal → Run Task).
 - The web app loads **real** data and ranks at least 8 candidates; knock-outs grey sites out.
 - Switching the weight profile (balanced / carriers / city / ICEM 2018) re-ranks live; a "robust" badge marks sites that stay top 3 under all profiles.
 - The site card shows score breakdown, top 3 strengths and weaknesses, economics incl. 7-year totals and "what it would take".
-- Network view (k = 1–3) and the example tour (labelled synthetic) are viewable.
+- Network view (k = 1–3) is viewable.
 - Works offline from a local copy (fallback basemap) and online at a deployed URL.
 
 ## Glossary (EN / DE)
