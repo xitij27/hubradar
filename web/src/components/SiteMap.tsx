@@ -234,12 +234,13 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
         <span className="flex items-center gap-2">
           <span className="font-semibold">{t.hexLabel}</span>
           <Segmented
-            size="sm" fit className="w-auto min-w-[300px]" label={t.hexLabel} value={layers.hexes}
+            size="sm" fit className="w-auto min-w-[200px]" label={t.hexLabel} value={layers.hexes}
             onChange={(v) => set({ hexes: v as HexLayer })}
+            // 'demand' and 'people' views are hidden from the toolbar (5 Dec 2026): their data still feeds the scoring
+            // and catchments, and their drawing code below stays, so re-adding the two options brings them back.
             options={[
               { value: 'off', label: t.hexOff }, { value: 'hex', label: t.hexSuit, title: t.hexSuitTitle },
-              { value: 'heat', label: t.hexHeat, title: t.hexHeatTitle }, { value: 'demand', label: t.hexDemand },
-              { value: 'people', label: t.hexPeople, title: t.hexPeopleTitle },
+              { value: 'heat', label: t.hexHeat, title: t.hexHeatTitle },
             ]}
           />
         </span>
