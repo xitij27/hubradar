@@ -57,12 +57,15 @@ export default function App() {
   }, [weights])
 
   const moveWeight = (d: Dim, v: number) => { setWeights((w) => ({ ...w, [d]: v })) }
+  // the #1 area, worked through in the "How scores work" panel
+  const top = plan.sites[0], topResult = top ? plan.resultById.get(top.properties.id) : undefined
+  const example = top && topResult ? { name: top.properties.name, result: topResult } : null
   const togglePin = (id: string) => setCompare((c) => { c = c.filter((x) => plan.byId.has(x)); return c.includes(id) ? c.filter((x) => x !== id) : c.length < 4 ? [...c, id] : c })
 
   return (
     <TooltipProvider>
       <div className="sheet">
-        <Header lang={lang} t={t} meta={meta} onLang={setLang} />
+        <Header lang={lang} t={t} meta={meta} onLang={setLang} weights={weights} radius={suit?.radius.r ?? null} example={example} results={suit?.results ?? null} />
         {error ? (
           <p role="alert" className="m-6 max-w-[70ch] border border-cost px-4 py-3 text-cost">{fill(t.loadError, { detail: error })}</p>
         ) : !meta ? (
