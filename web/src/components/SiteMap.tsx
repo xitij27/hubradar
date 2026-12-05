@@ -31,13 +31,14 @@ setWorkerUrl(workerUrl)
 
 // Parcel demand: PlanZV Wohnbaufläche rose, five classes, validated as an ordinal ramp on paper.
 const DEMAND_RAMP = ['#e09c9c', '#d07d82', '#bc5d68', '#9f3f4e', '#7c2637']
-// Hub potential: red (weakest hex) → orange → yellow (middle of the score range) → green → deep blue-green (strongest),
+// Hub potential: deep blue-green (weakest hex) → green → yellow (middle of the score range) → orange → red (strongest),
 // interpolated continuously over the score, at one opacity. A saturated yellow sits in the middle because a grey midpoint
 // read as "empty" (team feedback, 4 Dec 2026). The green end leans blue and red and green differ in lightness, so all five
 // stops stay ≥ 9.7 ΔE (OKLab ×100) apart under simulated deuteranopia and protanopia and ≥ 16.8 for normal vision
 // (dataviz palette validator, 4 Dec 2026). Lightness rises from red to yellow and falls from yellow to green, so each half
-// reads in order. Red means "weaker place for a hub", green "stronger"; neither means "already served".
-const SUIT_RAMP = ['#a51f1e', '#d95f19', '#f7cd3a', '#5fce8c', '#157365']
+// reads in order. Red means "a new hub is most needed here", green "little to gain", so a placed hub turns its reach green
+// (user's call, 5 Dec 2026: green reads as good, red as a problem; it was red = weak until then).
+const SUIT_RAMP = ['#157365', '#5fce8c', '#f7cd3a', '#d95f19', '#a51f1e']
 const SUIT_STOPS = [0, 0.25, 0.5, 0.75, 1]
 const SUIT_COLOR: ExpressionSpecification = ['interpolate', ['linear'], ['coalesce', ['get', 'v'], 0.5], ...SUIT_STOPS.flatMap((x, i) => [x, SUIT_RAMP[i]])] as ExpressionSpecification
 const SUIT_OPACITY = 0.62
@@ -330,7 +331,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
 
             {showSuit && (
               <Source id="suit" type="geojson" data={suit.fc}>
-                {/* Hexagons: continuous red → yellow → green by score; knocked-out hexes (protected area, water) recede in faint ink.
+                {/* Hexagons: continuous green → yellow → red by score; knocked-out hexes (protected area, water) recede in faint ink.
                     Heat map: the hexes stay, invisible, so hover and tap still find the hex under the pointer; knocked-out
                     hexes stay faint ink there too, cut out of the surface. */}
                 <Layer id="suit-fill" type="fill" beforeId={offline ? 'base-streets' : ROADS_BELOW}
