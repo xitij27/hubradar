@@ -299,10 +299,12 @@ export function scoreHexes(features, weights) {
  * transparency instead: a = the kernel support at the pixel against a full field of hexes, eased from 0.25 to 0.6.
  * σ = 2/3 of the hex spacing (cut off at 3σ); pixels of spacing / 8 on a Web Mercator grid, so the image lines up with the
  * map; at most maxSide pixels a side.
- * points: [{ ll: [lon, lat], v }]. Returns { width, height, v: Float32Array, a: Float32Array, corners } with corners in
+ * points: [{ ll: [lon, lat], v }]. holes: outer rings [[lon, lat], …] of knocked-out hexes; a = 0 inside them, because
+ * the kernels of their neighbours would otherwise paint a score over a nature reserve, forest or water.
+ * Returns { width, height, v: Float32Array, a: Float32Array, corners } with corners in
  * the order of a MapLibre image source: [[west, north], [east, north], [east, south], [west, south]].
  */
-export function scoreSurface(points, spacing, maxSide = 1024) {
+export function scoreSurface(points, spacing, holes = [], maxSide = 1024) {
   const pts = points.filter((p) => p && p.ll && isNum(p.v));
   if (!pts.length || !(spacing > 0)) return { width: 0, height: 0, v: new Float32Array(0), a: new Float32Array(0), corners: null };
   const sigma = (2 / 3) * spacing, cut = 3 * sigma;
@@ -344,6 +346,17 @@ export function scoreSurface(points, spacing, maxSide = 1024) {
       v[at] = sk > 0 ? skv / sk : NaN;
       const t = Math.min(1, Math.max(0, (sk / full - 0.25) / 0.35));
       a[at] = t * t * (3 - 2 * t); // smoothstep
+    }
+  }
+  // cut the knocked-out hexes out: only the pixels of each hole's bounding box are tested, at the same pixel centres
+  for (const ring of holes) {
+    const lons = ring.map((p) => p[0]), lats = ring.map((p) => p[1]);
+    const col = (lon) => Math.floor(((lon - west) / (east - west)) * width), row = (lat) => Math.floor(((yN - merc(lat)) / (yN - yS)) * height);
+    for (let j = Math.max(0, row(Math.max(...lats))); j <= Math.min(height - 1, row(Math.min(...lats))); j++) {
+      const lat = unmerc(yN - ((j + 0.5) / height) * (yN - yS));
+      for (let i = Math.max(0, col(Math.min(...lons))); i <= Math.min(width - 1, col(Math.max(...lons))); i++) {
+        if (inRing([west + ((i + 0.5) / width) * (east - west), lat], ring)) a[j * width + i] = 0;
+      }
     }
   }
   return { width, height, v, a, corners: [[west, north], [east, north], [east, south], [west, south]] };

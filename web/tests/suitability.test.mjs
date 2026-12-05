@@ -201,3 +201,28 @@ test('scoreSurface: a west-east rise in the hexes stays a rise in the surface', 
   for (let i = 1; i < inside.length; i++) assert.ok(inside[i] >= inside[i - 1] - 1e-9, 'monotone west to east');
   assert.equal(scoreSurface([], 300).width, 0);
 });
+
+test('scoreSurface: a knocked-out hex is cut out, though its neighbours would paint over it', () => {
+  const ky = (6371008.8 * Math.PI) / 180, kx = ky * Math.cos((51.68 * Math.PI) / 180);
+  const at = (dx, dy) => [7.8 + dx / kx, 51.68 + dy / ky];
+  const merc = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+  const pixel = (sf, [lon, lat]) => {
+    const [[w, n], , [e, s]] = sf.corners;
+    return Math.floor(((merc(n) - merc(lat)) / (merc(n) - merc(s))) * sf.height) * sf.width + Math.floor(((lon - w) / (e - w)) * sf.width);
+  };
+  // the middle hex of the lattice is knocked out: no point of its own, and its cell (corners s/√3 from the centre) is a hole
+  const pts = lattice(300, () => 0.5).filter((p) => p.ll[0] !== 7.8 || p.ll[1] !== 51.68);
+  const R = 300 / Math.sqrt(3), ring = [0, 1, 2, 3, 4, 5, 0].map((k) => at(R * Math.cos(Math.PI / 6 + (k * Math.PI) / 3), R * Math.sin(Math.PI / 6 + (k * Math.PI) / 3)));
+  const open = scoreSurface(pts, 300), cut = scoreSurface(pts, 300, [ring]);
+  assert.ok(open.a[pixel(open, at(0, 0))] > 0.5, 'without the cut the neighbours paint the hex');
+  for (const p of [at(0, 0), at(100, 50), at(-60, -110)]) assert.equal(cut.a[pixel(cut, p)], 0, 'inside the hex');
+  for (const p of [at(300, 0), at(190, 0), at(-190, 0), at(0, 200)]) {
+    const k = pixel(cut, p);
+    assert.ok(cut.a[k] > 0.5 && cut.a[k] === open.a[k] && cut.v[k] === open.v[k], 'outside the hex the surface is unchanged');
+  }
+  // the cut is the hex, not its bounding box: hex area (√3/2)·s² over pixels of s/8 → about 55 pixels
+  let masked = 0;
+  for (let k = 0; k < cut.a.length; k++) if (cut.a[k] === 0 && open.a[k] > 0) masked++;
+  const expected = ((Math.sqrt(3) / 2) * 300 * 300) / (300 / 8) ** 2;
+  assert.ok(Math.abs(masked / expected - 1) < 0.2, `${masked} pixels cut, expected about ${expected.toFixed(0)}`);
+});

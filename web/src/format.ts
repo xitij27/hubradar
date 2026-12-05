@@ -9,6 +9,9 @@ const nf = (lang: Lang, opts: Intl.NumberFormatOptions) => {
 }
 
 /** Plain number with fixed decimals: 4.821 / 4,821 */
+/** Number with as many decimals as it has, up to max: 3.2 / 3,45 / 12 */
+export const numUpTo = (lang: Lang, v: number, max = 2) => nf(lang, { maximumFractionDigits: max }).format(v)
+
 export const num = (lang: Lang, v: number, digits = 0) =>
   nf(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v)
 

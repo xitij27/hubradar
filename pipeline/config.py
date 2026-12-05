@@ -46,6 +46,7 @@ STADTWALD_TYPE = "Stadtwald"                                    # its WFS featur
 MOBILFUNK_MAP = "C:/qgis_server_daten/od_digitale_infrastruktur.qgs"   # dataset "Mobilfunkabdeckung 4G und 5G in der Stadt Hamm"
 HAMM_WFS_TIMEOUT_S = 120                                        # the digital-infrastructure project answered 504 after 60 s (4 Dec 2026)
 NATURE_NETWORK = RAW / "nature.geojson"         # output of nature.py, committed like TRUCK_NETWORK
+POINTS = RAW / "points.csv"                     # carrier depots, MultiHub Westfalen, other logistics sites (hand-kept; pipeline/points.py)
 NATURE_CLIP_M = 1000                            # keep protected areas within the city boundary + 1 km (map edge)
 NATURE_SIMPLIFY_M = 5                           # geometry simplification, metres (keeps the file small)
 NATURE_MIN_AREA_M2 = 500                        # drop slivers left by clipping

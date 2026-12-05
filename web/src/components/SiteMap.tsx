@@ -13,14 +13,16 @@ import { RankMark } from '@/components/RankMark'
 import { Explain } from '@/components/Explain'
 import { TRAFFIC_HIT, TrafficLayers, TrafficLegend, TrafficMarkers, TrafficTip, trafficFeatures } from '@/components/TrafficLayer'
 import { NATURE_HIT, NatureLayers, NatureTip, type NatureHit } from '@/components/NatureLayer'
+import { LogisticsLegend, LogisticsMarkers, logisticsBounds, logisticsFeatures } from '@/components/LogisticsLayer'
 import { CRITERIA } from '@/lib/scoring.js'
 import { scoreSurface } from '@/lib/suitability.js'
 import { STRICT, natureFeatures, rankHits } from '@/lib/nature.js'
+import { shareBreaks } from '@/lib/shares.js'
 import { formatHexCriterion } from '@/criteria'
 import { HATCH_ID, ROADS_BELOW, hatchImage, offlineStyle, useBasemap } from '@/basemap'
 import { fill, type Dict, type Lang } from '@/i18n'
-import { date, duration, num, pct, scaleDenominator } from '@/format'
-import { lineFeature, type Layers, type Meta, type Site } from '@/data'
+import { date, duration, num, numUpTo, pct, scaleDenominator } from '@/format'
+import { lineFeature, type Layers, type Meta, type Site, type TruckRestrictionProps } from '@/data'
 import { siteName } from '@/siteNames'
 import type { Econ, HexResult, Result, Suitability } from '@/plan'
 import { cn } from '@/lib/utils'
@@ -70,11 +72,12 @@ function surfaceImage(sf: ReturnType<typeof scoreSurface>) {
 }
 
 const C = { ink: '#1a1a1a', boundary: '#8c8c8c', ochre: '#b8890f', green: '#2f7d3a', cost: '#b3261e', paper: '#fdfdfb', truck: '#e2401a' }
+const TRUCK_HIT = 'truck-restriction'
 
-export type HexLayer = 'off' | 'hex' | 'heat' | 'demand'
-export type MapLayers = { catchments: boolean; hexes: HexLayer; context: boolean; nature: boolean; trucks: boolean; traffic: boolean; tour: boolean; network: 0 | 1 | 2 | 3 }
-type ToggleKey = 'catchments' | 'context' | 'nature' | 'trucks' | 'traffic' | 'tour'
-const POI_LAYERS = ['multihub', 'depot', 'junction']
+export type HexLayer = 'off' | 'hex' | 'heat' | 'demand' | 'people'
+export type MapLayers = { catchments: boolean; hexes: HexLayer; context: boolean; nature: boolean; trucks: boolean; logistics: boolean; traffic: boolean; tour: boolean; network: 0 | 1 | 2 | 3 }
+type ToggleKey = 'catchments' | 'context' | 'nature' | 'trucks' | 'logistics' | 'traffic' | 'tour'
+const POI_LAYERS = ['junction'] // depots and the MultiHub belong to the logistics layer
 const vis = (on: boolean): 'visible' | 'none' => (on ? 'visible' : 'none')
 
 type Props = {
@@ -116,7 +119,8 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
   const heatImage = useMemo(() => {
     if (layers.hexes !== 'heat' || !suit || !suit.check) return null
     const pts = suit.pts.features.map((f) => ({ ll: (f.geometry as Point).coordinates as [number, number], v: f.properties!.v as number }))
-    return surfaceImage(scoreSurface(pts, suit.check.across_m))
+    const holes = suit.fc.features.filter((f) => (f.properties!.cls as number) < 0).map((f) => (f.geometry as Polygon).coordinates[0])
+    return surfaceImage(scoreSurface(pts, suit.check.across_m, holes))
   }, [layers.hexes, suit])
   const hoverAt = hoverId ? suit?.centres.get(hoverId) : undefined
   const setLegendOpen = (v: boolean) => setLegendChoice(v)
@@ -138,6 +142,18 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
   const [natureTip, setNatureTip] = useState<{ hits: NatureHit[]; x: number; y: number } | null>(null)
   const natureHits = (features: { layer: { id: string }; properties: unknown }[] | undefined) =>
     rankHits((features ?? []).filter((f) => f.layer.id === NATURE_HIT).map((f) => f.properties)) as NatureHit[]
+  // OSM truck restrictions (LKW-Routenplan toggle, from zoom 13): hover or tap a dot for what it is and the limits of the data.
+  const [truckTip, setTruckTip] = useState<{ p: TruckRestrictionProps; x: number; y: number; w: number } | null>(null)
+  // Logistics sites (data/raw/points.csv): turning the layer on fits the map to them and the candidate sites, because
+  // the depots lie several km outside the centre the map opens on.
+  const logistics = useMemo(() => logisticsFeatures(data.context), [data.context])
+  const hasLogistics = logistics.length > 0
+  const showLogistics = layers.logistics && hasLogistics
+  const showAllLogistics = () => {
+    const [w, s, e, n] = logisticsBounds(logistics, sites.map((x) => x.geometry.coordinates as [number, number]))
+    // names open to the right of their symbol, so leave them room on that side
+    map.current?.fitBounds([[w, s], [e, n]], { padding: { top: 48, bottom: 48, left: 48, right: 170 }, duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600 })
+  }
 
   // The Gewerbe hatch is drawn in code; hand it to MapLibre the first time a layer asks for it.
   const attach = useCallback((r: MapRef | null) => {
@@ -160,15 +176,15 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
     return d == null ? 26 : Math.round(26 + ((d - dMin) / Math.max(1, dMax - dMin)) * 12)
   }
 
-  // Demand classes from the data's own quintiles, so the five steps stay readable whatever the real export holds.
-  const demandBreaks = useMemo(() => {
-    const v = (data.demand?.features ?? []).map((f) => Number(f.properties?.pd_total)).filter(Number.isFinite).sort((a, b) => a - b)
-    if (v.length < 5) return null
-    const q = (p: number) => v[Math.floor(p * (v.length - 1))]
-    return [q(0.2), q(0.4), q(0.6), q(0.8)].map((x) => Math.max(1, Math.round(x)))
-  }, [data.demand])
+  // Demand and Residents shading: five classes that each hold a fifth of the total (lib/shares.js says why).
+  const magnitude = layers.hexes === 'demand' || layers.hexes === 'people' ? layers.hexes : null
+  const magProp = magnitude === 'people' ? 'people' : 'pd_total'
+  const demandBreaks = useMemo(
+    () => (magnitude ? shareBreaks((data.demand?.features ?? []).map((f) => Number(f.properties?.[magProp]))) : null),
+    [data.demand, magnitude, magProp],
+  )
   const demandColor: ExpressionSpecification | null = demandBreaks && [
-    'step', ['get', 'pd_total'], DEMAND_RAMP[0], demandBreaks[0], DEMAND_RAMP[1], demandBreaks[1], DEMAND_RAMP[2], demandBreaks[2], DEMAND_RAMP[3], demandBreaks[3], DEMAND_RAMP[4],
+    'step', ['get', magProp], DEMAND_RAMP[0], demandBreaks[0], DEMAND_RAMP[1], demandBreaks[1], DEMAND_RAMP[2], demandBreaks[2], DEMAND_RAMP[3], demandBreaks[3], DEMAND_RAMP[4],
   ]
 
   const rings = useMemo(() => {
@@ -245,12 +261,14 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             options={[
               { value: 'off', label: t.hexOff }, { value: 'hex', label: t.hexSuit, title: t.hexSuitTitle },
               { value: 'heat', label: t.hexHeat, title: t.hexHeatTitle }, { value: 'demand', label: t.hexDemand },
+              { value: 'people', label: t.hexPeople, title: t.hexPeopleTitle },
             ]}
           />
         </span>
-        {([['catchments', t.layerCatchments], ['context', t.layerContext], ...(hasNature ? [['nature', t.layerNature]] : []), ['trucks', t.layerTrucks], ...(hasTraffic ? [['traffic', t.layerTraffic]] : []), ['tour', t.layerTour]] as [ToggleKey, string][]).map(([k, label]) => (
+        {([['catchments', t.layerCatchments], ['context', t.layerContext], ...(hasNature ? [['nature', t.layerNature]] : []), ['trucks', t.layerTrucks], ...(hasLogistics ? [['logistics', t.layerLogistics]] : []), ...(hasTraffic ? [['traffic', t.layerTraffic]] : []), ['tour', t.layerTour]] as [ToggleKey, string][]).map(([k, label]) => (
           <label key={k} className="flex cursor-pointer items-center gap-1.5 py-0.5">
-            <input type="checkbox" className="size-4 accent-ink" checked={layers[k]} onChange={(ev) => set({ [k]: ev.target.checked })} />
+            <input type="checkbox" className="size-4 accent-ink" checked={layers[k]}
+              onChange={(ev) => { set({ [k]: ev.target.checked }); if (k === 'logistics' && ev.target.checked) showAllLogistics() }} />
             {label}
           </label>
         ))}
@@ -264,7 +282,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
         </span>
       </div>
 
-      <div className="relative min-h-[50vh] flex-1 lg:min-h-[300px]" onMouseLeave={() => { setHexHover(null); setTrafficTip(null); setNatureTip(null) }}>
+      <div className="relative min-h-[50vh] flex-1 lg:min-h-[300px]" onMouseLeave={() => { setHexHover(null); setTrafficTip(null); setNatureTip(null); setTruckTip(null) }}>
         {mapStyle && (
           <MapGL
             ref={attach}
@@ -279,21 +297,28 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             onLoad={(e) => measure(e.target)}
             onMoveEnd={(e) => measure(e.target)}
             onResize={(e) => { measure(e.target); keepInView() }}
-            interactiveLayerIds={[...(showSuit ? ['suit-fill'] : []), ...(showNature ? [NATURE_HIT] : []), ...(showTraffic ? [TRAFFIC_HIT] : [])]}
+            interactiveLayerIds={[...(showSuit ? ['suit-fill'] : []), ...(showNature ? [NATURE_HIT] : []), ...(showTraffic ? [TRAFFIC_HIT] : []), ...(layers.trucks ? [TRUCK_HIT] : [])]}
             onMouseMove={(e) => {
-              // a traffic band wins over a nature area, and both over the hex beneath, so only one tag shows at a time
-              const tf = e.features?.find((f) => f.layer.id === TRAFFIC_HIT)
-              const nh = tf ? [] : natureHits(e.features)
-              const id = tf || nh.length ? null : ((e.features?.find((f) => f.layer.id === 'suit-fill')?.properties?.h3 as string | undefined) ?? null)
+              // a truck restriction dot wins over a traffic band, a band over a nature area, and all of them over the hex
+              // beneath, so only one tag shows at a time
+              const rf = e.features?.find((f) => f.layer.id === TRUCK_HIT)
+              const tf = rf ? undefined : e.features?.find((f) => f.layer.id === TRAFFIC_HIT)
+              const nh = rf || tf ? [] : natureHits(e.features)
+              const id = rf || tf || nh.length ? null : ((e.features?.find((f) => f.layer.id === 'suit-fill')?.properties?.h3 as string | undefined) ?? null)
               setHexHover((h) => (h === id ? h : id))
+              setTruckTip(rf ? { p: rf.properties as TruckRestrictionProps, x: e.point.x, y: e.point.y, w: e.target.getContainer().clientWidth } : null)
               setTrafficTip(tf ? { id: String(tf.properties?.id), x: e.point.x, y: e.point.y } : null)
               setNatureTip(nh.length ? { hits: nh, x: e.point.x, y: e.point.y } : null)
             }}
-            onMouseLeave={() => { setHexHover(null); setTrafficTip(null); setNatureTip(null) }}
+            onMouseLeave={() => { setHexHover(null); setTrafficTip(null); setNatureTip(null); setTruckTip(null) }}
             onClick={(e) => {
-              // a tap on a traffic band, a nature area or a hex shows its tag (touch has no hover); a click where no hex is
-              // drawn closes the site entry; clicks on site symbols, bottleneck diamonds and map controls are theirs
+              // a tap on a truck restriction dot, a traffic band, a nature area or a hex shows its tag (touch has no hover);
+              // a click where no hex is drawn closes the site entry; clicks on site symbols, bottleneck diamonds and map
+              // controls are theirs
               if ((e.originalEvent.target as Element | null)?.closest('button, .maplibregl-marker, .maplibregl-ctrl')) return
+              const rf = e.features?.find((f) => f.layer.id === TRUCK_HIT)
+              setTruckTip(rf ? { p: rf.properties as TruckRestrictionProps, x: e.point.x, y: e.point.y, w: e.target.getContainer().clientWidth } : null)
+              if (rf) { setTrafficTip(null); setNatureTip(null); return }
               const tf = e.features?.find((f) => f.layer.id === TRAFFIC_HIT)
               if (tf) { setTrafficTip({ id: String(tf.properties?.id), x: e.point.x, y: e.point.y }); setNatureTip(null); return }
               setTrafficTip(null)
@@ -307,7 +332,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             <NavigationControl position="top-right" showCompass={false} />
             <AttributionControl position="bottom-right" compact />
 
-            {layers.hexes === 'demand' && data.demand && demandColor && (
+            {magnitude && data.demand && demandColor && (
               <Source id="demand" type="geojson" data={data.demand}>
                 <Layer id="demand-fill" type="fill" beforeId={offline ? 'base-streets' : ROADS_BELOW}
                   paint={{ 'fill-color': demandColor, 'fill-opacity': 0.55, 'fill-outline-color': 'rgba(253,253,251,0.7)' }} />
@@ -317,11 +342,12 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             {showSuit && (
               <Source id="suit" type="geojson" data={suit.fc}>
                 {/* Hexagons: continuous red → yellow → green by score; knocked-out hexes (protected area, water) recede in faint ink.
-                    Heat map: the hexes stay, invisible, so hover and tap still find the hex under the pointer. */}
+                    Heat map: the hexes stay, invisible, so hover and tap still find the hex under the pointer; knocked-out
+                    hexes stay faint ink there too, cut out of the surface. */}
                 <Layer id="suit-fill" type="fill" beforeId={offline ? 'base-streets' : ROADS_BELOW}
                   paint={{
                     'fill-color': ['case', ['<', ['get', 'cls'], 0], C.boundary, SUIT_COLOR],
-                    'fill-opacity': layers.hexes === 'heat' ? 0 : ['case', ['<', ['get', 'cls'], 0], 0.22, SUIT_OPACITY],
+                    'fill-opacity': ['case', ['<', ['get', 'cls'], 0], 0.22, layers.hexes === 'heat' ? 0 : SUIT_OPACITY],
                     'fill-outline-color': layers.hexes === 'heat' ? 'rgba(0,0,0,0)' : 'rgba(253,253,251,0.7)',
                   }} />
                 <Layer id="suit-hover" type="line" filter={['==', ['get', 'h3'], hoverId ?? '']} paint={{ 'line-color': C.ink, 'line-width': 2 }} />
@@ -359,7 +385,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
                 <Layer id="truck-route" type="line" filter={ctx('truck_route')} layout={{ visibility: vis(layers.trucks), 'line-cap': 'round', 'line-join': 'round' }}
                   paint={{ 'line-color': C.truck, 'line-opacity': 0.9, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2, 15, 4] }} />
                 {/* restrictions only from street zoom, so the overview shows the network itself */}
-                <Layer id="truck-restriction" type="circle" minzoom={13} filter={ctx('truck_restriction')} layout={{ visibility: vis(layers.trucks) }}
+                <Layer id={TRUCK_HIT} type="circle" minzoom={13} filter={ctx('truck_restriction')} layout={{ visibility: vis(layers.trucks) }}
                   paint={{ 'circle-radius': 4, 'circle-color': ['match', ['get', 'kind'], 'ban', C.cost, C.paper], 'circle-stroke-color': C.cost, 'circle-stroke-width': 1.75 }} />
               </Source>
             )}
@@ -406,6 +432,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
               )
             })}
 
+            {showLogistics && <LogisticsMarkers sites={logistics} zoom={view.zoom} lang={lang} t={t} />}
             {showTraffic && <TrafficMarkers sections={traffic.sections} bottlenecks={traffic.bottlenecks} zoom={view.zoom} lang={lang} t={t} />}
 
             {hoverId && hoverAt && suit?.results.get(hoverId) && (
@@ -441,6 +468,9 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
         {showNature && natureTip && (
           <NatureTip hits={natureTip.hits} x={natureTip.x} y={natureTip.y} width={map.current?.getContainer().clientWidth ?? 800} lang={lang} t={t} />
         )}
+        {layers.trucks && truckTip && (
+          <TruckTip p={truckTip.p} x={truckTip.x} y={truckTip.y} width={truckTip.w} lang={lang} t={t} />
+        )}
         {offline && (
           <p role="status" className="absolute bottom-3 left-3 z-10 border border-ink bg-paper px-2.5 py-1 text-sm">{t.offlineMap}</p>
         )}
@@ -462,8 +492,8 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
                 <Ramp colors={SUIT_RAMP} continuous={SUIT_GRADIENT} low={t.lgSuitLow} high={t.lgSuitHigh} />
               </span>
             )}
-            {!legendOpen && layers.hexes === 'demand' && demandBreaks && (
-              <span className="flex items-center gap-1.5">{t.hexDemand} <Ramp colors={DEMAND_RAMP} low={`< ${demandBreaks[0]}`} high={`≥ ${demandBreaks[3]}`} /></span>
+            {!legendOpen && magnitude && demandBreaks && (
+              <span className="flex items-center gap-1.5">{magnitude === 'people' ? t.hexPeople : t.hexDemand} <Ramp colors={DEMAND_RAMP} low={`< ${num(lang, demandBreaks[0])}`} high={`≥ ${num(lang, demandBreaks[3])}`} /></span>
             )}
           </div>
           {legendOpen && (
@@ -483,10 +513,11 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
                 )}
               </li>
               {showSuit && suit.breaks && <SuitLegend suit={suit} sites={sites} lang={lang} t={t} />}
-              {layers.hexes === 'demand' && demandBreaks && (
+              {magnitude && demandBreaks && (
                 <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span>{t.lgDemand}</span>
-                  <Ramp colors={DEMAND_RAMP} labels={[`< ${demandBreaks[0]}`, ...demandBreaks.map((b) => `≥ ${b}`)]} />
+                  <span>{magnitude === 'people' ? t.lgPeople : t.lgDemand}</span>
+                  <Ramp colors={DEMAND_RAMP} labels={[`< ${num(lang, demandBreaks[0])}`, ...demandBreaks.map((b) => `≥ ${num(lang, b)}`)]} />
+                  <span className="text-ink-2">{magnitude === 'people' ? t.lgShareResidents : t.lgShareParcels}</span>
                 </li>
               )}
               {layers.context && (
@@ -515,6 +546,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
                   <Key sym={<span className="block size-2.5 rounded-full border-[1.75px] border-cost bg-paper" />}>{t.lgTruckLimit}</Key>
                 </li>
               )}
+              {showLogistics && <LogisticsLegend sites={logistics} t={t} />}
               {showTraffic && <TrafficLegend sections={traffic.sections} bottlenecks={traffic.bottlenecks} zoom={view.zoom} lang={lang} t={t} />}
               {layers.tour && data.tour && (
                 <li className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -685,6 +717,38 @@ function Key({ sym, children }: { sym: React.ReactNode; children: React.ReactNod
 
 function LineKey({ solid = false }: { solid?: boolean }) {
   return <span aria-hidden className={cn('inline-block h-0 w-6 border-t-2', solid ? 'border-ink' : 'border-dashed border-boundary')} />
+}
+
+/** Hover / tap box for an OSM truck restriction: what it is, what the feeder route makes of it, and the limits of the data
+ *  (pipeline/trucks.py blocked(): hgv=no is a ban, maxheight < 3.5 m and maxweight < 7.5 t are limits; the dot is the
+ *  middle of the road section). Positioned in the map field's own pixels, like NatureTip. */
+function TruckTip({ p, x, y, width, lang, t }: { p: TruckRestrictionProps; x: number; y: number; width: number; lang: Lang; t: Dict }) {
+  const left = x + 16 + 300 > width ? x - 16 - 300 : x + 16
+  const v = p.value != null ? numUpTo(lang, p.value) : '–'
+  const [head, means, tag] = {
+    ban: [t.ttTruckBan, t.ttTruckBanMeans, 'hgv=no'],
+    height: [fill(t.ttTruckHeight, { v }), t.ttTruckHeightMeans, 'maxheight'],
+    weight: [fill(t.ttTruckWeight, { v }), t.ttTruckWeightMeans, 'maxweight'],
+  }[p.kind]
+  return (
+    <div role="status" className="pointer-events-none absolute z-[4] flex w-max max-w-[300px] flex-col gap-1.5 border border-ink bg-paper px-2.5 py-2 text-[0.8125rem] leading-snug text-ink"
+      style={{ left: Math.max(4, left), top: Math.max(4, y - 12) }}>
+      <div className="flex flex-col">
+        <b className="font-semibold">{head}</b>
+        {p.name && <span>{p.name}</span>}
+        <span className="text-cost">{means}</span>
+        <span className="text-ink-2">{fill(t.ttTruckSrc, { tag })}</span>
+      </div>
+      <div className="flex flex-col border-t border-ink pt-1.5 text-ink-2">
+        <b className="font-semibold text-ink">{t.ttTruckLimits}</b>
+        <ul className="list-disc pl-4">
+          <li>{t.ttTruckLimOsm}</li>
+          <li>{t.ttTruckLimDot}</li>
+          <li>{t.ttTruckLimMissing}</li>
+        </ul>
+      </div>
+    </div>
+  )
 }
 
 function NorthArrow({ label }: { label: string }) {

@@ -64,7 +64,8 @@
                   "junction",
                   "traffic",
                   "bottleneck",
-                  "forest"
+                  "forest",
+                  "logistics"
                 ]
               },
               "protect": {
@@ -213,6 +214,45 @@
                   "string",
                   "null"
                 ]
+              },
+              "category": {
+                "enum": [
+                  "parcel_depot",
+                  "intermodal_terminal",
+                  "port",
+                  "distribution_centre",
+                  "warehouse",
+                  "logistics_park",
+                  null
+                ]
+              },
+              "status": {
+                "enum": [
+                  "operating",
+                  "planned",
+                  null
+                ]
+              },
+              "operator": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "osm": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "coord_verified": {
+                "type": "boolean"
               }
             },
             "allOf": [
@@ -273,6 +313,43 @@
                     "leitziel",
                     "area_m2"
                   ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "layer": {
+                      "const": "logistics"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "id",
+                    "name",
+                    "category",
+                    "status",
+                    "osm",
+                    "coord_verified"
+                  ],
+                  "properties": {
+                    "category": {
+                      "enum": [
+                        "parcel_depot",
+                        "intermodal_terminal",
+                        "port",
+                        "distribution_centre",
+                        "warehouse",
+                        "logistics_park"
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "operating",
+                        "planned"
+                      ]
+                    }
+                  }
                 }
               }
             ]

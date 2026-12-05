@@ -38,6 +38,15 @@ export type ProtectedProps = { layer: 'protected'; id?: string; name: string | n
 export type ForestProps = {
   layer: 'forest'; id: string; name: string | null; wald_nr: string | null; schutz: string | null; leitziel: string | null; area_m2: number | null
 }
+/** context.geojson `truck_restriction`: an OSM road section a 7.5 t feeder may not use (pipeline/trucks.py blocked()) */
+export type TruckRestrictionProps = { layer: 'truck_restriction'; name?: string | null; kind: 'ban' | 'height' | 'weight'; value?: number | null }
+/** context.geojson `depot` / `multihub` / `logistics`: a logistics site from data/raw/points.csv (pipeline/points.py).
+ *  A depot or MultiHub without `category` is a mock position (make_mock.py, while points.csv has none for its layer). */
+export type LogisticsCategory = 'parcel_depot' | 'intermodal_terminal' | 'port' | 'distribution_centre' | 'warehouse' | 'logistics_park'
+export type LogisticsProps = {
+  layer: 'depot' | 'multihub' | 'logistics'; name: string; id?: string; category?: LogisticsCategory | null; status?: 'operating' | 'planned' | null
+  operator?: string | null; osm?: string | null; source?: string | null; note_en?: string | null; note_de?: string | null; coord_verified?: boolean
+}
 export type Meta ={ generated_at: string; mock: boolean; sources: string[] }
 export type NetworkEntry = { k: number; site_ids: string[]; covered_pd: number; share: number }
 export type Tour = {
