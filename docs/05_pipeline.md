@@ -122,7 +122,7 @@ The per-site metrics, the feeder routes, the k = 1–3 network and the example t
 - Round coordinates to 6 decimals; convert NaN to null.
 - Run `validate_contract.py`; fail loudly on errors.
 
-As built (5 Dec 2026): `pedestrian_zone` = pedestrian and living streets inside the city, buffered by 5 m (the geometry the heat map's `pressure` uses); `bike_main_route` = the `route=bicycle` relations clipped to the city; `water` = water areas ≥ 2,000 m² and canal/river lines within the city + 1 km; `streets` = motorway to tertiary roads of the drive graph, merged per name; `junction` = every motorway junction node. `model_quarter` only once `data/raw/model_quarters.geojson` is drawn.
+As built (5 Dec 2026): `plot` = car parks ≥ `PLOT_MIN_M2` (600 m²; street-side strips left out), parking garages and brownfield lots ≥ 600 m² inside the city, from `parking.parquet` and `brownfield.parquet` (contract v1.10; 480 plots on 5 Dec: 445 car parks, 21 parking garages, 14 brownfields). `pedestrian_zone` = pedestrian and living streets inside the city, buffered by 5 m (the geometry the heat map's `pressure` uses); `bike_main_route` = the `route=bicycle` relations clipped to the city; `water` = water areas ≥ 2,000 m² and canal/river lines within the city + 1 km; `streets` = motorway to tertiary roads of the drive graph, merged per name; `junction` = every motorway junction node. `model_quarter` only once `data/raw/model_quarters.geojson` is drawn.
 
 ## Performance and gotchas
 

@@ -65,5 +65,6 @@ NATURE_CLIP_M = 1000                            # keep protected areas within th
 NATURE_SIMPLIFY_M = 5                           # geometry simplification, metres (keeps the file small)
 NATURE_MIN_AREA_M2 = 500                        # drop slivers left by clipping
 PRESSURE_BUFFER_M = 300
+PLOT_MIN_M2 = 600                               # open lot incl. manoeuvring (ICEM 2018; docs/01_context.md): smallest car park or brownfield kept as a plot
 
 NETWORK_RADIUS_M = 2000                         # bike catchment radius of demand_2km (IML tour radius)

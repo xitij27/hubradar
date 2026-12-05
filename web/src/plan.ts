@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 import { PROFILES } from '@/lib/scoring.js'
 import { EVIDENCE, PARTICIPATION, breakEvenCurve, monteCarlo, run, siteScenario, whatItTakes } from '@/lib/model.js'
-import { hexBase, hexGrid, hexSites, pickHexes, pickRobustness, profilePicks, resolutionCheck, scoreHexes, streetNear } from '@/lib/suitability.js'
+import { hexBase, hexGrid, hexSites, pickHexes, pickRobustness, plotsNear, profilePicks, resolutionCheck, scoreHexes, streetNear } from '@/lib/suitability.js'
 import type { FeatureCollection } from 'geojson'
 import type { Meta, Site } from '@/data'
 import { fill, type Dict } from '@/i18n'
@@ -48,7 +48,7 @@ export function usePicks(suit: Suitability | null, context: FeatureCollection | 
       properties: {
         id: p.id, name: street ? fill(t.hexNear, { street }) : fill(t.hexAt, { lat: ll[1].toFixed(4), lon: ll[0].toFixed(4) }),
         type: 'hex', status: 'idea', area_m2: null, owner: null, source: '', note_en: '', note_de: '', coord_verified: false,
-        ko: p.feature.properties.ko, m: p.feature.properties.m,
+        ko: p.feature.properties.ko, m: p.feature.properties.m, plots: plotsNear(context, ll),
       },
     }
   }), [picks, context, t])

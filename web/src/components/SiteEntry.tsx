@@ -1,6 +1,7 @@
 import { Check, ChevronDown, HelpCircle, LocateFixed, Pin, PinOff, X } from 'lucide-react'
 import { CRITERIA, DIMENSIONS, DIMENSION_LABELS, KO_KEYS, KO_LABELS } from '@/lib/scoring.js'
 import { DEFAULTS } from '@/lib/model.js'
+import { PLOT_RADIUS_M } from '@/lib/suitability.js'
 import { Button } from '@/components/ui/button'
 import { Explain } from '@/components/Explain'
 import { BreakEvenChart } from '@/components/BreakEvenChart'
@@ -125,6 +126,23 @@ export function SiteEntry({ lang, t, site, result, detail, scored, robust, scena
               )
             })}
           </ul>
+        </section>
+
+        {/* Room nearby: the plots that make this hex pass `space` (lib/suitability.js plotsNear), nearest first */}
+        <section className="border-b border-ink px-4 pt-2.5 pb-3" aria-labelledby="plots-head">
+          <h3 id="plots-head" className="caps mb-1">{fill(t.plotsHead, { r: PLOT_RADIUS_M })}</h3>
+          {p.plots.length === 0 ? <p className="text-sm text-ink-2">{t.plotsNone}</p> : (
+            <ul className="grid gap-0.5 text-sm">
+              {p.plots.slice(0, 5).map((q) => (
+                <li key={q.id} className="flex justify-between gap-3">
+                  <span className="min-w-0 truncate">{t[`land_${q.land}`]}{q.name && <span className="text-ink-2"> · {q.name}</span>}{(q.access === 'private' || q.access === 'customers') && <span className="text-ink-2"> ({t[`access_${q.access}`]})</span>}</span>
+                  <span className="num shrink-0">{num(lang, q.area_m2)} m² · {q.dist > 0 ? fill(t.plotAway, { d: num(lang, Math.round(q.dist / 10) * 10) }) : t.plotHere}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {p.plots.length > 5 && <p className="text-[0.8125rem] text-ink-2">{fill(t.plotsMore, { n: p.plots.length - 5 })}</p>}
+          <p className="mt-1 text-[0.8125rem] text-ink-2">{t.plotsNote}</p>
         </section>
 
         {/* The money in detail: a ruled key-value table, every figure with its working */}

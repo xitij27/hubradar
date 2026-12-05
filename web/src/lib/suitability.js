@@ -21,6 +21,12 @@ import { excludes } from './nature.js';
 export const NETWORK_RADIUS_M = 2000;
 /** Buffer around pedestrian zones that counts as parking pressure (pipeline/config.py PRESSURE_BUFFER_M). */
 export const PRESSURE_BUFFER_M = 300;
+/**
+ * Room for a hub: about 600 m² of open lot incl. manoeuvring, or at least 100 m² indoors (docs/01_context.md: ICEM 2018,
+ * IML Herne 2022 p. 16). A hex has room when a plot (context `plot`: car park ≥ 600 m², parking garage, brownfield lot
+ * ≥ 600 m²; pipeline/05_export.py) lies within this many metres of its centre. 300 m is our judgement, not a source.
+ */
+export const PLOT_RADIUS_M = 300;
 /** Zensus 2022 publishes residents on a 100 m × 100 m grid (Destatis), the finest input behind demand. */
 export const ZENSUS_CELL_M2 = 100 * 100;
 /** H3 is an aperture-7 grid: each coarser level is 7× the area, each finer level 1/7 (h3geo.org, "Indexing"). */
@@ -194,6 +200,8 @@ export function hexBase(demand, context, reach) {
   const blocked = shapes({ features: ((context && context.features) || []).filter((f) => excludes(f.properties)) },
     proj, ['protected', 'forest']).polys;
   const water = shapes(context, proj, ['water']).polys;
+  const plots = shapes(context, proj, ['plot']).polys;
+  const nearPlot = (p) => plots.some((q) => boxDist(p, boxOf(q[0])) <= PLOT_RADIUS_M && distToPoly(p, q) <= PLOT_RADIUS_M);
   const bike = shapes(context, proj, ['bike_main_route']).lines;
   const junctions = shapes(context, proj, ['junction']).points;
   const trucks = shapes(context, proj, ['truck_route']).lines; // the city's LKW-Routenplan
@@ -209,7 +217,8 @@ export function hexBase(demand, context, reach) {
     truck_route_m: trucks.length ? distToLines(c.xy, trucks) : null, // straight-line proxy of the drive distance
     // Residents within 50 m, from the hex's own density: people / area × π·50².
     neighbours_50m: c.people !== null && c.area > 0 ? (c.people / c.area) * Math.PI * 50 * 50 : null,
-    space: water.some((q) => inPoly(c.xy, q)) ? false : null,
+    // no room: centre in water, or no plot within PLOT_RADIUS_M (only when the data has plots; older data: unknown)
+    space: water.some((q) => inPoly(c.xy, q)) ? false : plots.length ? nearPlot(c.xy) : null,
     allowed: blocked.some((q) => inPoly(c.xy, q)) ? false : null,
     edge: outsideShare(distToLines(c.xy, hullEdge), radius.r) > MAX_OUTSIDE,
   }));
@@ -220,8 +229,8 @@ export function hexBase(demand, context, reach) {
  * One stand-in site per hex, in the shape scoreSites() reads: { type, geometry, properties: { id, h3, ko, m } },
  * plus centre ([lon, lat]) and edge (true: catchment runs off the data, so the hex is not scored).
  * Knock-outs from data: centre inside a nature reserve, a Natura 2000 site or the city's forest → allowed false
- * (lib/nature.js excludes(); a landscape protection area is not a knock-out); inside a water polygon → space false;
- * no demand within reach → reach false. The rest is unknown for an area (null, "to verify").
+ * (lib/nature.js excludes(); a landscape protection area is not a knock-out); inside a water polygon, or no `plot`
+ * within PLOT_RADIUS_M → space false (a plot nearby → true); no demand within reach → reach false. The rest is unknown for an area (null, "to verify").
  * placed: hubs the user set on the map ([lon, lat], in the order set). Demand within r* of one counts as reached and
  * no longer counts for the hexes around it, so the map shows where one more hub adds the most (IML Herne 2022 p. 20: a
  * second search area once the first is set); each hub gets `added`: the parcels/day within its r* that no earlier
@@ -569,4 +578,20 @@ export function streetNear(context, ll, maxM = 400) {
     if (dd < d) { d = dd; best = pr.name; }
   }
   return best;
+}
+
+/**
+ * The plots (context `plot`) within maxM metres of ll ([lon, lat]), nearest first, for the entry's "room nearby" list:
+ * [{ id, land, name, area_m2, access, dist }] with dist in metres (0 = ll lies on the plot).
+ */
+export function plotsNear(context, ll, maxM = PLOT_RADIUS_M) {
+  const proj = projector(ll[1]), p = proj(ll), out = [];
+  for (const f of (context && context.features) || []) {
+    const pr = f.properties || {};
+    if (pr.layer !== 'plot' || !f.geometry) continue;
+    const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
+    const dist = Math.min(...polys.map((poly) => distToPoly(p, poly.map((r) => r.map(proj)))));
+    if (dist <= maxM) out.push({ id: pr.id, land: pr.land, name: pr.name ?? null, area_m2: pr.area_m2, access: pr.access ?? null, dist });
+  }
+  return out.sort((a, b) => a.dist - b.dist);
 }

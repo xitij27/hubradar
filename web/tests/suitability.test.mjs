@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { PROFILES, scoreSites } from '../src/lib/scoring.js';
 import {
   CLASSES, H3_RES, MAX_OUTSIDE, calibrateRadius, classOf, convexHull, drivers, h3Parent, hexBase, hexCells, hexGrid, hexSites, outsideShare, projector,
-  pickHexes, pickRobustness, profilePicks, quantileBreaks, resolutionCheck, scoreHexes, scoreSurface, streetNear,
+  PLOT_RADIUS_M, pickHexes, pickRobustness, plotsNear, profilePicks, quantileBreaks, resolutionCheck, scoreHexes, scoreSurface, streetNear,
 } from '../src/lib/suitability.js';
 
 const data = (f) => JSON.parse(readFileSync(new URL(`../public/data/${f}`, import.meta.url)));
@@ -270,4 +270,34 @@ test('streetNear: the nearest named street within the limit, else null', () => {
   const ctx = { type: 'FeatureCollection', features: [line(51.68, 'Near'), line(51.69, 'Far'), line(51.6809, null)] };
   assert.equal(streetNear(ctx, [7.81, 51.681]), 'Near'); // ~111 m; the closer unnamed line does not count
   assert.equal(streetNear(ctx, [7.81, 51.685]), null); // ~556 m from both
+});
+
+test('space: a hex has room when a plot lies within PLOT_RADIUS_M of its centre; in water it never has; no plot layer: unknown', () => {
+  const { cells } = hexCells(demand);
+  const a = cells[0], far = cells.find((c) => Math.hypot(c.xy[0] - a.xy[0], c.xy[1] - a.xy[1]) > 2000);
+  const near = cells.find((c) => { const d = Math.hypot(c.xy[0] - a.xy[0], c.xy[1] - a.xy[1]); return d > 150 && d < PLOT_RADIUS_M - 50; });
+  const sq = ([lon, lat], d = 0.0003) => ({ type: 'Polygon', coordinates: [[[lon - d, lat - d], [lon + d, lat - d], [lon + d, lat + d], [lon - d, lat + d], [lon - d, lat - d]]] });
+  const plot = { type: 'Feature', geometry: sq(a.ll), properties: { layer: 'plot', id: 'osm:way/1', land: 'car_park', area_m2: 1500 } };
+  const water = { type: 'Feature', geometry: sq(far.ll), properties: { layer: 'water' } };
+  const ko = (ctx) => new Map(hexSites(demand, ctx, reach).features.map((f) => [f.properties.id, f.properties.ko.space]));
+  const with_ = ko({ type: 'FeatureCollection', features: [plot, water] });
+  assert.equal(with_.get(a.id), true, 'plot under the centre');
+  if (near) assert.equal(with_.get(near.id), true, 'plot within the radius');
+  assert.equal(with_.get(far.id), false, 'in water');
+  assert.ok([...with_.values()].filter((v) => v === false).length > 1, 'hexes far from the only plot have no room');
+  assert.equal(ko({ type: 'FeatureCollection', features: [] }).get(a.id), null, 'no plot layer: unknown');
+});
+
+test('plotsNear: plots within the radius, nearest first, 0 on the plot; every pick of the real data has one', () => {
+  const sq = ([lon, lat], d = 0.0002) => ({ type: 'Polygon', coordinates: [[[lon - d, lat - d], [lon + d, lat - d], [lon + d, lat + d], [lon - d, lat + d], [lon - d, lat - d]]] });
+  const f = (ll, id) => ({ type: 'Feature', geometry: sq(ll), properties: { layer: 'plot', id, land: 'car_park', area_m2: 900 } });
+  const ctx = { type: 'FeatureCollection', features: [f([7.8, 51.68], 'here'), f([7.8, 51.6815], 'near'), f([7.8, 51.69], 'far')] };
+  const got = plotsNear(ctx, [7.8, 51.68]);
+  assert.deepEqual(got.map((q) => q.id), ['here', 'near']);
+  assert.equal(got[0].dist, 0);
+  assert.ok(got[1].dist > 100 && got[1].dist < PLOT_RADIUS_M);
+  const { features, radius } = hexSites(demand, context, reach);
+  for (const p of pickHexes(scoreHexes(features, PROFILES.bal).results, features, radius.r, 5)) {
+    assert.ok(plotsNear(context, p.feature.properties.centre).length > 0, p.id);
+  }
 });

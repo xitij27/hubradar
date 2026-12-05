@@ -6,7 +6,8 @@ the web app calibrates its reach radius against. Since v1.8 there are no candida
 so sites.geojson, catchments.geojson, network.json and tour.json are no longer written (old copies are deleted).
 context.geojson: pedestrian and living streets (`pedestrian_zone`, the geometry `pressure` uses), model quarters if
 data/raw/model_quarters.geojson exists, bicycle route relations (`bike_main_route`), water, major roads (`streets`),
-motorway junctions, and the frozen layers data/raw/truck_network.geojson, traffic_2018.geojson, nature.geojson and
+motorway junctions, plots a hub could use (`plot`: car parks ≥ PLOT_MIN_M2, parking garages, brownfield lots
+≥ PLOT_MIN_M2; contract v1.10), and the frozen layers data/raw/truck_network.geojson, traffic_2018.geojson, nature.geojson and
 points.features() (depots, MultiHub, other logistics sites from data/raw/points.csv).
 Usage: python pipeline/05_export.py
 """
@@ -25,6 +26,8 @@ import validate_contract
 from trucks import _round6, _values
 
 RETIRED = ("sites.geojson", "catchments.geojson", "network.json", "tour.json")   # no longer in the contract (v1.8)
+GARAGE = {"multi-storey", "underground", "rooftop"}                    # OSM parking=*: a building, any size (≥ 100 m² indoors)
+STREET_PARKING = {"street_side", "lane", "on_kerb", "half_on_kerb", "layby"}  # strips along a street: no room to turn a truck
 STREETS = {"motorway", "trunk", "primary", "secondary", "tertiary"}     # major roads for the offline basemap
 WATER_MIN_M2 = 2000                                                     # drop ponds from the water layer
 
@@ -85,6 +88,20 @@ def build_context():
     names = major["name"].map(lambda v: (_values(v) or [None])[0])
     streets = [(n, shapely.line_merge(shapely.union_all(g.geometry.values))) for n, g in major.groupby(names.fillna(""))]
     feats += _features([g for _, g in streets], [{"layer": "streets", "name": n or None} for n, _ in streets], simplify_m=10)
+
+    # Plots a hub could use: OSM knows their size and type, not whether they are free (docs/02_data_contract.md, `plot`).
+    park = gpd.read_parquet(config.CACHE / "parking.parquet").to_crs(config.CRS_METRIC)
+    park = park[park.geom_type.isin(["Polygon", "MultiPolygon"]).values & park.intersects(city).values]
+    kind = park["parking"].map(_json)
+    garage = kind.isin(GARAGE).values
+    lot = ~garage & ~kind.isin(STREET_PARKING).values & (park.area >= config.PLOT_MIN_M2).values
+    brown = gpd.read_parquet(config.CACHE / "brownfield.parquet").to_crs(config.CRS_METRIC)
+    brown = brown[(brown["landuse"] == "brownfield").values & brown.intersects(city).values & (brown.area >= config.PLOT_MIN_M2).values]
+    for land, g in (("car_park", park[lot]), ("parking_garage", park[garage]), ("brownfield", brown)):
+        acc = g["access"] if "access" in g else [None] * len(g)
+        feats += _features(g.geometry.values, [{"layer": "plot", "id": f"osm:{e}/{i}", "land": land, "name": _json(n), "area_m2": round(a),
+                                                "access": _json(x)} for e, i, n, a, x in zip(g["element"], g["id"], g["name"], g.area, acc)],
+                           simplify_m=2)
 
     j = gpd.read_parquet(config.CACHE / "junctions.parquet").to_crs(config.CRS_METRIC)
     feats += _features(j.geometry.values, [{"layer": "junction", "name": _json(n)} for n in j.get("name", [None] * len(j))])

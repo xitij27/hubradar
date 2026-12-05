@@ -359,6 +359,12 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
                   paint={{ 'circle-radius': 4, 'circle-color': ['match', ['get', 'kind'], 'ban', C.cost, C.paper], 'circle-stroke-color': C.cost, 'circle-stroke-width': 1.75 }} />
               </Source>
             )}
+            {data.context && (
+              <Source id="plots" type="geojson" data={data.context}>
+                {/* plots a hub could use (car parks ≥ 600 m², parking garages, brownfields), dashed like provisional matter, from street zoom */}
+                <Layer id="plot-line" type="line" minzoom={13} filter={ctx('plot')} paint={{ 'line-color': C.ink, 'line-width': 1.25, 'line-dasharray': [2, 1.5] }} />
+              </Source>
+            )}
 
             {showLogistics && <LogisticsMarkers sites={logistics} zoom={view.zoom} lang={lang} t={t} />}
             {/* new hubs: a dashed site circle (proposed, not a plot) with a tag of what it adds, and its reach dashed */}
@@ -602,6 +608,7 @@ function SuitLegend({ suit, lang, t }: { suit: Suitability; lang: Lang; t: Dict 
           labels={lo !== null && hi !== null ? [`${num(lang, lo)} ${t.ptsUnit}`, '', '', '', `${num(lang, hi)} ${t.ptsUnit}`] : undefined} />
         {anyFail && <Key sym={<span className="block h-3 w-4 border border-ink-3 bg-ink-3/25" />}>{t.lgSuitExcluded}</Key>}
         <Key sym={<span className="block h-3 w-4 border border-dashed border-ink-3" />}>{t.lgSuitEmpty}</Key>
+        <Key sym={<span className="block h-3 w-4 border-[1.5px] border-dashed border-ink" />}>{t.lgPlots}</Key>
         {rc && (
           <Explain working={
             <span className="flex flex-col gap-1">

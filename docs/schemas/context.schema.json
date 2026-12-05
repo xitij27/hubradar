@@ -65,7 +65,8 @@
                   "traffic",
                   "bottleneck",
                   "forest",
-                  "logistics"
+                  "logistics",
+                  "plot"
                 ]
               },
               "protect": {
@@ -253,6 +254,19 @@
               },
               "coord_verified": {
                 "type": "boolean"
+              },
+              "land": {
+                "enum": [
+                  "car_park",
+                  "parking_garage",
+                  "brownfield"
+                ]
+              },
+              "access": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "allOf": [
@@ -368,6 +382,22 @@
                   "required": [
                     "id",
                     "protect"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "layer": {
+                      "const": "plot"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "id",
+                    "land",
+                    "area_m2"
                   ]
                 }
               }
