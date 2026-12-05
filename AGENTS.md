@@ -87,6 +87,7 @@ pipeline/
   trucks.py                  LKW-Routenplan digitiser + truck restrictions (run after 01_fetch)
   traffic.py                 Verkehrsbericht 2018 street figures + bottlenecks on OSM (run after 01_fetch)
   nature.py                  protected areas (OSM) + the city's own forest (open data), classified and clipped (run after 01_fetch)
+  rent.py                    IHK rent zones for shop units -> data/raw/rent_zones.geojson (run after 01_fetch)
   validate_contract.py       validates web/public/data/* against docs/schemas
   requirements.txt
 web/                         Vite + React + TS app (A4)
@@ -109,6 +110,7 @@ python pipeline/01_fetch.py           # network step, cached
 python pipeline/trucks.py             # digitise the LKW-Routenplan (needs materials/)
 python pipeline/traffic.py            # place the Verkehrsbericht 2018 figures on OSM (then 05_export.py)
 python pipeline/nature.py             # nature reserves (OSM) + city forest (Stadt Hamm open data) -> data/raw/nature.geojson
+python pipeline/rent.py               # IHK rent zones (shop units) -> data/raw/rent_zones.geojson
 python pipeline/02_demand.py
 python pipeline/03_access.py
 python pipeline/05_export.py          # writes web/public/data/*, validates

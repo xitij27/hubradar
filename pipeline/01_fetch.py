@@ -49,7 +49,7 @@ ox.settings.useful_tags_node = list(dict.fromkeys(ox.settings.useful_tags_node +
 C = config.CACHE
 WGS84 = config.CRS_WGS84
 PARQUET = {n: C / f"{n}.parquet" for n in (
-    "boundary", "study_area", "mitte", "pois", "parking", "brownfield", "pedestrian", "water", "protected",
+    "boundary", "study_area", "mitte", "districts", "pois", "parking", "brownfield", "pedestrian", "water", "protected",
     "rail", "junctions", "schools", "bike_routes", "zensus_hamm")}
 GRAPHS = {"bike": C / "bike.graphml", "drive": C / "drive.graphml"}
 CHECKS = C / "fetch_checks.json"
@@ -77,7 +77,7 @@ LAYERS: dict[str, tuple[dict, list[str], str | None]] = {
 }
 KEEP_GEOMS = {"polygon": ("Polygon", "MultiPolygon"), "line": ("LineString", "MultiLineString"), "node": ("Point",)}
 NETWORK_ERRORS = (requests.RequestException, ResponseStatusCodeError, OSError)
-STEPS = ("boundary", "mitte", *GRAPHS, *LAYERS, "bike_routes", "zensus", "stadtwald", "mobilfunk")
+STEPS = ("boundary", "mitte", "districts", *GRAPHS, *LAYERS, "bike_routes", "zensus", "stadtwald", "mobilfunk")
 # mobilfunk only on request (--only mobilfunk): best effort, read by no later step, and the city's server answered 504
 # on 4 and 5 Dec 2026; in the default run it would hit the network on every re-run, for up to HAMM_WFS_TIMEOUT_S.
 DEFAULT_STEPS = tuple(s for s in STEPS if s != "mobilfunk")
@@ -197,6 +197,20 @@ def fetch_mitte(boundary: gpd.GeoDataFrame, force: bool) -> str | None:
     gpd.GeoDataFrame({"name": ["Hamm-Mitte"], "source": [source]},
                      geometry=[found.union_all()], crs=WGS84).to_parquet(PARQUET["mitte"])
     return source
+
+
+def fetch_districts(force: bool) -> None:
+    """The Stadtbezirke the IHK rent table names apart from Hamm-Mitte (config.RENT_DISTRICTS), for pipeline/rent.py."""
+    if not stale(PARQUET["districts"], force):
+        return
+    rows = []
+    for key, query in config.RENT_DISTRICTS.items():
+        g = retry(f"geocode {query}", lambda q=query: ox.geocode_to_gdf(q))
+        if not polygonal(g):
+            raise SystemExit(f"Nominatim did not return a polygon for {query!r}")
+        rows.append({"id": key, "source": f"OSM {g['osm_type'].iloc[0]} {g['osm_id'].iloc[0]} ({g['display_name'].iloc[0]})",
+                     "geometry": g.union_all()})
+    gpd.GeoDataFrame(rows, crs=WGS84).to_parquet(PARQUET["districts"])
 
 
 def fetch_graphs(area, kinds, force: bool) -> set[str]:
@@ -593,6 +607,9 @@ def main() -> None:
     if "mitte" in steps or PARQUET["mitte"].exists():  # cached: reads its source, no network
         print("Hamm-Mitte")
         mitte_source = fetch_mitte(boundary, args.force and "mitte" in steps)
+    if "districts" in steps:
+        print("Stadtbezirke for the rent zones")
+        fetch_districts(args.force)
     print("Graphs")
     graphs = fetch_graphs(area, [k for k in GRAPHS if k in steps], args.force)
     print("OSM features")

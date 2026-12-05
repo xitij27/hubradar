@@ -7,7 +7,8 @@ so sites.geojson, catchments.geojson, network.json and tour.json are no longer w
 context.geojson: pedestrian and living streets (`pedestrian_zone`, the geometry `pressure` uses), model quarters if
 data/raw/model_quarters.geojson exists, bicycle route relations (`bike_main_route`), water, major roads (`streets`),
 motorway junctions, plots a hub could use (`plot`: car parks ≥ PLOT_MIN_M2, parking garages, brownfield lots
-≥ PLOT_MIN_M2; contract v1.10), and the frozen layers data/raw/truck_network.geojson, traffic_2018.geojson, nature.geojson and
+≥ PLOT_MIN_M2; contract v1.10), and the frozen layers data/raw/truck_network.geojson, traffic_2018.geojson, nature.geojson,
+rent_zones.geojson (contract v1.13) and
 points.features() (depots, MultiHub, other logistics sites from data/raw/points.csv).
 Usage: python pipeline/05_export.py
 """
@@ -107,7 +108,7 @@ def build_context():
     j = j[j["ref"].notna()]   # exits only: rest areas have no exit number, and trucks cannot leave the motorway there
     feats += _features(j.geometry.values, [{"layer": "junction", "name": _json(n)} for n in j.get("name", [None] * len(j))])
 
-    for path in (config.TRUCK_NETWORK, config.TRAFFIC_NETWORK, config.NATURE_NETWORK):
+    for path in (config.TRUCK_NETWORK, config.TRAFFIC_NETWORK, config.NATURE_NETWORK, config.RENT_ZONES):
         if path.exists():
             feats += json.loads(path.read_text(encoding="utf-8"))["features"]
     feats += points.features()
@@ -137,6 +138,7 @@ def main() -> None:
                         "Stadt Hamm, LKW-Routenplan (Stand 06/2013)"]
                        + (["Stadt Hamm, Verkehrsbericht 2018 (August 2018)"] if config.TRAFFIC_NETWORK.exists() else [])
                        + (["Stadt Hamm, Wald der Stadt Hamm (Open Data, dl-de/by-2-0)"] if config.NATURE_NETWORK.exists() else [])
+                       + (["IHK zu Dortmund, Gewerbemietpreisspiegel 2025 (asking rents 2023/24)"] if config.RENT_ZONES.exists() else [])
                        + ["OpenStreetMap contributors (ODbL): positions of the carrier depots, MultiHub Westfalen and other "
                           "logistics sites (unverified); facts from the sources named per site"]}
     write_all({"meta.json": meta, "demand.geojson": {"type": "FeatureCollection", "features": demand},

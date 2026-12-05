@@ -6,9 +6,10 @@
 //
 // What a hex can know and a plot cannot (and the reverse):
 //   computed here from contract data, straight-line instead of network distance:
-//     demand_2km, pressure, stem_km, bike_route_m, feeder_min (proxy), truck_route_m, neighbours_50m
+//     demand_2km, pressure, stem_km, bike_route_m, feeder_min (proxy), truck_route_m, neighbours_50m,
+//     rent_m2 (the IHK asking rent for shop units in the `rent_zone` the centre lies in; null where the IHK has none)
 //   plot-specific, unknown for an area, so null = neutral (half points) in scoreSites():
-//     barriers, feeder_sensitive_m, manoeuvre, rent_m2, conv_eur, units, funding, available, planning, synergy
+//     barriers, feeder_sensitive_m, manoeuvre, conv_eur, units, funding, available, planning, synergy
 // Two corrections keep the map from drawing the data instead of the city: hexes whose catchment runs off the data are
 // not scored (MAX_OUTSIDE), and with hubs placed on the map, demand those hubs already reach does not count again.
 // The ranked list is the best hexes, a reach radius apart (pickHexes); there is no fixed candidate list (contract v1.8).
@@ -216,6 +217,10 @@ export function hexBase(demand, context, reach) {
   const trucks = shapes(context, proj, ['truck_route']).lines; // the city's LKW-Routenplan
   const major = shapes({ features: ((context && context.features) || []).filter((f) => f.properties && f.properties.kfz > MAJOR_ROAD_KFZ) },
     proj, ['traffic']).lines;
+  // IHK rent zones (pipeline/rent.py): a hex takes the rent_m2 of the zone its centre lies in, else null (neutral).
+  const rentZones = ((context && context.features) || []).filter((f) => f.properties && f.properties.layer === 'rent_zone')
+    .map((f) => ({ rent: f.properties.rent_m2, polys: shapes({ features: [f] }, proj).polys }));
+  const rentAt = (p) => { const z = rentZones.find((r) => r.polys.some((q) => inPoly(p, q))); return z && isNum(z.rent) ? z.rent : null; };
   const hull = convexHull(cells.flatMap((c) => c.corners));
   const hullEdge = [hull.concat([hull[0]])];
 
@@ -230,6 +235,7 @@ export function hexBase(demand, context, reach) {
     truck_route_m: trucks.length ? distToLines(c.xy, trucks) : null, // straight-line proxy of the drive distance
     // Residents within 50 m, from the hex's own density: people / area × π·50².
     neighbours_50m: c.people !== null && c.area > 0 ? (c.people / c.area) * Math.PI * 50 * 50 : null,
+    rent_m2: rentAt(c.xy),
     // no room: centre in water, or no plot within PLOT_RADIUS_M (only when the data has plots; older data: unknown)
     space: water.some((q) => inPoly(c.xy, q)) ? false : plots.length ? nearPlot(c.xy) : null,
     allowed: blocked.some((q) => inPoly(c.xy, q)) ? false : null,
@@ -287,7 +293,7 @@ export function hexSites(demand, context, reach, placed = [], base = hexBase(dem
       feeder_min: s.feeder_min,
       feeder_sensitive_m: null,
       truck_route_m: s.truck_route_m,
-      manoeuvre: null, rent_m2: null, conv_eur: null, units: null, funding: null,
+      manoeuvre: null, rent_m2: s.rent_m2, conv_eur: null, units: null, funding: null,
       available: null,
       neighbours_50m: s.neighbours_50m,
       planning: null, synergy: null,

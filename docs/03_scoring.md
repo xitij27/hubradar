@@ -91,7 +91,8 @@ Implemented in `web/src/lib/suitability.js` (tested in `web/tests/suitability.te
 | `feeder_min` | proxy: straight-line km to the nearest motorway exit (junctions with an exit number; rest areas are left out) | `context.geojson` |
 | `truck_route_m` | straight-line distance to the nearest signed truck route (LKW-Routenplan 2013) | `context.geojson` |
 | `neighbours_50m` | hex residents ÷ hex area × π·50² | `demand.geojson` |
-| all others | plot-specific (rent, conversion, units, funding, availability, planning, synergy, manoeuvring) or route-specific (barriers, sensitive feeder metres): `null`, so neutral at half points | – |
+| `rent_m2` | asking rent for shop units in the IHK zone the hex centre lies in, middle of the range: Innenstadt 12.75, Zentrum 10.25, Rhynern 10.00, rest of the city 8.50 €/m² per month; Bockum-Hövel and Heessen `null` (the IHK had no offers there), so neutral | `context.geojson` `rent_zone` (IHK zu Dortmund, Gewerbemietpreisspiegel 2025, p. 20) |
+| all others | plot-specific (conversion, units, funding, availability, planning, synergy, manoeuvring) or route-specific (barriers, sensitive feeder metres): `null`, so neutral at half points | – |
 
 - **Why straight-line proxies are allowed:** min-max normalisation is unchanged by any increasing affine transform. If a network value is roughly a + b × the straight-line value, the hexes rank the same.
 - **r\* is calibrated, not assumed:** it is the radius at which straight-line demand around the sample hexes of `meta.json` `reach_sample` best matches their 2 km demand measured along the bike network (`pipeline/03_access.py`; least squares on the log ratio, 1–3 km in 50 m steps). With ≥ 3 points it is calibrated; otherwise it is 2 km.
@@ -137,9 +138,10 @@ Three open datasets were proposed for the map: forest, nature reserves and mobil
 
 - Nature reserves come from OpenStreetMap, which may miss or misclassify an area; `nature.py` cross-checks against the city's forest table and prints the disagreements. The forest layer is city-owned forest only.
 
+- `rent_m2` per hex (contract v1.13): the IHK figures are asking rents from ImmoScout (2023/24); the IHK says agreed rents are 5–10% lower and calls them guide values. Shop units are the only category with a figure in every zone, and a hub in town is a ground-floor unit (`01_context.md`: Nürnberg, Herne). Innenstadt and Zentrum are discs on the IHK's photo, not boundaries; `pipeline/rent.py` places them by fitting the photo to the OSM B 63, so their edge is our estimate. Bockum-Hövel and Heessen stay `null` and get half points, which ranks them below the rest of the city on rent (8.50 €/m², full points): no data scores worse than the cheapest zone.
 - `truck_route_m` uses the 2013 plan, the latest the city published; routes signed or removed since then are not in it. Its overlap with `feeder_sensitive_m` (both keep trucks off residential streets) is why the two share 40% of the feeder dimension instead of 30% for sensitive streets alone.
 
 - Where the list stops depends on the weighting too: the hubs are placed on the best-scoring hex that passes the hub rule, so another weighting places them elsewhere and can stop at a different count.
 - Min-max over ~10–20 sites is relative: a score of 80 means "best of these candidates", not "good in absolute terms". The economics in the site card give the absolute view.
-- The heat map scores location; of the plot it only knows that one exists nearby (`space`, from OSM). Rent, conversion, availability and the rest stay neutral, so a green hex means "a good area with a plot to check", not "a good plot".
+- The heat map scores location; of the plot it only knows that one exists nearby (`space`, from OSM). Its rent is the area's typical asking rent for a shop unit, not a plot's price; conversion, availability and the rest stay neutral, so a green hex means "a good area with a plot to check", not "a good plot".
 - Hand-entered 0/0.5/1 fields (`available`, `planning`, `funding`, `synergy`, `manoeuvre`) are judgements; the card shows their source.

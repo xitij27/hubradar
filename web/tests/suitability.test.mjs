@@ -56,7 +56,7 @@ test('hexSites: stand-in sites with contract metric keys; plot-specific criteria
   assert.equal(features.length, demand.features.length);
   for (const f of features) {
     assert.ok(f.properties.m.demand_2km > 0);
-    for (const k of ['rent_m2', 'conv_eur', 'units', 'available', 'planning', 'synergy', 'manoeuvre', 'funding', 'barriers', 'feeder_sensitive_m']) {
+    for (const k of ['conv_eur', 'units', 'available', 'planning', 'synergy', 'manoeuvre', 'funding', 'barriers', 'feeder_sensitive_m']) {
       assert.equal(f.properties.m[k], null, k);
     }
     const p = f.properties.m.pressure;
@@ -65,6 +65,22 @@ test('hexSites: stand-in sites with contract metric keys; plot-specific criteria
     assert.ok(f.properties.m.truck_route_m >= 0, 'truck_route_m');
     assert.equal(f.properties.m.depot_km, undefined, 'depot_km is not scored, so not computed');
   }
+});
+
+test('rent_m2: a hex takes the rent of the IHK zone its centre lies in; no zone or no figure is null (neutral)', () => {
+  const { cells } = hexCells(demand);
+  const a = cells[0], d = 0.001;
+  const zone = (rent, dx) => ({ type: 'Feature', properties: { layer: 'rent_zone', id: 'z', rent_m2: rent },
+    geometry: { type: 'Polygon', coordinates: [[[a.ll[0] + dx - d, a.ll[1] - d], [a.ll[0] + dx + d, a.ll[1] - d], [a.ll[0] + dx + d, a.ll[1] + d], [a.ll[0] + dx - d, a.ll[1] + d], [a.ll[0] + dx - d, a.ll[1] - d]]] } });
+  const rent = (...features) => hexBase(demand, { type: 'FeatureCollection', features }, reach).info[0].rent_m2;
+  assert.equal(rent(zone(8.5, 0)), 8.5, 'inside');
+  assert.equal(rent(zone(8.5, 0.01)), null, 'outside every zone');
+  assert.equal(rent(zone(null, 0)), null, 'a zone without IHK figures');
+  // the real data: the zones cover the city, so the centre's hexes have a rent and the dearest is the Innenstadt
+  const { features } = hexSites(demand, context, reach);
+  const rents = features.map((f) => f.properties.m.rent_m2).filter((v) => v !== null);
+  assert.ok(rents.length > features.length / 3, 'most hexes have a rent');
+  assert.equal(Math.max(...rents), 12.75);
 });
 
 test('scoreHexes: same result as scoreSites over the hexes inside the data, quintiles, knocked-out hexes unclassed', () => {

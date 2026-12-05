@@ -67,7 +67,8 @@
                   "bottleneck",
                   "forest",
                   "logistics",
-                  "plot"
+                  "plot",
+                  "rent_zone"
                 ]
               },
               "protect": {
@@ -415,6 +416,53 @@
                     "kind",
                     "value"
                   ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "layer": {
+                      "const": "rent_zone"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "id",
+                    "name",
+                    "rent_m2",
+                    "rent_min",
+                    "rent_max",
+                    "outline",
+                    "source"
+                  ],
+                  "properties": {
+                    "rent_m2": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "rent_min": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "rent_max": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "outline": {
+                      "enum": [
+                        "ihk_map",
+                        "osm_district",
+                        "rest_of_city"
+                      ]
+                    }
+                  }
                 }
               }
             ]

@@ -16,8 +16,8 @@ type Contribution = { key: string; value: number | null; points: number }
 /** A scored hex as lib/suitability.js scoreHexes() returns it (contributions are empty for an excluded hex). */
 export type ScoredHex = { score: number | null; contributions: Contribution[] }
 
-/** Criteria lib/suitability.js measures per hex; every other criterion is plot-specific, null for a hex, so half points. */
-const MEASURED = ['demand_2km', 'pressure', 'stem_km', 'bike_route_m', 'feeder_min', 'truck_route_m', 'neighbours_50m']
+/** Criteria lib/suitability.js measures per hex (rent_m2 from the IHK zones); every other criterion is plot-specific, null for a hex, so half points. */
+const MEASURED = ['demand_2km', 'pressure', 'stem_km', 'bike_route_m', 'feeder_min', 'truck_route_m', 'neighbours_50m', 'rent_m2']
 
 const Frac = ({ top, bottom }: { top: ReactNode; bottom: ReactNode }) => (
   <span className="inline-flex flex-col items-center px-1 align-middle leading-tight">
@@ -72,7 +72,7 @@ function Example({ lang, t, W, name, top, results }:
           </div>
         )
       })}
-      <p className="border-t border-ink pt-2 text-[0.8125rem]">{fill(t.fxExSum, { m: num(lang, measuredPts, 1), h: num(lang, (top.score ?? 0) - measuredPts, 1), s: num(lang, top.score ?? 0, 1) })}</p>
+      <p className="border-t border-ink pt-2 text-[0.8125rem]">{fill(t.fxExSum, { k: MEASURED.length, m: num(lang, measuredPts, 1), h: num(lang, (top.score ?? 0) - measuredPts, 1), s: num(lang, top.score ?? 0, 1) })}</p>
     </div>
   )
 }

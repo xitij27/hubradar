@@ -61,6 +61,10 @@ STADTWALD_MAP = "C:/qgis_server_daten/od_natur_umwelt.qgs"     # dataset "Wald d
 STADTWALD_TYPE = "Stadtwald"                                    # its WFS feature type (GetCapabilities, checked 4 Dec 2026)
 MOBILFUNK_MAP = "C:/qgis_server_daten/od_digitale_infrastruktur.qgs"   # dataset "Mobilfunkabdeckung 4G und 5G in der Stadt Hamm"
 HAMM_WFS_TIMEOUT_S = 120                                        # the digital-infrastructure project answered 504 after 60 s (4 Dec 2026)
+# Rent zones (pipeline/rent.py): IHK zu Dortmund, Gewerbemietpreisspiegel 2025, p. 20; districts from OSM (01_fetch.py)
+RENT_DISTRICTS = {"rhynern": "Rhynern, Hamm, Germany", "bockum_hoevel": "Bockum-Hövel, Hamm, Germany",
+                  "heessen": "Heessen, Hamm, Germany"}   # Stadtbezirke, OSM relations 17006380, 17006145, 17006153 (5 Dec 2026)
+RENT_ZONES = RAW / "rent_zones.geojson"          # output of rent.py, committed like TRUCK_NETWORK
 NATURE_NETWORK = RAW / "nature.geojson"         # output of nature.py, committed like TRUCK_NETWORK
 POINTS = RAW / "points.csv"                     # carrier depots, MultiHub Westfalen, other logistics sites (hand-kept; pipeline/points.py)
 NATURE_CLIP_M = 1000                            # keep protected areas within the city boundary + 1 km (map edge)

@@ -32,6 +32,7 @@ Features with `ox.features_from_polygon(area, tags=...)`:
 | `junctions.parquet` | `highway=motorway_junction` (nodes) |
 | `schools.parquet` | `amenity` in (school, kindergarten) |
 | `bike_routes.parquet` | `route=bicycle` relations (fallback for the 11 main bike routes) |
+| `districts.parquet` | step `districts`: the Stadtbezirke Rhynern, Bockum-Hövel and Heessen (`config.RENT_DISTRICTS`, Nominatim), for `rent.py` |
 | `boundary.parquet`, `mitte.parquet` | city boundary; Hamm-Mitte district (try `ox.geocode_to_gdf("Hamm-Mitte, Hamm, Germany")`; fallback: hand-drawn `data/raw/mitte.geojson`) |
 
 Graphs: `bike.graphml`, `drive.graphml` (`ox.save_graphml`).
@@ -94,6 +95,10 @@ Newer figures, not read by any step yet (5 Dec 2026): `data/raw/traffic_2024_lab
 - **`--sites`:** for `candidates.csv` rows with coordinates: inside a reserve or city forest, and the distance to the nearest of each. The mentor's "right next to" has no distance in any source; a human judges from these figures and the map.
 - **`--selfcheck`:** the classification rules, the site check and the axis-order guard on toy data.
 - **Helpers for 05_export:** `load_output()` and `site_status(lon, lat, reserves, forests)`.
+
+## rent.py (A1 → A3) · run after 01_fetch
+
+`python pipeline/rent.py` reads `boundary.parquet` and `districts.parquet` (no network) and writes `data/raw/rent_zones.geojson`: context layer `rent_zone`, six disjoint polygons that cover the city, each with the IHK Dortmund Gewerbemietpreisspiegel 2025 (p. 20) range for shop units and its middle as `rent_m2`. Innenstadt and Zentrum are discs of 130 m around centres taken from the IHK's photo, fitted to the OSM B 63 (scale and offset, north up; mean miss about 5 m); Rhynern, Bockum-Hövel and Heessen are the OSM Stadtbezirke (no IHK figures for the last two: `rent_m2` null); the rest of the city is "außerhalb der Kerngebiete". The run checks that zones do not overlap and cover the city. `--selfcheck` tests that on toy geometry. Committed like `truck_network.geojson`.
 
 ## points.py · no network
 
