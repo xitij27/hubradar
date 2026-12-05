@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type KeyboardEvent } from 'react'
+import { useLayoutEffect, useMemo, useRef, type KeyboardEvent } from 'react'
 import { ChevronDown, Hexagon, Pin, RotateCcw } from 'lucide-react'
 import { DIMENSIONS, DIMENSION_LABELS, PROFILES, KO_KEYS, KO_LABELS, normaliseWeights } from '@/lib/scoring.js'
 import { PARTICIPATION } from '@/lib/model.js'
@@ -20,6 +20,8 @@ type Props = {
   selected: string | null; onSelect: (id: string) => void; compare: string[]
   /** a click opens the site, or closes it when it is already open */
   onToggle: (id: string) => void
+  /** sets a new hub at [lon, lat]: the ranking's rank circle does it on hover, as "+" */
+  onPlace?: (ll: [number, number]) => void
 }
 
 /** Whose priorities count and which scenario the € figures use. */
@@ -129,7 +131,10 @@ function useTravellingRows(order: string) {
   return (id: string) => (el: HTMLElement | null) => { if (el) rows.current.set(id, el); else rows.current.delete(id) }
 }
 
-export function Ranking({ lang, t, results, scored, byId, selected, onSelect, onToggle, compare }: Props) {
+export function Ranking({ lang, t, results, scored, byId, selected, onSelect, onToggle, compare, onPlace }: Props) {
+  // With a mouse, a rank circle turns into "+" on hover and places a hub there; a touch screen cannot hover, so a tap on
+  // it opens the site like the rest of the row.
+  const canHover = useMemo(() => window.matchMedia('(hover: hover)').matches, [])
   const register = useTravellingRows(results.map((r) => r.id).join())
   const buttons = useRef(new Map<string, HTMLButtonElement>())
   const step = (e: KeyboardEvent, i: number) => {
@@ -159,6 +164,7 @@ export function Ranking({ lang, t, results, scored, byId, selected, onSelect, on
             const site = byId.get(r.id)!.properties
             const on = r.id === selected
             const failed = r.ko === 'fail'
+            const add = canHover && !failed && onPlace
             const reasons = failed ? KO_KEYS.filter((k: string) => site.ko[k as keyof typeof site.ko] === false).map((k: string) => (KO_LABELS as Record<string, Record<Lang, string>>)[k][lang]).join(', ') : ''
             return (
               <tr
@@ -167,7 +173,15 @@ export function Ranking({ lang, t, results, scored, byId, selected, onSelect, on
                 onClick={() => onToggle(r.id)}
                 className={cn('cursor-pointer border-b border-rule transition-colors duration-150', on ? 'bg-rose-wash' : 'hover:bg-muted')}
               >
-                <td className="py-1.5 align-middle"><RankMark rank={r.rank} selected={on} failed={failed} size={26} /></td>
+                <td className="py-1.5 align-middle">
+                  {add ? (
+                    <button type="button" aria-label={fill(t.rankAdd, { name: site.name, r: r.rank ?? '–' })} title={t.rankAddHint}
+                      onClick={(e) => { e.stopPropagation(); add(byId.get(r.id)!.geometry.coordinates as [number, number]) }}
+                      className="group block cursor-pointer rounded-full">
+                      <RankMark rank={r.rank} selected={on} failed={failed} addable size={26} />
+                    </button>
+                  ) : <RankMark rank={r.rank} selected={on} failed={failed} size={26} />}
+                </td>
                 <td className="min-w-0 py-1.5 pr-1 align-middle">
                   <div className="flex min-w-0 items-center gap-1.5">
                     {site.type === 'hex' && <Hexagon role="img" aria-label={t.type_hex} className="size-3.5 shrink-0 text-ink-2" />}

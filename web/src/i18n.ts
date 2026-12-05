@@ -286,6 +286,8 @@ const de = {
   resetView: 'Ansicht zurücksetzen',
   markerLabel: 'Rang {r}: {name}, {s} Punkte',
   markerKo: '{name}: ausgeschlossen',
+  rankAdd: 'Hub setzen: {name}, Rang {r}',
+  rankAddHint: 'Hier einen Hub setzen',
   tipEur: '€ je Radpaket',
   perBikeParcel: 'je Radpaket',
 
@@ -585,6 +587,8 @@ const en: Dict = {
   resetView: 'Reset view',
   markerLabel: 'Rank {r}: {name}, {s} points',
   markerKo: '{name}: excluded',
+  rankAdd: 'Place a hub: {name}, rank {r}',
+  rankAddHint: 'Place a hub here',
   tipEur: '€ per bike parcel',
   perBikeParcel: 'per bike parcel',
 

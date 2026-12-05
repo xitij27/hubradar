@@ -90,7 +90,7 @@ export default function App() {
                 scenario={scenario} onScenario={setScenario}
                 results={plan.results} scored={plan.scored} byId={plan.byId} econ={plan.econ}
                 selected={selected} onSelect={setSelected} onToggle={toggleSite} compare={pins}
-              />
+              onPlace={(ll) => setPlaced((p) => [...p, ll])} />
             </div>
             <div className="order-1 flex min-h-0 flex-col lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1">
               <SiteMap
