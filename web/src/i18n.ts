@@ -46,7 +46,7 @@ const de = {
 
   scenarioHead: 'Szenario',
   scenarioHint: 'gilt für alle €-Werte',
-  evidenceNote: 'Fraunhofer IML Herne 2022: 120 Pakete/Rad, 180 Pakete/Van-Tour, Bestandsgebäude. Wo Herne keine Zahl nennt, IHK-Handbuch 2019: 30 % radtauglich, Hub-Management',
+  evidenceNote: 'Zahlen aus dem Herne-Pilot (Fraunhofer IML, 2022): Ein Rad liefert 120 Pakete am Tag, ein Van 180 pro Tour. Der Hub nutzt ein bestehendes Gebäude. Der Rest stammt aus dem IHK-Handbuch (2019): 30 % der Pakete passen aufs Rad. Der Hub-Betrieb kostet 21.000 € im Jahr.',
   participationLabel: 'Wer nutzt den Hub',
   part_dpd: 'DPD allein',
   part_two: '2 Dienste',
@@ -350,7 +350,7 @@ const en: Dict = {
 
   scenarioHead: 'Scenario',
   scenarioHint: 'applies to every € figure',
-  evidenceNote: 'Fraunhofer IML Herne 2022: 120 parcels/bike, 180 parcels/van round, existing building. Where Herne gives no figure, IHK handbook 2019: 30 % bike-suitable, hub management',
+  evidenceNote: 'Figures from the Herne pilot (Fraunhofer IML, 2022): a bike delivers 120 parcels a day, a van 180 per round. The hub uses an existing building. The rest comes from the IHK handbook (2019): 30 % of parcels fit on a bike. Running the hub costs €21,000 a year.',
   participationLabel: 'Who uses the hub',
   part_dpd: 'DPD alone',
   part_two: '2 carriers',
