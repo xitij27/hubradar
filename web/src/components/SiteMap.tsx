@@ -178,8 +178,6 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
     'step', ['get', magProp], DEMAND_RAMP[0], demandBreaks[0], DEMAND_RAMP[1], demandBreaks[1], DEMAND_RAMP[2], demandBreaks[2], DEMAND_RAMP[3], demandBreaks[3], DEMAND_RAMP[4],
   ]
 
-  const network = layers.network ? data.network?.find((n) => n.k === layers.network) ?? null : null
-  const inNetwork = new Set(network?.site_ids ?? [])
 
   useEffect(() => {
     if (!focus) return
@@ -251,14 +249,6 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             {label}
           </label>
         ))}
-        <span className="flex items-center gap-2">
-          <span className="font-semibold">{t.networkLabel}</span>
-          <Segmented
-            size="sm" fit className="w-auto min-w-[132px]" label={t.networkLabel} value={String(layers.network)}
-            onChange={(v) => set({ network: Number(v) as MapLayers['network'] })}
-            options={[{ value: '0', label: t.networkOff }, { value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }]}
-          />
-        </span>
       </div>
 
       <div className="relative min-h-[50vh] flex-1 lg:min-h-[300px]" onMouseLeave={() => { setHexHover(null); setTrafficTip(null); setNatureTip(null); setTruckTip(null) }}>
@@ -375,7 +365,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
               return (
                 <Marker key={s.properties.id} longitude={s.geometry.coordinates[0]} latitude={s.geometry.coordinates[1]} anchor="center" style={{ zIndex: on ? 3 : failed ? 1 : 2 }}>
                   <button type="button" aria-label={label} aria-pressed={on} onClick={() => onSelect(on ? null : s.properties.id)} className="group relative block rounded-full">
-                    <RankMark rank={r.rank} selected={on} failed={failed} network={inNetwork.has(s.properties.id)} size={sizeOf(s)} />
+                    <RankMark rank={r.rank} selected={on} failed={failed} size={sizeOf(s)} />
                     <Schablone
                       className={cn(on ? 'hidden lg:flex' : 'hidden lg:group-hover:flex lg:group-focus-visible:flex', SIDE_CLASS[sides[s.properties.id] ?? 'right'])}
                       name={name} rank={r.rank} score={r.score} lang={lang} t={t}
@@ -427,11 +417,6 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
                 <Key sym={<RankMark rank={1} size={18} />}>{t.lgSite}</Key>
                 <Key sym={<RankMark rank={1} size={18} selected />}>{t.lgSelected}</Key>
                 <Key sym={<RankMark rank={null} size={18} failed />}>{t.lgKo}</Key>
-                {network && (
-                  <Key sym={<RankMark rank={1} size={14} network />}>
-                    {fill(t.networkCaption, { k: network.k, hubs: network.k === 1 ? t.hubOne : t.hubMany, p: pct(lang, network.share) })}
-                  </Key>
-                )}
               </li>
               {showSuit && suit.breaks && <SuitLegend suit={suit} sites={sites} lang={lang} t={t} />}
               {magnitude && demandBreaks && (
