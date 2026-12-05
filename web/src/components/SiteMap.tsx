@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/button'
 import { Segmented } from '@/components/ui/toggle-group'
 import { RankMark } from '@/components/RankMark'
 import { Explain } from '@/components/Explain'
-import { TRAFFIC_HIT, TrafficLayers, TrafficLegend, TrafficMarkers, TrafficTip, trafficFeatures } from '@/components/TrafficLayer'
 import { NATURE_HIT, NatureLayers, NatureTip, type NatureHit } from '@/components/NatureLayer'
 import { LogisticsLegend, LogisticsMarkers, logisticsFeatures } from '@/components/LogisticsLayer'
 import { SIGN_ZOOM, TruckSignSymbol, TruckSigns, truckSigns } from '@/components/TruckSigns'
@@ -76,8 +75,8 @@ const TRUCK_HIT = 'truck-restriction'
 const PLOT_HIT = 'plot-hit'
 
 export type HexLayer = 'off' | 'hex' | 'heat' | 'demand' | 'people'
-export type MapLayers = { hexes: HexLayer; nature: boolean; trucks: boolean; traffic: boolean }
-type ToggleKey = 'nature' | 'trucks' | 'traffic'
+export type MapLayers = { hexes: HexLayer; nature: boolean; trucks: boolean }
+type ToggleKey = 'nature' | 'trucks'
 const vis = (on: boolean): 'visible' | 'none' => (on ? 'visible' : 'none')
 
 type Props = {
@@ -134,12 +133,6 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
     return f ? { type: 'FeatureCollection', features: [f] } : null
   }, [selected, suit])
   const setLegendOpen = (v: boolean) => setLegendChoice(v)
-  // Traffic 2018 (Verkehrsbericht): present only once pipeline/traffic.py has run; hover or tap a band for its figures.
-  const traffic = useMemo(() => trafficFeatures(data.context), [data.context])
-  const hasTraffic = traffic.sections.length > 0 || traffic.bottlenecks.length > 0
-  const showTraffic = layers.traffic && hasTraffic
-  const [trafficTip, setTrafficTip] = useState<{ id: string; x: number; y: number } | null>(null)
-  const tipSection = showTraffic && trafficTip ? traffic.sections.find((f) => f.properties.id === trafficTip.id) : undefined
   // Nature & forest (OSM protected areas, the city's own forest): present only once pipeline/nature.py has run.
   // Hover or tap an area for what it means for a hub.
   const nature = useMemo(() => natureFeatures(data.context), [data.context])
@@ -270,7 +263,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             ]}
           />
         </span>
-        {([...(hasNature ? [['nature', t.layerNature]] : []), ['trucks', t.layerTrucks], ...(hasTraffic ? [['traffic', t.layerTraffic]] : [])] as [ToggleKey, string][]).map(([k, label]) => (
+        {([...(hasNature ? [['nature', t.layerNature]] : []), ['trucks', t.layerTrucks]] as [ToggleKey, string][]).map(([k, label]) => (
           <label key={k} className="flex cursor-pointer items-center gap-1.5 py-0.5">
             <input type="checkbox" className="size-4 accent-ink" checked={layers[k]}
               onChange={(ev) => set({ [k]: ev.target.checked })} />
@@ -285,7 +278,7 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
         </span>
       </div>
 
-      <div className="relative min-h-[50vh] flex-1 lg:min-h-[300px]" onMouseLeave={() => { setHexHover(null); setTrafficTip(null); setNatureTip(null); setTruckTip(null); setPlotTip(null) }}>
+      <div className="relative min-h-[50vh] flex-1 lg:min-h-[300px]" onMouseLeave={() => { setHexHover(null); setNatureTip(null); setTruckTip(null); setPlotTip(null) }}>
         {mapStyle && (
           <MapGL
             ref={attach}
@@ -302,41 +295,35 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
             onLoad={(e) => measure(e.target)}
             onMoveEnd={(e) => measure(e.target)}
             onResize={(e) => { measure(e.target); keepInView() }}
-            interactiveLayerIds={[...(showSuit ? ['suit-fill'] : []), ...(showNature ? [NATURE_HIT] : []), ...(showTraffic ? [TRAFFIC_HIT] : []), ...(layers.trucks ? [TRUCK_HIT] : []), PLOT_HIT]}
+            interactiveLayerIds={[...(showSuit ? ['suit-fill'] : []), ...(showNature ? [NATURE_HIT] : []), ...(layers.trucks ? [TRUCK_HIT] : []), PLOT_HIT]}
             onMouseMove={(e) => {
               // a marker (site, logistics site, sign) shows its own card, so nothing beneath it is tagged; that includes
               // the gap a Radix card stays open across while the pointer heads for it (data-state delayed-/instant-open)
               if ((e.originalEvent.target as Element | null)?.closest('.maplibregl-marker')
                 || e.target.getContainer().querySelector('.maplibregl-marker [data-state$="open"]')) {
-                setHexHover(null); setTrafficTip(null); setNatureTip(null); setTruckTip(null); setPlotTip(null)
+                setHexHover(null); setNatureTip(null); setTruckTip(null); setPlotTip(null)
                 return
               }
-              // a truck restriction dot wins over a traffic band, a band over a plot, a plot over a nature area, and all of
-              // them over the hex beneath, so only one tag shows at a time
+              // a truck restriction dot wins over a plot, a plot over a nature area, and all of them over the hex
+              // beneath, so only one tag shows at a time
               const rf = e.features?.find((f) => f.layer.id === TRUCK_HIT)
-              const tf = rf ? undefined : e.features?.find((f) => f.layer.id === TRAFFIC_HIT)
-              const pf = rf || tf ? undefined : e.features?.find((f) => f.layer.id === PLOT_HIT)
-              const nh = rf || tf || pf ? [] : natureHits(e.features)
-              const id = rf || tf || pf || nh.length ? null : ((e.features?.find((f) => f.layer.id === 'suit-fill')?.properties?.h3 as string | undefined) ?? null)
+              const pf = rf ? undefined : e.features?.find((f) => f.layer.id === PLOT_HIT)
+              const nh = rf || pf ? [] : natureHits(e.features)
+              const id = rf || pf || nh.length ? null : ((e.features?.find((f) => f.layer.id === 'suit-fill')?.properties?.h3 as string | undefined) ?? null)
               setHexHover((h) => (h === id ? h : id))
               setTruckTip(rf ? { p: rf.properties as TruckRestrictionProps, x: e.point.x, y: e.point.y, w: e.target.getContainer().clientWidth } : null)
               setPlotTip(pf ? { p: pf.properties as PlotProps, x: e.point.x, y: e.point.y, w: e.target.getContainer().clientWidth } : null)
-              setTrafficTip(tf ? { id: String(tf.properties?.id), x: e.point.x, y: e.point.y } : null)
               setNatureTip(nh.length ? { hits: nh, x: e.point.x, y: e.point.y } : null)
             }}
-            onMouseLeave={() => { setHexHover(null); setTrafficTip(null); setNatureTip(null); setTruckTip(null); setPlotTip(null) }}
+            onMouseLeave={() => { setHexHover(null); setNatureTip(null); setTruckTip(null); setPlotTip(null) }}
             onClick={(e) => {
-              // a tap on a truck restriction dot, a traffic band, a nature area or a hex shows its tag (touch has no hover);
-              // a click where no hex is drawn closes the site entry; clicks on site symbols, bottleneck diamonds and map
-              // controls are theirs
+              // a tap on a truck restriction dot, a plot, a nature area or a hex shows its tag (touch has no hover);
+              // a click where no hex is drawn closes the site entry; clicks on site symbols and map controls are theirs
               if ((e.originalEvent.target as Element | null)?.closest('button, .maplibregl-marker, .maplibregl-ctrl')) return
               if (placing) { onPlace([e.lngLat.lng, e.lngLat.lat]); return }
               const rf = e.features?.find((f) => f.layer.id === TRUCK_HIT)
               setTruckTip(rf ? { p: rf.properties as TruckRestrictionProps, x: e.point.x, y: e.point.y, w: e.target.getContainer().clientWidth } : null)
-              if (rf) { setTrafficTip(null); setNatureTip(null); setPlotTip(null); return }
-              const tf = e.features?.find((f) => f.layer.id === TRAFFIC_HIT)
-              if (tf) { setTrafficTip({ id: String(tf.properties?.id), x: e.point.x, y: e.point.y }); setNatureTip(null); setPlotTip(null); return }
-              setTrafficTip(null)
+              if (rf) { setNatureTip(null); setPlotTip(null); return }
               const pf = e.features?.find((f) => f.layer.id === PLOT_HIT)
               setPlotTip(pf ? { p: pf.properties as PlotProps, x: e.point.x, y: e.point.y, w: e.target.getContainer().clientWidth } : null)
               const nh = pf ? [] : natureHits(e.features)
@@ -388,11 +375,9 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
               </Source>
             )}
 
-            {/* Nature, traffic and truck layers stay mounted and switch `visibility`: a layer mounted later lands
-                on top, so toggling would otherwise reorder them. Fixed order: nature < traffic < truck routes. */}
+            {/* Nature and truck layers stay mounted and switch `visibility`: a layer mounted later lands
+                on top, so toggling would otherwise reorder them. Fixed order: nature < truck routes. */}
             {data.context && hasNature && <NatureLayers data={data.context} visible={showNature} />}
-
-            {data.context && hasTraffic && <TrafficLayers data={data.context} visible={showTraffic} hoverId={tipSection ? trafficTip!.id : null} />}
 
             {/* LKW-Routenplan: the city's signed truck routes, and the OSM limits a 7.5 t feeder must route around */}
             {data.context && (
@@ -441,7 +426,6 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
                 </span>
               </Marker>
             ))}
-            {showTraffic && <TrafficMarkers sections={traffic.sections} bottlenecks={traffic.bottlenecks} zoom={view.zoom} lang={lang} t={t} />}
 
             {hoverId && hoverAt && suit?.results.get(hoverId) && (
               <Marker longitude={hoverAt[0]} latitude={hoverAt[1]} anchor="left" offset={[20, 0]} style={{ zIndex: 4, pointerEvents: 'none' }}>
@@ -476,9 +460,6 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
           onClick={() => map.current?.fitBounds(bounds, { ...FIT, duration: 700 })}>
           <Maximize aria-hidden />
         </Button>
-        {tipSection && trafficTip && (
-          <TrafficTip p={tipSection.properties} x={trafficTip.x} y={trafficTip.y} width={map.current?.getContainer().clientWidth ?? 800} lang={lang} t={t} />
-        )}
         {showNature && natureTip && (
           <NatureTip hits={natureTip.hits} x={natureTip.x} y={natureTip.y} width={map.current?.getContainer().clientWidth ?? 800} lang={lang} t={t} />
         )}
@@ -571,7 +552,6 @@ export function SiteMap({ lang, t, meta, sites, data, suit, results, weightingLa
                   </span>
                 </li>
               )}
-              {showTraffic && <TrafficLegend sections={traffic.sections} bottlenecks={traffic.bottlenecks} zoom={view.zoom} lang={lang} t={t} />}
             </ul>
           )}
         </section>

@@ -29,17 +29,6 @@ export type SiteProps = {
   plots: PlotNear[]
 }
 export type Site = Feature<Point, SiteProps>
-/** context.geojson `traffic` section (Stadt Hamm, Verkehrsbericht 2018; docs/02_data_contract.md) */
-export type TrafficProps = {
-  layer: 'traffic'; id: string; name: string; tier?: 'centre' | 'corridor'
-  kfz: number; lkw: number | null; through: number | null; kfz_2030: number | null; lkw_2030: number | null
-  page: number | null; page_through: number | null; page_2030: number | null; verified: boolean
-}
-/** context.geojson `bottleneck` point named in the same report */
-export type BottleneckProps = {
-  layer: 'bottleneck'; id: string; name: string; issue: 'capacity' | 'crossing' | 'bridge'
-  note_en: string | null; note_de: string | null; quote: string | null; page: number | null; verified: boolean
-}
 /** context.geojson `protected` area classified by pipeline/nature.py from OSM */
 export type Protect = 'nsg' | 'natura2000' | 'lsg'
 export type ProtectedProps = { layer: 'protected'; id: string; name: string | null; protect: Protect }

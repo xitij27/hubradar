@@ -1,5 +1,5 @@
 // Nature layer helpers: protected areas (OpenStreetMap, classified by pipeline/nature.py) and the city's own forest
-// (Stadt Hamm open data, "Wald der Stadt Hamm"). Plain JS so node --test can check them, like traffic.js.
+// (Stadt Hamm open data, "Wald der Stadt Hamm"). Plain JS so node --test can check them, like model.js.
 // Spec: docs/03_scoring.md (knock-out `allowed`, heat map), docs/02_data_contract.md (context layers `protected`, `forest`).
 
 /** Classes that knock a hub out: Naturschutzgebiet (§ 23 Abs. 2 BNatSchG) and, by our decision, Natura 2000

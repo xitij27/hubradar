@@ -23,7 +23,7 @@ const isNature: ExpressionSpecification = ['any', isForest, isClassified]
 
 /** One <Source> with its <Layer>s as direct children (react-map-gl passes `source` only to direct children). Always
  *  mounted once the data has the layer; the toggle switches `visibility`, so the stack order stays fixed (below the
- *  city context, traffic and truck routes; above the hexes, which sit below the roads). */
+ *  city context and truck routes; above the hexes, which sit below the roads). */
 export function NatureLayers({ data, visible }: { data: FeatureCollection; visible: boolean }) {
   const visibility = visible ? 'visible' : 'none'
   return (

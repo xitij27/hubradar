@@ -205,7 +205,6 @@ The system is light only, set by where it is used: planners at office desks in d
 - 1 px ink rules divide everything; 0 radius, no box shadows.
 - One typeface, Barlow Semi Condensed, used as technical lettering: tracked capitals for section heads, tabular figures in columns.
 - Colour is reserved for data roles: the PlanZV rose demand ramp, context ochre and green, red for cost and knock-out, blue for saving. Signed truck routes keep the orange-red of the city's own LKW-Routenplan (`truck`), so they read as that plan does; it is lighter and more orange than cost red.
-- Traffic volumes (Verkehrsbericht 2018) take no hue: a band in ink at 16 % whose width is proportional to vehicles per day, with an ink core at 50 % for the through-traffic share. Width carries the magnitude, so the hue budget stays as it is, and the truck routes stay legible on top.
 - Signature devices: the Nutzungsschablone, the Geltungsbereich and the PlanZV basemap.
 - Provisional matter (missing values, unverified, "to verify") is hatched or dashed, as plan notation marks it.
 
@@ -300,7 +299,7 @@ On the map, stacking is fixed: knocked-out site symbols lowest (1), other sites 
 
 All corners are square: every Tailwind radius token resolves to 0, and MapLibre controls and attribution are squared to match. There is one shape exception, and it belongs to the world. A site is a circle Planzeichen (rank mark), which is fully round. A network hub carries a second concentric ring, as plan notation encloses a designated area. Tour stops and the break-even markers are small circles as well. Line style carries meaning: solid lines for what is fixed, dashed lines for boundaries and provisional matter, and a dotted underline for figures that explain themselves.
 
-**The Square-Except-Planzeichen Rule.** Every box, button, field, tag and tooltip has 0 radius. A circle is used only for a point symbol on the plan: a site, a stop or a curve marker. A bottleneck from the traffic report is a small inked square turned 45° (a diamond), so it never reads as a site.
+**The Square-Except-Planzeichen Rule.** Every box, button, field, tag and tooltip has 0 radius. A circle is used only for a point symbol on the plan: a site, a stop or a curve marker.
 
 ## Components
 
