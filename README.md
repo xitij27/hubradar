@@ -10,10 +10,10 @@
 and prices the hub per parcel. 3rd place overall at the Mach mal! Hamm Makeathon 2026,<br>
 and the only prize-winning team from Challenge 1, "Find the Hub".</p>
 
-[![Mach mal! Hamm Makeathon 2026: 3rd place overall](https://img.shields.io/badge/Mach%20mal!%20Hamm%202026-3rd%20place%20overall-e9a23b)](#the-makeathon) [![Live app](https://img.shields.io/badge/live%20app-hamm--hub.vercel.app-2d3d6d)](https://hamm-hub.vercel.app) [![React 19 and TypeScript](https://img.shields.io/badge/React%2019-TypeScript-3178C6?logo=typescript&logoColor=white)](web/package.json) [![MapLibre GL](https://img.shields.io/badge/map-MapLibre%20GL-396CB2?logo=maplibre&logoColor=white)](web/src/App.tsx) [![Python pipeline](https://img.shields.io/badge/pipeline-Python%203.11%2B-3776AB?logo=python&logoColor=white)](pipeline/) [![Data: OpenStreetMap and Zensus 2022](https://img.shields.io/badge/data-OpenStreetMap%20%C2%B7%20Zensus%202022-555555)](#data)
+[![Mach mal! Hamm Makeathon 2026: 3rd place overall](https://img.shields.io/badge/Mach%20mal!%20Hamm%202026-3rd%20place%20overall-e9a23b)](#the-makeathon) [![Live app](https://img.shields.io/badge/live%20app-hubradar.vercel.app-2d3d6d)](https://hubradar.vercel.app) [![React 19 and TypeScript](https://img.shields.io/badge/React%2019-TypeScript-3178C6?logo=typescript&logoColor=white)](web/package.json) [![MapLibre GL](https://img.shields.io/badge/map-MapLibre%20GL-396CB2?logo=maplibre&logoColor=white)](web/src/App.tsx) [![Python pipeline](https://img.shields.io/badge/pipeline-Python%203.11%2B-3776AB?logo=python&logoColor=white)](pipeline/) [![Data: OpenStreetMap and Zensus 2022](https://img.shields.io/badge/data-OpenStreetMap%20%C2%B7%20Zensus%202022-555555)](#data)
 
 <p>
-  <a href="https://hamm-hub.vercel.app"><strong>Open the app</strong></a>
+  <a href="https://hubradar.vercel.app"><strong>Open the app</strong></a>
   &nbsp;&nbsp;|&nbsp;&nbsp;
   <a href="#how-it-works">How it works</a>
   &nbsp;&nbsp;|&nbsp;&nbsp;
@@ -26,7 +26,7 @@ and the only prize-winning team from Challenge 1, "Find the Hub".</p>
 
 [**Kshitij Parashar**](https://github.com/xitij27) · [**Preyash Jain**](https://github.com/Preyashjain) · **Pham Thien Nguyen** · [**Melissa Özgül**](https://github.com/hidayetmelissaozgul-eng) · **Helios Stasa** · **Atila Tragaj**
 
-<a href="https://hamm-hub.vercel.app">
+<a href="https://hubradar.vercel.app">
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/readme/hero-still.jpg">
   <img src="assets/readme/hero.svg" alt="HubRadar on Hamm. A heat map of hexagons, shaded from green to red by hub potential, ranks the five best areas for a shared parcel hub, led by Theodor-Heuss-Platz with 71 points. A hub is placed on the #1 area three times. Each time, the hexagons it reaches turn green because their parcels no longer count, and the ranking moves on: Hafenstraße, then a hex east of the centre. After three hubs, only three areas are left with enough parcels for a hub." width="100%">
