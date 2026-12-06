@@ -1,5 +1,5 @@
 {
-  "name": "hamm-makeathon",
+  "name": "hubradar",
   "private": true,
   "scripts": {
     "dev": "npm --prefix web run dev",

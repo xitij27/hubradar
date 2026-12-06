@@ -378,7 +378,7 @@ def _hamm_wfs(map_path, timeout=config.HAMM_WFS_TIMEOUT_S, **params):
     """One GET to the city's QGIS server as WFS; raises on HTTP errors. No retry loop (never loop requests)."""
     import requests
     r = requests.get(config.HAMM_WFS, params={"MAP": map_path, "SERVICE": "WFS", **params}, timeout=timeout,
-                     headers={"User-Agent": "hamm-hub-pipeline (hackathon prototype)"})
+                     headers={"User-Agent": "hubradar-pipeline (hackathon prototype)"})
     r.raise_for_status()
     return r
 

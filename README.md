@@ -10,7 +10,7 @@
 and prices the hub per parcel. 3rd place overall at the Mach mal! Hamm Makeathon 2026,<br>
 and the only prize-winning team from Challenge 1, "Find the Hub".</p>
 
-[![Mach mal! Hamm Makeathon 2026: 3rd place overall](https://img.shields.io/badge/Mach%20mal!%20Hamm%202026-3rd%20place%20overall-e9a23b)](#the-makeathon) [![Live app](https://img.shields.io/badge/live%20app-hubradar.vercel.app-2d3d6d)](https://hubradar.vercel.app) [![React 19 and TypeScript](https://img.shields.io/badge/React%2019-TypeScript-3178C6?logo=typescript&logoColor=white)](web/package.json) [![MapLibre GL](https://img.shields.io/badge/map-MapLibre%20GL-396CB2?logo=maplibre&logoColor=white)](web/src/App.tsx) [![Python pipeline](https://img.shields.io/badge/pipeline-Python%203.11%2B-3776AB?logo=python&logoColor=white)](pipeline/) [![Data: OpenStreetMap and Zensus 2022](https://img.shields.io/badge/data-OpenStreetMap%20%C2%B7%20Zensus%202022-555555)](#data)
+[![Mach mal! Hamm Makeathon 2026: 3rd place overall](https://img.shields.io/badge/Mach%20mal!%20Hamm%202026-3rd%20place%20overall-e9a23b)](#the-makeathon) [![Live app](https://img.shields.io/badge/live%20app-hubradar.vercel.app-2d3d6d)](https://hubradar.vercel.app) [![React 19 and TypeScript](https://img.shields.io/badge/React%2019-TypeScript-3178C6?logo=typescript&logoColor=white)](web/package.json) [![MapLibre GL](https://img.shields.io/badge/map-MapLibre%20GL-396CB2?logo=maplibre&logoColor=white)](web/src/App.tsx) [![Python pipeline](https://img.shields.io/badge/pipeline-Python%203.11%2B-3776AB?logo=python&logoColor=white)](pipeline/) [![Data: OpenStreetMap and Zensus 2022](https://img.shields.io/badge/data-OpenStreetMap%20%C2%B7%20Zensus%202022-555555)](#data) [![License: MIT](https://img.shields.io/badge/license-MIT-1b2531)](LICENSE)
 
 <p>
   <a href="https://hubradar.vercel.app"><strong>Open the app</strong></a>
@@ -167,6 +167,8 @@ Next step, from the pitch: load the city's own site ideas, bring the carriers to
 
 [Context and sources](docs/01_context.md) · [Data contract](docs/02_data_contract.md) · [Scoring](docs/03_scoring.md) · [Economics](docs/04_economics.md) · [Pipeline](docs/05_pipeline.md) · [Web app](docs/06_webapp.md) · [Tasks](docs/07_tasks.md) · [Demo](docs/08_demo.md) · [Design system](DESIGN.md) · [Product brief](PRODUCT.md) · [For coding agents](AGENTS.md)
 
-## Data and licences
+## Licence
 
-Map data © OpenStreetMap contributors (ODbL); the basemap is OpenFreeMap with OpenMapTiles. Zensus 2022 © Statistisches Bundesamt (Destatis). City of Hamm open data under dl-de/by-2-0. Study figures from ICEM 2018 (SRH Hamm, KE-CONSULT, Prognos), Masterplan Mobilität Hamm 2024, Verkehrsbericht Hamm 2018, Fraunhofer IML (Herne, 2022), the IHK Mittlerer Niederrhein micro-depot handbook (2019), the IHK zu Dortmund Gewerbemietpreisspiegel 2025 and the BPEX KEP-Studie 2026.
+The code is under the [MIT licence](LICENSE). It does not cover the data and study figures below, or the photos in the pitch deck.
+
+Map data © OpenStreetMap contributors. The data files derived from it, in `web/public/data/` and `data/raw/`, are available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The basemap is OpenFreeMap with OpenMapTiles. Zensus 2022 © Statistisches Bundesamt (Destatis). City of Hamm open data under dl-de/by-2-0. Study figures from ICEM 2018 (SRH Hamm, KE-CONSULT, Prognos), Masterplan Mobilität Hamm 2024, Verkehrsbericht Hamm 2018, Fraunhofer IML (Herne, 2022), the IHK Mittlerer Niederrhein micro-depot handbook (2019), the IHK zu Dortmund Gewerbemietpreisspiegel 2025 and the BPEX KEP-Studie 2026.

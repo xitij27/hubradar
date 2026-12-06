@@ -69,13 +69,13 @@ Metric definitions and units: `02_data_contract.md`.
 
 `depot_km` is in the data but not scored (since 4 Dec 2026). It rewarded hubs near a carrier depot. Fraunhofer IML Herne 2022 (p. 15, from interviews with five carriers, p. 12) points the other way: the farther a carrier's depot is from the delivery area, the more willing the carrier can be to join a micro-depot. Its fallback (nearest motorway junction) also duplicated `feeder_min`. Its 15% went to `manoeuvre`.
 
-## Compared with the Fraunhofer IML Herne 2022 method (juror Achim Klukas co-wrote it)
+## Compared with the Fraunhofer IML Herne 2022 method
 
 - **Theirs is a process, not a formula.** Demand-based search areas from carrier shipment data (DISMOD, drive-distance bands, pp. 19–20) → 7 sites (2 car parks, 5 buildings) within 2–3 km, written up as site profiles and checked against a requirements list (pp. 16–17, 20–22) → carriers choose (3 carriers liked 3 of the 7, visited them and reached a provisional agreement on one, p. 22). It gives no weights.
 - **What maps onto ours:** their requirements list is our knock-outs; their search areas are our `reach` knock-out and the demand criteria. Our weights make their implicit trade-offs explicit and repeatable. Feeder routes, the truck route plan and city fit are ours only.
 - **What we took from them:** no reward for being near a depot (p. 15); more weight on the delivery situation on site (p. 13); page references for every knock-out and most criteria (tables above). The economics use their delivery days, parcels per bike and van, and CO₂ method (`04_economics.md`).
 - **Not scored, on purpose:** toilets, break room and public transport for staff (pp. 16–17; p. 17 allows toilet and changing room nearby through a cooperation, so check them at the site visit); at least 2 carriers (p. 16; not a property of the site, and the economics show why one carrier is not enough); flat terrain (p. 19; not measured for Hamm, unverified).
-- **What they have that we lack:** real carrier shipment data and carrier commitment. Pitch line: the tool produces the shortlist (the top 3); carriers still choose on a joint site visit, as in Herne.
+- **What they have that we lack:** real carrier shipment data and carrier commitment. The tool produces the shortlist (the top 3); carriers still choose on a joint site visit, as in Herne.
 - **Do not add an "IML" weight profile:** the report gives no weights, so any numbers would be ours, not theirs.
 
 ## Location heat map ("Hub potential": hexagons or heat map)
@@ -134,7 +134,7 @@ Three open datasets were proposed for the map: forest, nature reserves and mobil
 - **The map stays relative:** red means the best of the hexes left, so after the last hub some hex is still red. The end note says how many bikes the best area left would fill, which is why it gets no hub.
 - **Not used as a rule:** break-even (no hub breaks even in the model, `04_economics.md`, so it would allow none); a coverage target or a cost ceiling per parcel (no source gives a number; the city could set one).
 
-## Known limitations (say them in the pitch if asked)
+## Known limitations
 
 - Nature reserves come from OpenStreetMap, which may miss or misclassify an area; `nature.py` cross-checks against the city's forest table and prints the disagreements. The forest layer is city-owned forest only.
 

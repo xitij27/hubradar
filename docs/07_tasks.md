@@ -1,5 +1,8 @@
 # 07 · Agent briefs
 
+> [!NOTE]
+> The team's plan from the hackathon (4–5 Dec 2026), kept as a record. It describes the work as planned then, including mock data and steps that no longer exist; the other docs describe the app as it is.
+
 Give each agent: `AGENTS.md` + this file + the docs listed in its brief. One agent per workstream, one branch or folder each. Merge often.
 
 ## Timeline (Fri 4 Dec → Sat 5 Dec, Europe/Berlin)

@@ -25,7 +25,7 @@ rule that matches:
 
 Cross-check: the city's forest table names each parcel's protection (column schutz, e.g. "NSG 26, LSG 53"). The run lists
 parcels whose schutz names NSG, LSG or FFH while no OSM area of that class covers at least 10 % of the parcel: either
-OSM lacks the area or the rules above missed it. A human looks at those before the pitch.
+OSM lacks the area or the rules above missed it. A human checks those on the map.
 
 Other modes:  --sites       for candidates.csv rows with coordinates: inside a reserve or city forest? Distance to the
                             nearest reserve and forest (the mentor's "right next to" has no distance in any source,
