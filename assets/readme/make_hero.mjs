@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
 const { chromium } = await import(process.env.PLAYWRIGHT_CORE || 'playwright-core')
-const APP = process.argv[2] || 'https://hamm-hub.vercel.app'
+const APP = process.argv[2] || 'https://hubradar.vercel.app'
 const OUT = new URL('.', import.meta.url)
 const FONT = new URL('../../web/node_modules/@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-600-normal.woff2', import.meta.url)
 const W = 1440, H = 900, EMBED = 1.5, Q = 0.8 // CSS px of the app; embedded pixels per CSS px; WebP quality
