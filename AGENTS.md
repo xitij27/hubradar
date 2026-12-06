@@ -8,12 +8,6 @@ Hackathon "Mach mal! Hamm" (4–5 Dec 2026), Challenge 1 "Find the Hub": where s
 
 We build **HubRadar**, a map-based decision tool that ranks candidate hub sites by **location and economic viability** and explains why. Users: the city's economic development agency (Wirtschaftsförderung) choosing sites, and parcel carriers checking their cost per parcel.
 
-Hard deadlines (Europe/Berlin):
-
-- **Sat 5 Dec, 10:00:** feature freeze
-- **Sat 5 Dec, 11:00:** slides submitted
-- **Sat 5 Dec, 12:15:** pitch (5 min + 5 min jury Q&A)
-
 ## Architecture (fixed, do not change)
 
 ```
@@ -125,7 +119,7 @@ node --test "tests/*.test.mjs"         # from web/ (or "web/tests/*.test.mjs" fr
 
 VS Code: the same commands exist as tasks (Terminal → Run Task).
 
-## Definition of done (Sat 10:00)
+## Definition of done
 
 - The web app loads **real** data and ranks the 5 best hexes (contract v1.8: no candidate list); knocked-out hexes are greyed and never ranked; placing a hub moves the list on.
 - Moving a weight slider re-ranks live.

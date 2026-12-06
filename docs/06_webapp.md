@@ -21,8 +21,8 @@ The first version of the whole screen is built (4 Dec 2026). The visual world is
 - **Heat view toggle:** done as the hex layer "Suitability" (location score per hex, not demand density).
 - **Animated tour:** draw the bike route from depot to hub with `line-gradient` + `['step', ['line-progress'], colour, t, transparent]`, animated over ~1.2 s (skip under `prefers-reduced-motion`); the van route stays static and dashed for contrast.
 - **Fit to a selection:** "Zoom to" in the card and picking a network k should `fitBounds` the sites involved.
-- **Ranked numbers on the map match the list:** the same numbers everywhere so the pitch can say "site 1, site 2".
-- **Dotted-underlined figures:** every computed number in the card shows how it was worked out on hover/focus (Do.move's `working.ts`): the formula with this site's own values. Strong for a jury asking "where does this come from?".
+- **Ranked numbers on the map match the list:** the same numbers everywhere so anyone can say "site 1, site 2".
+- **Dotted-underlined figures:** every computed number in the card shows how it was worked out on hover/focus (Do.move's `working.ts`): the formula with this site's own values. It answers "where does this come from?".
 - **Halo under coloured lines** (`line-color: surface`, wider) so routes read on both basemaps.
 
 ## State (`App.tsx`, React state)

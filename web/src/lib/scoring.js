@@ -1,5 +1,5 @@
 // web/src/lib/scoring.js
-// Site ranking for HubCheck Hamm. Spec: docs/03_scoring.md. Tested in web/tests/scoring.test.mjs.
+// Site ranking for HubRadar. Spec: docs/03_scoring.md. Tested in web/tests/scoring.test.mjs.
 // Pure functions, no DOM. Input: features with properties { id, ko, m } (docs/02_data_contract.md, criteria); since contract
 // v1.8 these are the hex stand-ins of lib/suitability.js, not a sites file.
 

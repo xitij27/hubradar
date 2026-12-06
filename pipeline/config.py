@@ -1,4 +1,4 @@
-"""Constants and paths for the HubCheck Hamm pipeline. Sources: docs/01_context.md, docs/04_economics.md."""
+"""Constants and paths for the HubRadar pipeline. Sources: docs/01_context.md, docs/04_economics.md."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]

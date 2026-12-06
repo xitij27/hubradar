@@ -73,11 +73,11 @@ Presets: `EVIDENCE.icem` ("Hamm 2018"; kept for the tests and the comparison bel
 
 With the brief page's 300 delivery days the € formula gives its values (+1.17 and +0.69 for Hamm 2018); a test keeps that.
 
-Message for the UI and pitch: a single carrier never breaks even; a shared hub can, if bikes stay busy (location!) and vans lose time in the calmed centre. Show conditions, do not promise profit.
+Message for the UI: a single carrier never breaks even; a shared hub can, if bikes stay busy (location!) and vans lose time in the calmed centre. Show conditions, do not promise profit.
 
 ## CO₂ follows Fraunhofer IML Herne 2022 (since 4 Dec 2026)
 
-The model uses the method of the report co-written by juror Achim Klukas (pp. 29–30): 4 g CO₂e saved per bike parcel, minus the bikes' charging (204 g per bike tour, i.e. 57 kg per bike over 280 days). A test reproduces the report's case: 9 bikes, 302,400 parcels a year, 1,209.6 kg saved − 514.08 kg charging = 695.5 kg net. Charging counts per full-time bike tour (`fte`), which equals the report's bikes when they are fully used. The 4 g rest on Herne's 17 km mean depot distance; Hamm's depot distances are unknown. ICEM's van-km method (≈ 6 t/yr for 2 vans) gave 15–25 times more per parcel and is no longer used. Pitch the CO₂ effect as small and lead with euros and street space.
+The model uses the report's method (pp. 29–30): 4 g CO₂e saved per bike parcel, minus the bikes' charging (204 g per bike tour, i.e. 57 kg per bike over 280 days). A test reproduces the report's case: 9 bikes, 302,400 parcels a year, 1,209.6 kg saved − 514.08 kg charging = 695.5 kg net. Charging counts per full-time bike tour (`fte`), which equals the report's bikes when they are fully used. The 4 g rest on Herne's 17 km mean depot distance; Hamm's depot distances are unknown. ICEM's van-km method (≈ 6 t/yr for 2 vans) gave 15–25 times more per parcel and is no longer used. The CO₂ effect is small: euros and street space matter more.
 
 ## Not in the model
 

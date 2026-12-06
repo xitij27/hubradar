@@ -13,7 +13,7 @@
     {
       "label": "pipeline: all (02 to 05)",
       "dependsOrder": "sequence",
-      "dependsOn": ["pipeline: 02 demand", "pipeline: trucks (LKW-Routenplan)", "pipeline: 03 access", "pipeline: 04 network + tour", "pipeline: 05 export"],
+      "dependsOn": ["pipeline: 02 demand", "pipeline: trucks (LKW-Routenplan)", "pipeline: 03 access", "pipeline: 05 export"],
       "problemMatcher": []
     }
   ]

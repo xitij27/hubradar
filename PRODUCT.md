@@ -23,7 +23,7 @@ Every site carries its own cost per parcel and a "what it would take" to break e
 ## Operating Context
 
 - Desk use: comparing sites, switching priorities, reading a site's case, pinning a short list.
-- The pitch on Sat 5 Dec 2026 12:15 (5 min + 5 min Q&A) includes a 90-second live demo on a projector laptop at 1280 px, possibly offline; the demo path is in `docs/08_demo.md`. Feature freeze Sat 10:00.
+- The pitch on 5 Dec 2026 (5 min + 5 min Q&A) included a 90-second live demo on a projector laptop at 1280 px, possibly offline; the demo path is in `docs/08_demo.md`.
 - Data comes from the Python pipeline as the files in `web/public/data/` (contract: `docs/02_data_contract.md`), real since 5 Dec 2026.
 - Background sources in `materials/`: ICEM study 2018, Masterplan Mobilität 2024, Verkehrsbericht 2018, LKW-Routenplan 2013, the challenge slides.
 
