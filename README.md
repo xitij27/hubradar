@@ -159,7 +159,7 @@ To rebuild the data, run the pipeline steps in the order listed in [`AGENTS.md`]
 
 ## The Makeathon
 
-HubRadar was built for **Mach mal! Hamm** on 4–5 December 2026, in Challenge 1, "Find the Hub: Wo gehört die Citylogistik hin?". The jury came from Fraunhofer IML, NRW.BANK, EANG / MultiHub Westfalen, Hochschule Ruhr West and the Friedrich-List-Berufskolleg. The team pitched it in five minutes with a 90-second live demo ([demo path](docs/08_demo.md)) and placed **3rd overall**, the only prize-winning team from Challenge 1.
+HubRadar was built for **Mach mal! Hamm** on 4–5 December 2026, in Challenge 1, "Find the Hub: Wo gehört die Citylogistik hin?". The jury came from Fraunhofer IML, NRW.BANK, EANG / MultiHub Westfalen, Hochschule Ruhr West and the Friedrich-List-Berufskolleg. The team pitched it in five minutes with a 90-second live demo ([slides](HubRadar_presentation.pptx), in German; [demo path](docs/08_demo.md)) and placed **3rd overall**, the only prize-winning team from Challenge 1.
 
 Next step, from the pitch: load the city's own site ideas, bring the carriers to one table, and start a pilot.
 
