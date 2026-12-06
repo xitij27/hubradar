@@ -67,7 +67,7 @@ Details, acceptance criteria and time boxes are in `docs/07_tasks.md`.
 
 ```
 AGENTS.md                    this file (CLAUDE.md and .github/copilot-instructions.md point here)
-README.md                    setup and commands for humans
+README.md                    project overview, results and commands for humans
 docs/
   01_context.md              domain facts and numbers with sources
   02_data_contract.md        JSON files the pipeline must write (+ changelog)

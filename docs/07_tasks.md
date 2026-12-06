@@ -95,3 +95,21 @@ Accept when:
 - **Traffic layer (Verkehrsbericht 2018), on the machine with the cache:** `python pipeline/01_fetch.py --only boundary,drive,junctions`, then `python pipeline/traffic.py`. For each row it reports as needing `where`, pick the ends from the printed cross streets and the report map page in `hint` (`between:<street A>|<street B>`, or `at:<cross street>`), then `python pipeline/traffic.py --force`. Regenerate `web/public/data/` (`make_mock.py` now, `05_export.py` later) and run `validate_contract.py`. Then compare every drawn section and bottleneck on the map with the report's maps (pp. 39–46) and set `verified` to `true` only for those that match; rerun.
 - **Nature layer (protected areas + city forest), on the machine with the cache:** `python pipeline/nature.py --selfcheck`, then `python pipeline/01_fetch.py --only boundary,protected,stadtwald,mobilfunk` (mobilfunk may print that the city's server did not answer: fine), then `python pipeline/nature.py`. Read its summary: the NSG names should match the reserves you know in Hamm, and every "check:" line (a city forest parcel whose `schutz` names NSG/LSG/FFH but no OSM area of that class covers it) needs a look on the map. Then `python pipeline/nature.py --sites`, `python pipeline/make_mock.py`, `python pipeline/validate_contract.py`, `node --test "web/tests/*.test.mjs"`, `npm run build`, and a browser check of the "Natur & Wald" toggle (switch it on and off, hover a forest parcel and a reserve, tap one on a narrow window, check the heat map greys out the hexes inside them). Commit `data/raw/nature.geojson` and the regenerated `web/public/data/`. If `01_fetch` saved `mobilfunk.geojson`, paste its printed field summary to the team before anyone draws it.
 - Slides and pitch (see `docs/08_demo.md`).
+
+---
+
+## Kick-off prompts for the agents
+
+Moved from the README on 6 Dec 2026. Paste one per agent session (each in its own branch or folder):
+
+**A1 · data fetch**
+> You are agent A1 on this repo. Read AGENTS.md, docs/05_pipeline.md (section 01_fetch) and docs/07_tasks.md (A1). Implement pipeline/01_fetch.py so it caches everything listed there in data/cache/. It is the only step allowed to use the network. Stop when the A1 acceptance checklist passes and report the summary it prints.
+
+**A2 · demand and catchments**
+> You are agent A2. Read AGENTS.md, docs/02_data_contract.md, docs/05_pipeline.md (02_demand and the catchment part of 03_access) and docs/07_tasks.md (A2). Implement pipeline/02_demand.py and the catchment functions in pipeline/03_access.py using only data/cache/. Do not change the contract. Stop when the A2 checklist passes.
+
+**A3 · feeder, network, tour, export**
+> You are agent A3. Read AGENTS.md, docs/02_data_contract.md, docs/05_pipeline.md (03_access, 05_export) and docs/07_tasks.md (A3). Implement them using only data/cache/. 05_export.py must write every file in web/public/data/ and pass pipeline/validate_contract.py. Do not change the contract.
+
+**A4 · web app**
+> You are agent A4. Read AGENTS.md, docs/06_webapp.md, docs/03_scoring.md, docs/04_economics.md, docs/02_data_contract.md and docs/08_demo.md. Build the Vite + React + TypeScript app in web/ (Tailwind + shadcn/ui, react-map-gl/maplibre), starting from web/src/App.tsx, against the data in web/public/data/. Use web/src/lib/scoring.js and web/src/lib/model.js unchanged. Work in the order given in docs/07_tasks.md (A4) and stop for review after the map + ranking list + site card work end to end.
